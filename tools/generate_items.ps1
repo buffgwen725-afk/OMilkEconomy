@@ -1,10 +1,14 @@
 param(
-    [string]$HearthFires = "C:\se modding\Base game\Data\HearthFires.esm",
-    [string]$OutEsp = "C:\se modding\desarrollo\OMilkEconomy\dist\OMilkEconomy.esp",
+    [Parameter(Mandatory = $true)]
+    [string]$HearthFires,
+    [string]$OutEsp = "",
     [string]$BaseEdid = "BYOHFoodMilk",
     [uint32]$FirstFormId = 0x3534
 )
 $ErrorActionPreference = "Stop"
+if (-not $OutEsp) {
+    $OutEsp = Join-Path (Split-Path $PSScriptRoot -Parent) "dist\OMilkEconomy.esp"
+}
 
 function Read-ZlibRecord([byte[]]$data) {
     $ms = New-Object System.IO.MemoryStream
