@@ -16,4 +16,17 @@ Conditions:
     RunOnType: Reference
     Reference: 000014:Skyrim.esm
     Faction: 003585:OMilkEconomy.esp
-  ComparisonValue: 1
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: IsChildConditionData
+    RunOnType: Subject
+  ComparisonValue: 0
+LinkTo:
+- 003580:OMilkEconomy.esp
+- 003596:OMilkEconomy.esp
+- 003590:OMilkEconomy.esp
+- 003591:OMilkEconomy.esp
+- 003592:OMilkEconomy.esp
+

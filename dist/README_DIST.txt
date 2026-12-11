@@ -340,7 +340,10 @@ applicable children appear: Offer milk uses OME_MilkReady; Offer semen uses
 OME_SemenReady; Sell milk uses OME_HasJar; You look unwell... uses
 OME_HasDenseJar and excludes Milk Maids; Manage requires OME_MilkMaid. After
 the Dense trick, the one-shot OME_ShockInfo response replaces the normal
-Manage line until selected. No voice file is required when Fuz Ro D-oh is installed. The OStim
+Manage line until selected. Children never receive the interactive Milk/Manage/Work topics; only the
+reaction topics remain available for them. The Milk parent now links to its
+suboptions (Offer milk, Offer semen, Sell milk, Manage, Dense), and the
+"You can smell it on me" maid reaction opens the same milk submenu. No voice file is required when Fuz Ro D-oh is installed. The OStim
 producer converts base OStim nipple-sucking/breastfeeding/milking actions
 into milk/semen doses; OME no longer ships its own wrapper scenes.
 The start-game-enabled quest 0x3560 hosts the

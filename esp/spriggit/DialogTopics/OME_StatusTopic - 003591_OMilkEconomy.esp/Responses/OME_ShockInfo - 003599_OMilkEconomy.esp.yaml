@@ -24,14 +24,21 @@ Responses:
   Edits: ''
 Conditions:
 - MutagenObjectType: ConditionFloat
-  CompareOperator: NotEqualTo
+  CompareOperator: EqualTo
   Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 00356F:OMilkEconomy.esp
   ComparisonValue: 1
 - MutagenObjectType: ConditionFloat
-  CompareOperator: NotEqualTo
+  CompareOperator: EqualTo
   Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 003598:OMilkEconomy.esp
   ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: IsChildConditionData
+    RunOnType: Subject
+  ComparisonValue: 0
+

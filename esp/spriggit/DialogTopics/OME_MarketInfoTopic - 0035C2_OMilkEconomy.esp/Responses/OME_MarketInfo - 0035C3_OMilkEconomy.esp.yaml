@@ -26,4 +26,11 @@ Conditions:
   Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 051596:Skyrim.esm
-  ComparisonValue: 1
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: IsChildConditionData
+    RunOnType: Subject
+  ComparisonValue: 0
+

@@ -21,4 +21,12 @@ Responses:
     TargetLanguage: English
     Value: "Thank you. I won't forget it."
   ScriptNotes: ''
-  Edits: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: IsChildConditionData
+    RunOnType: Subject
+  ComparisonValue: 0
+

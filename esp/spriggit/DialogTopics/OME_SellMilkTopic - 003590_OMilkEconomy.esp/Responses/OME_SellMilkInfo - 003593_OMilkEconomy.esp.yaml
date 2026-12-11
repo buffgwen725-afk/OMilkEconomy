@@ -38,4 +38,11 @@ Conditions:
   Data:
     MutagenObjectType: GetItemCountConditionData
     ItemOrList: 00000F:Skyrim.esm
-  ComparisonValue: 1
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: IsChildConditionData
+    RunOnType: Subject
+  ComparisonValue: 0
+

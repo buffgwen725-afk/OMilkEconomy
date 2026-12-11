@@ -31,4 +31,11 @@ Conditions:
   Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 003582:OMilkEconomy.esp
-  ComparisonValue: 1
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: IsChildConditionData
+    RunOnType: Subject
+  ComparisonValue: 0
+

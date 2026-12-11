@@ -23,4 +23,4 @@ Conditions:
   CompareOperator: EqualTo
   Data:
     MutagenObjectType: IsGuardConditionData
-  ComparisonValue: 1
+  ComparisonValue: 1

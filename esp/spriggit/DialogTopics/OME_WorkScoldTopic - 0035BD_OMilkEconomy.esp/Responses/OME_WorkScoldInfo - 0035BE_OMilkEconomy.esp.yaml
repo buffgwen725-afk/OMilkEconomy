@@ -21,4 +21,12 @@ Responses:
     TargetLanguage: English
     Value: "I... I'll do better."
   ScriptNotes: ''
-  Edits: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: IsChildConditionData
+    RunOnType: Subject
+  ComparisonValue: 0
+

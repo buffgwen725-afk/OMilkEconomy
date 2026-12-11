@@ -24,4 +24,4 @@ Conditions:
   Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 05091B:Skyrim.esm
-  ComparisonValue: 1
+  ComparisonValue: 1
