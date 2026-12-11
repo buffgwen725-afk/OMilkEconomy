@@ -1,0 +1,20 @@
+﻿{
+  "name": "OME Threesome Breastfeed MFF",
+  "modpack": "OMilkEconomy",
+  "length": 2.0,
+  "speeds": [
+    { "animation": "OStim3PStandingMFF" }
+  ],
+  "navigations": [
+    { "destination": "OStim3PStandingMFF", "description": "Return", "icon": "OStim/symbols/return", "priority": -1000 }
+  ],
+  "actors": [
+    { "intendedSex": "male", "sosBend": 7, "tags": ["standing"], "feetOnGround": true },
+    { "intendedSex": "female", "tags": ["standing"], "feetOnGround": true },
+    { "intendedSex": "female", "tags": ["standing"], "feetOnGround": true }
+  ],
+  "actions": [
+    { "type": "suckingnipples", "actor": 0, "target": 1 }
+  ],
+  "tags": ["OMilkEconomy", "breastfeeding", "threesome", "mff"]
+}

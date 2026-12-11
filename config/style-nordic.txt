@@ -1,0 +1,22 @@
+; OMilkEconomy - Nordic UI style patch for the HUD widgets.
+;
+; Installed ONLY by the FOMOD patch option (installer-time choice). The plugin
+; never auto-detects Nordic UI at runtime: this file's presence IS the patch.
+; Cosmetic only: restyles the iWant widgets to the Nordic UI look (Nord
+; palette). Requires iWant Widgets for anything to show at all.
+;
+; Optional overrides (defaults shown). Colors are R,G,B 0-255.
+
+; Header text font. Nordic UI keeps the vanilla family.
+font=$EverywhereFont
+
+; Fullness meter: light -> dark.
+meterLight=236,239,244
+meterDark=136,192,208
+
+; Addiction meter: light -> dark.
+addictLight=235,203,139
+addictDark=191,97,106
+
+; Overall transparency percent (100 = fully opaque).
+transparency=90

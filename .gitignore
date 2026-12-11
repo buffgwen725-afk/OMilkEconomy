@@ -1,0 +1,15 @@
+﻿# Build outputs
+build/
+.vs/
+*.user
+*.suo
+*.ninja_deps
+*.ninja_log
+
+# Dependencies / local tooling
+extern/
+vcpkg_installed/
+
+# OS/editor
+.DS_Store
+Thumbs.db

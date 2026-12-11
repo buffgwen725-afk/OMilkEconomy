@@ -1,0 +1,7 @@
+﻿{
+  "name": "OMilkEconomy Milking Other (placeholder)",
+  "description": "OAR folder placeholder for milking-by-other animation replacement. Replace with real HKX animations and conditions.",
+  "priority": 0,
+  "disabled": true,
+  "conditions": []
+}
