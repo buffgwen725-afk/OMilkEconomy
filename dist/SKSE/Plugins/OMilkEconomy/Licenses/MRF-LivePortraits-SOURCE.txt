@@ -1,0 +1,11 @@
+﻿Source code
+===========
+
+Live Portraits and the modified Mesh Rendering Framework it includes
+(MeshRenderingFramework.dll) are licensed under GPL-3.0 (see GPL-3.0.txt).
+
+The complete source code for both is available as the optional
+"Source" file on the Live Portraits Nexus page, under Files.
+
+Original Mesh Rendering Framework source:
+https://github.com/QTR-Modding/Mesh-Rendering-Framework

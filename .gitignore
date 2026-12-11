@@ -5,11 +5,29 @@ build/
 *.suo
 *.ninja_deps
 *.ninja_log
-
-# Dependencies / local tooling
-extern/
 vcpkg_installed/
+
+# Large third-party dependencies fetched by tools/setup_extern.ps1
+extern/CommonLibSSE-NG/
+extern/nifly/
+
+# Local backups / editor noise
+*.bak
+*.bak_*
+*.branch_wip
+*.stable_*
+*.xedit-ai.tmp
+*.pre_*
+$tmp/
+test_bloodline_data.obj
+dist/SSEEdit Cache/
+
+*.log
+
+__pycache__/
+*.pyc
 
 # OS/editor
 .DS_Store
 Thumbs.db
+

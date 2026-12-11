@@ -1,0 +1,33 @@
+FormKey: 003605:OMilkEconomy.esp
+EditorID: OME_FoodMilkClamChowder
+ObjectBounds:
+  First: -6, -6, -3
+  Second: 6, 6, 2
+Name:
+  TargetLanguage: English
+  Value: Milkmaid's Clam Chowder
+Keywords:
+- 08CDEA:Skyrim.esm
+Model:
+  File: Clutter\Ingredients\Stew.nif
+  Data: 0x020000000000000000000000
+PickUpSound: 0FC21F:Skyrim.esm
+Weight: 0.5
+Value: 20
+Flags:
+- NoAutoCalc
+- FoodItem
+ConsumeSound: 10E2EA:Skyrim.esm
+Effects:
+- BaseEffect: 0F33CB:Skyrim.esm
+  Data:
+    Magnitude: 20
+- BaseEffect: 0F33CC:Skyrim.esm
+  Data:
+    Magnitude: 20
+- BaseEffect: 03EAEB:Skyrim.esm
+  Data:
+    Magnitude: 10
+    Duration: 300
+- BaseEffect: 00361B:OMilkEconomy.esp
+  Data: {}

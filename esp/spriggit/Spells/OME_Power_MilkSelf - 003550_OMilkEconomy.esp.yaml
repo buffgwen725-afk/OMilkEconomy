@@ -1,0 +1,17 @@
+FormKey: 003550:OMilkEconomy.esp
+EditorID: OME_Power_MilkSelf
+Name:
+  TargetLanguage: English
+  Value: 'OME: Milk Yourself'
+Description:
+  TargetLanguage: English
+  Value: ''
+Flags:
+- ManualCostCalc
+- IgnoreResistance
+- NoAbsorbOrReflect
+Type: LesserPower
+CastType: FireAndForget
+Effects:
+- BaseEffect: 0F33CC:Skyrim.esm
+  Data: {}

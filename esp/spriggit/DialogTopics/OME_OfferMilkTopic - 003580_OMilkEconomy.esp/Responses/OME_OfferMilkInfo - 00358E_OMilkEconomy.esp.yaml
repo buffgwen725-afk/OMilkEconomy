@@ -1,0 +1,34 @@
+FormKey: 00358E:OMilkEconomy.esp
+EditorID: OME_OfferMilkInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: TIF__0100357C
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: TIF__0100357C
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: TIF__0100357C
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+Responses:
+- Emotion: Happy
+  EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Flags:
+  - UseEmotionAnimation
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Here. You look like you've been waiting for it.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 003582:OMilkEconomy.esp
+  ComparisonValue: 1

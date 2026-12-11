@@ -1,0 +1,25 @@
+FormKey: 0035B8:OMilkEconomy.esp
+EditorID: OME_RefusedInfo
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "I'm not handing over a septim. What do you want?"
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 0035A0:OMilkEconomy.esp
+  ComparisonValue: 1
+LinkTo:
+- 0035A1:OMilkEconomy.esp
+- 0035A2:OMilkEconomy.esp
+- 0035A3:OMilkEconomy.esp
+- 0035A4:OMilkEconomy.esp
+- 0035A5:OMilkEconomy.esp

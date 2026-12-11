@@ -1,0 +1,13 @@
+FormKey: 003560:OMilkEconomy.esp
+EditorID: OME_AnimationDialogueQuest
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_AnimationControl
+  FileName: ''
+Name:
+  TargetLanguage: English
+  Value: OME Animation
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 50

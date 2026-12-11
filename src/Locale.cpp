@@ -38,7 +38,7 @@ namespace
             { "menu.language", "Language" },
             { "menu.debug", "Debug" },
             { "fluid.0", "Milk" },
-            { "fluid.1", "Lactacid" },
+            { "fluid.1", "Dense" },
             { "fluid.2", "Futanari milk" },
             { "fluid.3", "Futanari semen" },
             { "fluid.4", "Semen" },
@@ -56,6 +56,12 @@ namespace
             { "locale.missing", "Translation file missing; using English" },
             { "ui.messagebox.critical", "OMilkEconomy cannot start. {0} The core will stay inactive. See SKSE.log for details." },
             { "production.converted", "OMilkEconomy: converted to Milk Maid" },
+            { "production.self_milk", "OMilkEconomy: collected milk" },
+            { "production.self_semen", "OMilkEconomy: collected semen" },
+            { "production.ostim_semen", "OMilkEconomy: collected a semen jar" },
+            { "production.milk_self_complete", "OMilkEconomy: extraction complete" },
+            { "production.milk_self_cancelled", "OMilkEconomy: extraction stopped" },
+            { "production.futa_self_milk", "OMilkEconomy: collected futanari milk and semen" },
             { "production.milestone", "OMilkEconomy: {0}% full" },
             { "state.loaded", "OMilkEconomy state restored" },
             { "state.saved", "OMilkEconomy state saved" },
@@ -68,10 +74,7 @@ namespace
             { "guard.ostim.old", "OStim {0} or newer is required (found {1})" },
             { "guard.esp.missing", "OMilkEconomy.esp is not loaded" },
             { "guard.settings.defaults", "settings.json is missing or invalid, built-in defaults are in use" },
-            { "integration.optional.missing", "Declared optional integration {0} is not installed, only that block is disabled" },
-            { "integration.conflict.pregnancy", "FMR and OMania are both installed, both are disabled until one is removed" },
-            { "integration.conflict.pregnancy.preferFMR", "FMR and OMania are both installed; pregnancyConflictResolution=preferFMR keeps FMR active" },
-            { "integration.conflict.pregnancy.preferOMania", "FMR and OMania are both installed; pregnancyConflictResolution=preferOMania keeps OMania active" }
+            { "integration.optional.missing", "Declared optional integration {0} is not installed, only that block is disabled" }
         };
         return table;
     }
@@ -81,9 +84,11 @@ namespace OME
 {
     std::unordered_map<std::string, std::unordered_map<std::string, std::string>> Locale::tables_{};
     std::string Locale::language_{ "en" };
+    std::uint32_t Locale::revision_{ 0 };
 
     void Locale::Load(const std::filesystem::path& a_path, std::string_view a_language)
     {
+        ++revision_;
         tables_.clear();
 
         language_ = lowercase(a_language);
@@ -174,5 +179,10 @@ namespace OME
         }
 
         return std::string(a_key);
+    }
+
+    std::uint32_t Locale::Revision() noexcept
+    {
+        return revision_;
     }
 }

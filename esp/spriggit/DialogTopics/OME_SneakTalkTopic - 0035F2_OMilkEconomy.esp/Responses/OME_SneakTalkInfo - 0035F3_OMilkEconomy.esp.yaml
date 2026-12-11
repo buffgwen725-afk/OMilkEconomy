@@ -1,0 +1,27 @@
+FormKey: 0035F3:OMilkEconomy.esp
+EditorID: OME_SneakTalkInfo
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Quietly. A false bottom in the cart, and a smile for the gate."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: GreaterThanOrEqualTo
+  Data:
+    MutagenObjectType: GetActorValueConditionData
+    ActorValue: Sneak
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+  ComparisonValue: 50
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 051596:Skyrim.esm
+  ComparisonValue: 1

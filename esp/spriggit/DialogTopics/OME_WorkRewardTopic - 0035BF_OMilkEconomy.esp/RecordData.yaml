@@ -1,0 +1,9 @@
+FormKey: 0035BF:OMilkEconomy.esp
+EditorID: OME_WorkRewardTopic
+Name:
+  TargetLanguage: English
+  Value: "You're doing well. Here's a bonus."
+Priority: 32
+Branch: 0035BA:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

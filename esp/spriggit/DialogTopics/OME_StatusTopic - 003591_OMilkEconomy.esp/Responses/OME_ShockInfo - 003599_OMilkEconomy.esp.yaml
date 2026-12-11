@@ -1,0 +1,37 @@
+FormKey: 003599:OMilkEconomy.esp
+EditorID: OME_ShockInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_Status
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_Status
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_Status
+      FragmentName: Fragment_0
+Flags: {}
+Responses:
+- Emotion: Surprise
+  EmotionValue: 100
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: What... what happened? I feel... strange.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: NotEqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 00356F:OMilkEconomy.esp
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: NotEqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 003598:OMilkEconomy.esp
+  ComparisonValue: 1

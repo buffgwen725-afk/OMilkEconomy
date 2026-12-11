@@ -1,0 +1,12 @@
+SpriggitSource:
+  PackageName: Spriggit.Yaml.Skyrim
+  Version: 0.41
+ModKey: OMilkEconomy.esp
+GameRelease: SkyrimSE
+ModHeader:
+  Stats:
+    Version: 1.7
+  Author: OMilkEconomy contributors
+  MasterReferences:
+  - Master: Skyrim.esm
+    FileSize: 0

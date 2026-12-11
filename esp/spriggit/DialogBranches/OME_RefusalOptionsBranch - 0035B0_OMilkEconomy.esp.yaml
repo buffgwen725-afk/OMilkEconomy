@@ -1,0 +1,8 @@
+FormKey: 0035B0:OMilkEconomy.esp
+EditorID: OME_RefusalOptionsBranch
+FormVersion: 34
+Quest: 0035AE:OMilkEconomy.esp
+Category: Player
+Flags:
+- Blocking
+StartingTopic: 0035B1:OMilkEconomy.esp

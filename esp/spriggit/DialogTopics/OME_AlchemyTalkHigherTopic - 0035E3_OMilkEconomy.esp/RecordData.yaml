@@ -1,0 +1,9 @@
+FormKey: 0035E3:OMilkEconomy.esp
+EditorID: OME_AlchemyTalkHigherTopic
+Name:
+  TargetLanguage: English
+  Value: "What can you make with this milk?"
+Priority: 23
+Branch: 0035E2:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

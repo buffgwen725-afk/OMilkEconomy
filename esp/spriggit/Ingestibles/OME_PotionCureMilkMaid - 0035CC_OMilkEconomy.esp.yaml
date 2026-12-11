@@ -1,0 +1,16 @@
+FormKey: 0035CC:OMilkEconomy.esp
+EditorID: OME_PotionCureMilkMaid
+Name:
+  TargetLanguage: English
+  Value: Potion of Milk Maid's Release
+Model:
+  File: Clutter\Potions\PotionFortifySkill01.nif
+  Data: 0x020000000000000000000000
+PickUpSound: 0FC21F:Skyrim.esm
+Weight: 0.5
+Value: 250
+Flags:
+- NoAutoCalc
+Effects:
+- BaseEffect: 0035C9:OMilkEconomy.esp
+  Data: {}

@@ -1,0 +1,8 @@
+FormKey: 0035BA:OMilkEconomy.esp
+EditorID: OME_WorkBranch
+FormVersion: 34
+Quest: 0035AE:OMilkEconomy.esp
+Category: Player
+Flags:
+- TopLevel
+StartingTopic: 0035BB:OMilkEconomy.esp

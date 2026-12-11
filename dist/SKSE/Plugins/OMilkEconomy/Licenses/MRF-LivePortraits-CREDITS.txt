@@ -1,0 +1,14 @@
+Live Portraits - credits and licenses
+
+Live Portraits is licensed under the GNU General Public License v3.0 (GPL-3.0.txt).
+
+MeshRenderingFramework.dll in this package is a modified build of Mesh Rendering Framework
+by QTR Modding / SkyrimThiago, licensed under GPL-3.0:
+    https://github.com/QTR-Modding/Mesh-Rendering-Framework
+The changes add opt-in exports for live portraits (live tints, face bounds, per-shape
+textures and visibility, live pose, colour grading, texture cache, crash guards, and more).
+Existing exports are unchanged. The complete source of this modified build is available as the optional
+"Source" file on the Live Portraits Nexus page (see SOURCE.txt).
+
+Also used: CommonLibSSE-NG, nifly, DirectXTex, spdlog (each under its own license),
+and SKSE Menu Framework (required, separate download).

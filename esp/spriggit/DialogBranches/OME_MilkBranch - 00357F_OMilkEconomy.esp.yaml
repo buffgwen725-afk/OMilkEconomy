@@ -1,0 +1,8 @@
+FormKey: 00357F:OMilkEconomy.esp
+EditorID: OME_MilkBranch
+FormVersion: 34
+Quest: 003560:OMilkEconomy.esp
+Category: Player
+Flags:
+- TopLevel
+StartingTopic: 00357B:OMilkEconomy.esp

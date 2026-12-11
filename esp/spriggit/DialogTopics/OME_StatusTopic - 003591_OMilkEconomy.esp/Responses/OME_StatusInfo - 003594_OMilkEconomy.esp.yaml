@@ -1,0 +1,34 @@
+FormKey: 003594:OMilkEconomy.esp
+EditorID: OME_StatusInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_Status
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_Status
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_Status
+      FragmentName: Fragment_0
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: What do you need?
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: NotEqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 00356F:OMilkEconomy.esp
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: NotEqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 003598:OMilkEconomy.esp

@@ -1,0 +1,27 @@
+FormKey: 0035F9:OMilkEconomy.esp
+EditorID: OME_RestorationTalkInfo
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Aye. Temples and alchemists pay for milk that won't sour. Clean hands, clean coin."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: GreaterThanOrEqualTo
+  Data:
+    MutagenObjectType: GetActorValueConditionData
+    ActorValue: Restoration
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+  ComparisonValue: 50
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 051596:Skyrim.esm
+  ComparisonValue: 1

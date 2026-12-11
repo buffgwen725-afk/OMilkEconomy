@@ -1,0 +1,27 @@
+FormKey: 0035E4:OMilkEconomy.esp
+EditorID: OME_AlchemyTalkHigherInfo
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Cheese keeps. Dense milk makes the strongest elixirs. Don't waste it on bread."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: GreaterThanOrEqualTo
+  Data:
+    MutagenObjectType: GetActorValueConditionData
+    ActorValue: Alchemy
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+  ComparisonValue: 75
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 051596:Skyrim.esm
+  ComparisonValue: 1

@@ -115,11 +115,19 @@ namespace OME::Events
         });
     }
 
+    nlohmann::json ToJson(const SemenExtracted& a_event)
+    {
+        return makePayload(a_event, {
+            { "cause", a_event.cause },
+            { "unitsRequested", a_event.unitsRequested },
+            { "unitsExtracted", a_event.unitsExtracted }
+        });
+    }
+
     nlohmann::json ToJson(const Converted& a_event)
     {
         return makePayload(a_event, {
             { "cause", a_event.cause },
-            { "wombTattooApplied", a_event.wombTattooApplied },
             { "moment", a_event.moment }
         });
     }
@@ -132,6 +140,33 @@ namespace OME::Events
             { "delta", a_event.delta },
             { "cause", a_event.cause },
             { "fluid", static_cast<int>(a_event.fluid) }
+        });
+    }
+
+    nlohmann::json ToJson(const MilkOffer& a_event)
+    {
+        return makePayload(a_event, {
+            { "units", a_event.units },
+            { "fluid", static_cast<int>(a_event.fluid) },
+            { "compelled", a_event.compelled },
+            { "autoAccepted", a_event.autoAccepted }
+        });
+    }
+
+    nlohmann::json ToJson(const MilkRefused& a_event)
+    {
+        return makePayload(a_event, {
+            { "units", a_event.units },
+            { "fluid", static_cast<int>(a_event.fluid) },
+            { "cause", a_event.cause }
+        });
+    }
+
+    nlohmann::json ToJson(const MilkMaidAssigned& a_event)
+    {
+        return makePayload(a_event, {
+            { "cause", a_event.cause },
+            { "source", a_event.source }
         });
     }
 
@@ -150,6 +185,11 @@ namespace OME::Events
         return sendEvent(MilkExtractedEvent, a_event, ToJson(a_event));
     }
 
+    bool Send(const SemenExtracted& a_event)
+    {
+        return sendEvent(SemenExtractedEvent, a_event, ToJson(a_event));
+    }
+
     bool Send(const Converted& a_event)
     {
         return sendEvent(ConvertedEvent, a_event, ToJson(a_event));
@@ -158,5 +198,20 @@ namespace OME::Events
     bool Send(const AddictionChanged& a_event)
     {
         return sendEvent(AddictionChangedEvent, a_event, ToJson(a_event));
+    }
+
+    bool Send(const MilkOffer& a_event)
+    {
+        return sendEvent(MilkOfferEvent, a_event, ToJson(a_event));
+    }
+
+    bool Send(const MilkRefused& a_event)
+    {
+        return sendEvent(MilkRefusedEvent, a_event, ToJson(a_event));
+    }
+
+    bool Send(const MilkMaidAssigned& a_event)
+    {
+        return sendEvent(MilkMaidAssignedEvent, a_event, ToJson(a_event));
     }
 }

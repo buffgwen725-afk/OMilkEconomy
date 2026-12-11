@@ -1,0 +1,33 @@
+FormKey: 003608:OMilkEconomy.esp
+EditorID: OME_FoodSemenSweetRoll
+ObjectBounds:
+  First: -9, -9, 0
+  Second: 9, 9, 15
+Name:
+  TargetLanguage: English
+  Value: Milkmaid's Semen Sweet Roll
+Keywords:
+- 08CDEA:Skyrim.esm
+Model:
+  File: Clutter\Ingredients\SweetRoll01.nif
+  Data: 0x020000000000000000000000
+PickUpSound: 0FC21F:Skyrim.esm
+Weight: 0.1
+Value: 12
+Flags:
+- NoAutoCalc
+- FoodItem
+ConsumeSound: 0CAF94:Skyrim.esm
+Effects:
+- BaseEffect: 0F33CC:Skyrim.esm
+  Data:
+    Magnitude: 20
+- BaseEffect: 03EB17:Skyrim.esm
+  Data:
+    Magnitude: 15
+- BaseEffect: 03EAF9:Skyrim.esm
+  Data:
+    Magnitude: 10
+    Duration: 300
+- BaseEffect: 00361C:OMilkEconomy.esp
+  Data: {}

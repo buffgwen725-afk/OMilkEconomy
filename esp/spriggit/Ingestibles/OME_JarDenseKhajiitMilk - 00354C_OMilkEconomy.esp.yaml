@@ -1,0 +1,28 @@
+FormKey: 00354C:OMilkEconomy.esp
+EditorID: OME_JarDenseKhajiitMilk
+ObjectBounds:
+  First: -10, -10, 0
+  Second: 10, 10, 42
+Name:
+  TargetLanguage: English
+  Value: Jug of Dense Khajiit Milk
+Keywords:
+- 0A0E56:Skyrim.esm
+Model:
+  File: _BYOH\Clutter\Food\MilkJug01.nif
+  Data: 0x020000000000000000000000
+PickUpSound: 0FC21F:Skyrim.esm
+Weight: 1
+Value: 16
+Flags:
+- NoAutoCalc
+- FoodItem
+ConsumeSound: 10E2EA:Skyrim.esm
+Effects:
+- BaseEffect: 0F33CB:Skyrim.esm
+  Data:
+    Magnitude: 15
+- BaseEffect: 03EB22:Skyrim.esm
+  Data:
+    Magnitude: 20
+    Duration: 60

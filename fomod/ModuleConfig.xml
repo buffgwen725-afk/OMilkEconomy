@@ -1,68 +1,40 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
   <moduleName>OMilkEconomy</moduleName>
-  <!-- OStim and Open Animation Replacer are HARD REQUIREMENTS.
-       - OStim is verified at install time through its plugin (OStim.esp):
-         MO2's FOMOD engine only resolves fileDependency for esp/esm/esl
-         unless its "use_any_file" setting is enabled, so the DLL path
-         cannot be used here.
-       - Open Animation Replacer ships DLL-only, so no installer-level check
-         is possible: the SKSE plugin's runtime guard (Guards.cpp,
-         kDataLoaded) blocks the core and raises a critical message if
-         either requirement is missing.
-       The steps below expose this mod's optional integrations: the OMania
-       push bridge (the only one that ships its own Papyrus files) and the
-       fifteen runtime-detected integrations, which need no installer files. -->
+  <!-- OStim is a HARD REQUIREMENT for the OStim scene track and for Drink/Milk Other; it is verified at install time through OStim.esp. There is no custom animation graph: Milk Self and conversion use native ZaZ events, and Drink/Milk Other use OStim scenes directly. -->
   <moduleDependencies operator="And">
     <fileDependency file="OStim.esp" state="Active" />
   </moduleDependencies>
   <requiredInstallFiles>
     <!-- Core: ESP, SKSE plugin, Papyrus natives + OStim bridge, settings,
-         locale. The OMania bridge scripts are NOT here: they are a step
-         option below. -->
+         locale. -->
     <folder source="00_Core" destination="" priority="0" />
   </requiredInstallFiles>
   <installSteps order="Explicit">
+    <installStep name="Feature set">
+      <optionalFileGroups order="Explicit">
+        <group name="Installation profile" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Full features (Recommended)">
+              <description>Installs the bloodline tree, racial/blood traits and management/cuotas UI, plus the Magelight page and feature marker. It also includes a bundled GPL-3.0 modified Mesh Rendering Framework build for the real NPC portraits; let OMilkEconomy win the MeshRenderingFramework.dll conflict (the modified build keeps the original API and adds the portrait exports). Source is included under Source/MeshRenderingFramework. This is the expected OMilkEconomy experience.</description>
+              <files>
+                <folder source="15_SecondaryFeatures" destination="" priority="1" />
+              </files>
+              <typeDescriptor>
+                <type name="Recommended"/>
+              </typeDescriptor>
+            </plugin>
+            <plugin name="Core only (base mechanics)">
+              <description>Installs only the base milk/semen production, economy, dialogue, HUD and integrations. The Magelight bloodline/management pages, traits and management actions stay disabled.</description>
+              <typeDescriptor>
+                <type name="Optional"/>
+              </typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
     <installStep name="Optional Components">
       <optionalFileGroups order="Explicit">
-        <group name="OStim Scene Wrappers" type="SelectAny">
-          <plugins order="Explicit">
-            <plugin name="Install OStim scene wrappers">
-              <description>JSON scene wrappers under SKSE/Plugins/OStim/scenes/OMilkEconomy that reuse existing animations and expose direct nipple-suck/breastfeeding/milking actions, which the OME OStim producer converts into milk doses. No HKX files are included. Unchecking this does NOT disable the OStim integration: any OStim scene whose action id is suckingnipples/suckingnipple/breastfeeding/milk/milking still applies doses with drinker != source.</description>
-              <files>
-                <folder source="10_OStimScenes" destination="" priority="1" />
-              </files>
-              <typeDescriptor>
-                <type name="Recommended"/>
-              </typeDescriptor>
-            </plugin>
-          </plugins>
-        </group>
-        <group name="Open Animation Replacer Placeholders" type="SelectAny">
-          <plugins order="Explicit">
-            <plugin name="Install OAR placeholders (disabled, no HKX)">
-              <description>DISABLED placeholder folders for self-milking and other-milking animation replacement concepts. No HKX animations are included; the folders stay inactive until you enable them and provide real HKX files and conditions. Nothing in OMilkEconomy depends on these files.</description>
-              <files>
-                <folder source="20_OARPlaceholders" destination="" priority="2" />
-              </files>
-              <typeDescriptor>
-                <type name="Recommended"/>
-              </typeDescriptor>
-            </plugin>
-          </plugins>
-        </group>
-        <group name="Nordic UI Style (optional patch)" type="SelectAny">
-          <plugins order="Explicit">
-            <plugin name="Install Nordic UI style patch">
-              <description>Installs SKSE/Plugins/OMilkEconomy/style-nordic.txt: the HUD widgets switch to the Nordic UI look (Nord palette meter colors, softer transparency). INSTALLER-TIME CHOICE ONLY: the plugin never auto-detects Nordic UI at runtime; removing the file removes the patch. Purely cosmetic and only meaningful together with iWant Widgets.</description>
-              <files>
-                <folder source="40_NordicStylePatch" destination="" priority="4" />
-              </files>
-              <typeDescriptor>
-                <type name="Recommended"/>
-              </typeDescriptor>
-            </plugin>
-          </plugins>
-        </group>
         <group name="SkyPatcher Distribution (optional)" type="SelectAny">
           <plugins order="Explicit">
             <plugin name="Install SkyPatcher distribution config">
@@ -80,23 +52,10 @@
     </installStep>
     <installStep name="Optional Integrations">
       <optionalFileGroups order="Explicit">
-        <group name="OMania Push Bridge" type="SelectAny">
-          <plugins order="Explicit">
-            <plugin name="Install OMania bridge scripts">
-              <description>Installs Scripts/OME_OManiaPush.pex (+ source). This is the ONLY integration that ships its own files: C++ pushes actor state to OMania through this fire-and-forget script (no C++ VM-wait fallback). Requires OMania (detected at runtime); when OMania is absent the bridge stays disarmed and harmless. Pregnancy comes from OMania or FMR, never both at once.</description>
-              <files>
-                <folder source="30_OManiaBridge" destination="" priority="3" />
-              </files>
-              <typeDescriptor>
-                <type name="Recommended"/>
-              </typeDescriptor>
-            </plugin>
-          </plugins>
-        </group>
         <group name="Runtime-Detected Integrations (automatic)" type="SelectAny">
           <plugins order="Explicit">
-            <plugin name="Fifteen optional integrations, no installer files">
-              <description>These integrations are declared in SKSE/Plugins/OMilkEconomy/settings.json (integrations.optionalPlugins) and activate automatically when their mod is ALSO detected at runtime; an absent mod disables only that integration block. No installer choice is needed or possible for them: OStimNPCs, OSLAroused (OSL Aroused), AddictionFramework, SkoomaWhore (Reforged), SLHH (SexLab Horrible Harassment), Defeat (SexLab Defeat), SimpleSlavery, SlaveTats (SlaveTatsNG), FadeTattoos (Fade Tattoos Continued), OninusLactis, OMind, FMR (Fertility Mode Reloaded), OMania, UBE, SkyrimNet. FMR and OMania are mutually exclusive as pregnancy sources (both blocks disable together per pregnancyConflictResolution=disableBoth).</description>
+            <plugin name="Nine optional integrations, no installer files">
+              <description>These integrations are declared in SKSE/Plugins/OMilkEconomy/settings.json (integrations.optionalPlugins) and activate automatically when their mod is ALSO detected at runtime; an absent mod disables only that integration block. No installer choice is needed or possible for them: OStimNPCs, OSLAroused (OSL Aroused), OninusLactis, FMR (Fertility Mode Reloaded), UBE, SkyrimNet, SunHelm, FHU (Fill Her Up), UIHOLD.</description>
               <conditionFlags>
                 <flag name="runtimeIntegrations">acknowledged</flag>
               </conditionFlags>

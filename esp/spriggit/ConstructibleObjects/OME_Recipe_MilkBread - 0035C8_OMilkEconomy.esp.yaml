@@ -1,0 +1,15 @@
+FormKey: 0035C8:OMilkEconomy.esp
+EditorID: OME_Recipe_MilkBread
+Name:
+  TargetLanguage: English
+  Value: Milkmaid's Bread
+WorkbenchKeyword: 0A5CB3:Skyrim.esm
+CreatedObject: 003602:OMilkEconomy.esp
+CreatedObjectCount: 1
+Items:
+- Item:
+    Item: 003534:OMilkEconomy.esp
+    Count: 1
+- Item:
+    Item: 04B0BA:Skyrim.esm
+    Count: 1

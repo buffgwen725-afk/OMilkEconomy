@@ -1,0 +1,19 @@
+FormKey: 00358D:OMilkEconomy.esp
+EditorID: OME_MilkInfoJar
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Milk? Aye. What do you need?
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+    Faction: 003585:OMilkEconomy.esp
+  ComparisonValue: 1

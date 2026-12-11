@@ -10,8 +10,9 @@
 // F8: loads settings.json and locale.ini, runs the P276 startup guards, detects
 // optional integrations read-only, queues HUD notifications / message boxes,
 // persists per-save state.json with a dirty flag, exposes the native
-// production/economy engine, drives it from SKSE's main-thread task queue and
-// emits OME_Converted. No REL/UI hooks, thread pool or assets.
+// production/economy engine, drives it from an event-based heartbeat (input
+// and menu events, no task chain) and emits OME_Converted. No REL hooks,
+// thread pool or assets.
 // C++ is the performance layer; Papyrus is only an event boundary for consumers.
 
 #include "OME/Config.h"

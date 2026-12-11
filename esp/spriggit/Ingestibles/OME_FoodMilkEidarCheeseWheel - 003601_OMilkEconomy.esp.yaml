@@ -1,0 +1,33 @@
+FormKey: 003601:OMilkEconomy.esp
+EditorID: OME_FoodMilkEidarCheeseWheel
+ObjectBounds:
+  First: -9, -9, 0
+  Second: 9, 9, 8
+Name:
+  TargetLanguage: English
+  Value: Milkmaid's Eidar Cheese Wheel
+Keywords:
+- 08CDEA:Skyrim.esm
+Model:
+  File: Clutter\Food\CheeseWheel02A.nif
+  Data: 0x020000000000000000000000
+PickUpSound: 0FC21F:Skyrim.esm
+Weight: 2
+Value: 35
+Flags:
+- NoAutoCalc
+- FoodItem
+ConsumeSound: 0CAF94:Skyrim.esm
+Effects:
+- BaseEffect: 0F33CB:Skyrim.esm
+  Data:
+    Magnitude: 25
+- BaseEffect: 0F33CC:Skyrim.esm
+  Data:
+    Magnitude: 15
+- BaseEffect: 03EAEB:Skyrim.esm
+  Data:
+    Magnitude: 15
+    Duration: 300
+- BaseEffect: 00361B:OMilkEconomy.esp
+  Data: {}

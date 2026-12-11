@@ -1,0 +1,8 @@
+FormKey: 0035F7:OMilkEconomy.esp
+EditorID: OME_RestorationTalkBranch
+FormVersion: 34
+Quest: 0035AE:OMilkEconomy.esp
+Category: Player
+Flags:
+- TopLevel
+StartingTopic: 0035F8:OMilkEconomy.esp

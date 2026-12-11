@@ -1,0 +1,8 @@
+FormKey: 0035EB:OMilkEconomy.esp
+EditorID: OME_DenseReactionBranch
+FormVersion: 34
+Quest: 0035AE:OMilkEconomy.esp
+Category: Player
+Flags:
+- TopLevel
+StartingTopic: 0035EC:OMilkEconomy.esp

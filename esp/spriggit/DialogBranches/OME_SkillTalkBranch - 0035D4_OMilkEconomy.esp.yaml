@@ -1,0 +1,8 @@
+FormKey: 0035D4:OMilkEconomy.esp
+EditorID: OME_SkillTalkBranch
+FormVersion: 34
+Quest: 0035AE:OMilkEconomy.esp
+Category: Player
+Flags:
+- TopLevel
+StartingTopic: 0035D5:OMilkEconomy.esp

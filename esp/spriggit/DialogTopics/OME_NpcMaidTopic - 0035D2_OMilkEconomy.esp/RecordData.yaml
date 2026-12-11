@@ -1,0 +1,9 @@
+FormKey: 0035D2:OMilkEconomy.esp
+EditorID: OME_NpcMaidTopic
+Name:
+  TargetLanguage: English
+  Value: "How's the work treating you?"
+Priority: 30
+Branch: 0035D1:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

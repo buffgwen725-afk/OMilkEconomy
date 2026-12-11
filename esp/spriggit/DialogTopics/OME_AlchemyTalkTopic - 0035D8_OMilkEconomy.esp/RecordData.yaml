@@ -1,0 +1,9 @@
+FormKey: 0035D8:OMilkEconomy.esp
+EditorID: OME_AlchemyTalkTopic
+Name:
+  TargetLanguage: English
+  Value: "Any use for all this milk?"
+Priority: 24
+Branch: 0035D7:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

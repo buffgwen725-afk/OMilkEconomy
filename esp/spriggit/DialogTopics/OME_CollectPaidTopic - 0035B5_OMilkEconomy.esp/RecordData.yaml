@@ -1,0 +1,9 @@
+FormKey: 0035B5:OMilkEconomy.esp
+EditorID: OME_CollectPaidTopic
+Name:
+  TargetLanguage: English
+  Value: "Good."
+Priority: 32
+Branch: 0035AB:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

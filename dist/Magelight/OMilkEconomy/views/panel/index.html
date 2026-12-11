@@ -1,0 +1,1801 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OMilk Economy</title>
+<style>
+  :root {
+    --bg:#12100d; --panel:#1d1812; --panel2:#261e16; --border:#4d3b26;
+    --text:#e9ddc6; --muted:#a89574; --gold:#cba560; --accent:#e0925a;
+    --good:#8fce8f; --bad:#d96b6b; --bar:#3a2d1e;
+    --yield:#8fce8f; --quality:#8fb8ce; --commerce:#d8b05a; --extraction:#c78fd8;
+  }
+  /* Optional UIHOLD coherence: same dark parchment/gold family, slightly
+     warmer borders and silvered headings. The page keeps its own identity. */
+  body.uihold {
+    --bg:#0c0a08; --panel:#17120e; --panel2:#201a14; --border:#5a462b;
+    --text:#e8ddca; --muted:#a99a82; --gold:#d8b978; --accent:#c99a54;
+    --bar:#2b2219;
+  }
+  body.uihold header h1 { letter-spacing:.08em; }
+  body.uihold nav button.active { text-shadow:0 0 8px rgba(216,185,120,.28); }
+  body.uihold .status, body.uihold .tree-panel, body.uihold .detail-panel {
+    box-shadow:inset 0 0 0 1px rgba(216,185,120,.05);
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); }
+  body { font:14px/1.42 Georgia,"Times New Roman",serif; padding:14px 18px 10px;
+    overflow:hidden; display:flex; flex-direction:column; }
+  header { display:flex; align-items:baseline; gap:14px; margin-bottom:8px;
+    flex:0 0 auto; }
+  h1 { margin:0; font-size:22px; font-weight:normal; letter-spacing:.04em; color:var(--gold); }
+  header .sub { color:var(--muted); font-size:12px; }
+  header .spacer { flex:1; }
+  button { font:12px Georgia,serif; color:var(--text); background:var(--panel2);
+    border:1px solid var(--border); border-radius:4px; padding:5px 11px; cursor:pointer; }
+  button:hover { border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.primary { border-color:var(--accent); color:var(--gold); }
+  nav { display:flex; gap:6px; border-bottom:1px solid var(--border); margin-bottom:8px;
+    flex:0 0 auto; }
+  nav button { border:0; border-bottom:2px solid transparent; border-radius:0;
+    background:transparent; color:var(--muted); padding:6px 12px; }
+  nav button.active { color:var(--gold); border-bottom-color:var(--accent); }
+  #tab-bloodline, #tab-management { flex:1 1 auto; min-height:0; overflow:auto;
+    padding-right:4px; }
+  .status { background:var(--panel); border:1px solid var(--border); border-radius:6px;
+    padding:9px 13px; margin-bottom:9px; }
+  .row { display:flex; gap:22px; flex-wrap:wrap; align-items:baseline; }
+  .row b { color:var(--gold); font-weight:normal; }
+  .muted { color:var(--muted); }
+  .bar { height:6px; background:var(--bar); border-radius:3px; margin-top:7px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--gold)); }
+  .trees { display:flex; gap:6px; margin-top:7px; }
+  .trees .tree-tab { opacity:.65; }
+  .trees .tree-tab.active { opacity:1; border-color:var(--accent); color:var(--gold); }
+  .hint { color:var(--muted); font-size:12px; margin-top:7px; }
+  .workspace { display:flex; gap:10px; align-items:stretch; }
+  .tree-panel { flex:1; min-width:0; background:linear-gradient(180deg,rgba(70,52,33,.18),rgba(20,17,13,.2));
+    border:1px solid var(--border); border-radius:8px; padding:6px 4px 4px; }
+  .tree-canvas { position:relative; height:500px; min-height:430px; }
+  .tree-canvas svg.connectors { position:absolute; inset:0; width:100%; height:100%;
+    overflow:visible; pointer-events:none; }
+  .tree-canvas svg.connectors line { stroke:var(--border); stroke-width:2;
+    vector-effect:non-scaling-stroke; opacity:.75; }
+  .tree-canvas svg.connectors line.on { stroke:var(--accent); opacity:1; }
+  .branch-label { position:absolute; top:0; transform:translateX(-50%);
+    color:var(--gold); font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    opacity:.85; }
+  .tree-node { position:absolute; transform:translate(-50%,-50%);
+    width:168px; padding:4px 6px 4px; border:1px solid var(--border);
+    border-radius:6px; background:var(--panel); cursor:pointer;
+    display:flex; flex-direction:column; gap:2px; user-select:none;
+    transition:border-color .12s, box-shadow .12s, opacity .12s; }
+  .tree-node.root { width:184px; }
+  .tree-node:hover { border-color:var(--accent); }
+  .tree-node.selected { box-shadow:0 0 0 2px var(--accent), 0 0 18px rgba(224,146,90,.25); }
+  .tree-node.unlocked { border-color:#4f6d45; }
+  .tree-node.available { border-color:#8d6b36; }
+  .tree-node.locked { opacity:.78; }
+  .tree-node .node-name { color:var(--gold); font-size:12px; line-height:1.15;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tree-node.root .node-name { font-size:13px; }
+  .tree-node .node-meta { display:flex; align-items:center; gap:4px; flex-wrap:wrap;
+    color:var(--muted); font-size:9px; line-height:1.1; }
+  .tree-node .node-effect { color:var(--text); font-size:9.8px; line-height:1.15;
+    min-height:19px; max-height:22px; overflow:hidden; }
+  .tree-node .node-foot { display:flex; align-items:center; justify-content:space-between;
+    gap:4px; color:var(--muted); font-size:9px; }
+  .pips { display:flex; gap:2px; }
+  .pips i { display:block; width:6px; height:6px; border:1px solid var(--border);
+    border-radius:2px; background:var(--bar); }
+  .pips i.on { background:var(--gold); border-color:var(--gold); }
+  .badge { border:1px solid var(--border); border-radius:999px; padding:0 6px;
+    font-size:10px; color:var(--muted); }
+  .badge.passive { border-color:#7b5b8a; color:#c9a7db; }
+  .badge.yield { border-color:#3f6b3f; color:var(--yield); }
+  .badge.quality { border-color:#3d5b6b; color:var(--quality); }
+  .badge.commerce { border-color:#7a6134; color:var(--commerce); } .badge.extraction { border-color:#6b4a7a; color:var(--extraction); }
+  .detail-panel { width:296px; flex:0 0 296px; background:var(--panel);
+    border:1px solid var(--border); border-radius:8px; padding:11px 12px;
+    overflow:auto; }
+  .detail-panel h2 { margin:0 0 4px; font-size:17px; font-weight:normal; color:var(--gold); }
+  .detail-panel .meta { color:var(--muted); font-size:11.5px; margin-bottom:7px; }
+  .detail-panel .desc { font-size:12.5px; margin:6px 0; }
+  .detail-panel .effect { color:var(--muted); font-size:12px; margin:3px 0; }
+  .detail-panel .effect b { color:var(--text); font-weight:normal; }
+  .detail-panel .actions { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; }
+  .pill { border:1px solid var(--border); border-radius:999px; padding:1px 8px;
+    font-size:11px; color:var(--muted); }
+  .pill.ok { border-color:#3f6b3f; color:var(--good); }
+  .pill.bad { border-color:#7a3434; color:var(--bad); }
+  .pill.gold { border-color:#7a6134; color:var(--gold); }
+  .maid-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .maid-card { background:var(--panel); border:1px solid var(--border); border-radius:7px;
+    padding:9px; display:flex; gap:10px; cursor:pointer; min-width:0; }
+  .maid-card:hover { border-color:var(--accent); }
+  .portrait { width:70px; height:70px; flex:0 0 70px; border-radius:6px;
+    border:1px solid var(--border); background:radial-gradient(circle at 50% 35%,#3a2d1e,#1a1510);
+    object-fit:cover; display:block; }
+  .portrait-wrap { position:relative; width:70px; height:70px; flex:0 0 70px; }
+  .portrait-wrap .portrait { width:100%; height:100%; flex:none; }
+  .portrait-fallback { width:70px; height:70px; flex:0 0 70px; border-radius:6px;
+    border:1px solid var(--border); background:radial-gradient(circle at 50% 35%,#3a2d1e,#1a1510);
+    display:flex; align-items:center; justify-content:center; color:var(--gold);
+    font-size:22px; }
+  .portrait-loading { width:70px; height:70px; flex:0 0 70px; border-radius:6px;
+    border:1px solid var(--border); background:radial-gradient(circle at 50% 35%,#3a2d1e,#1a1510);
+    display:flex; align-items:center; justify-content:center; }
+  .portrait-spinner { width:22px; height:22px; border-radius:50%;
+    border:3px solid rgba(212,175,55,.22); border-top-color:var(--gold);
+    animation:portrait-spin .9s linear infinite; }
+  .portrait-spinner.portrait-regenerate { position:absolute; right:3px; bottom:3px;
+    width:14px; height:14px; border-width:2px; background:rgba(0,0,0,.45); }
+  @keyframes portrait-spin { to { transform:rotate(360deg); } }
+  .maid-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+  .maid-name { color:var(--gold); font-size:15px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; }
+  .maid-meta { color:var(--muted); font-size:11px; }
+  .maid-summary { color:var(--text); font-size:11.5px; }
+  .maid-actions { display:flex; gap:5px; flex-wrap:wrap; margin-top:3px; }
+  .maid-actions button { padding:3px 7px; font-size:11px; }
+  .filter-row { display:flex; gap:7px; align-items:center; margin-bottom:8px; }
+  .filter-row button.active { border-color:var(--accent); color:var(--gold); }
+  .modal { position:fixed; inset:0; background:rgba(8,6,4,.78); display:none;
+    align-items:center; justify-content:center; z-index:20; }
+  .modal.open { display:flex; }
+  .modal-card { width:min(980px,94vw); height:min(740px,92vh); background:var(--bg);
+    border:1px solid var(--accent); border-radius:10px; padding:13px 15px;
+    display:flex; flex-direction:column; overflow:hidden; }
+  .modal-head { display:flex; gap:12px; align-items:center; margin-bottom:7px; }
+  .modal-head h2 { margin:0; color:var(--gold); font-size:20px; font-weight:normal; }
+  .modal-head .spacer { flex:1; }
+  .modal-body { flex:1; overflow:auto; }
+  .modal .tree-canvas { height:500px; min-height:420px; }
+  .modal .detail-panel { width:280px; flex-basis:280px; }
+  .toast { position:fixed; right:18px; bottom:16px; background:var(--panel2);
+    border:1px solid var(--border); border-radius:6px; padding:7px 12px;
+    color:var(--text); display:none; z-index:30; }
+  .empty { color:var(--muted); padding:18px; text-align:center; }
+  @media (max-width:860px) {
+    .workspace { flex-direction:column; }
+    .detail-panel { width:auto; flex-basis:auto; }
+    .maid-grid { grid-template-columns:1fr; }
+  }
+
+  /* ---- Nordic UI layer ------------------------------------------------ */
+  :root {
+    --bg:#0b0e11; --panel:#151a1e; --panel2:#1e252b; --border:#46535c;
+    --text:#e2e6e7; --muted:#95a2a8; --gold:#d8b56a; --accent:#c28c4e;
+    --good:#8bb58f; --bad:#ca6d65; --bar:#242c32;
+    --yield:#8bb58f; --quality:#8fb8ce; --commerce:#d8b05a; --extraction:#c78fd8;
+    --frost:#85a8ba; --ink:#080a0c;
+  }
+  html,body { background:var(--bg); }
+  body {
+    padding:0; overflow:hidden; display:block;
+    font:14px/1.5 "Palatino Linotype","Book Antiqua",Georgia,serif;
+    background:
+      radial-gradient(ellipse at 0% 0%,rgba(133,168,186,.08),transparent 42%),
+      radial-gradient(ellipse at 100% 100%,rgba(216,181,106,.06),transparent 46%),
+      linear-gradient(180deg,#0b0e11 0%,#0e1317 55%,#0a0d10 100%);
+  }
+  .app { display:grid; grid-template-columns:238px minmax(0,1fr); height:100vh; }
+  .sidebar {
+    display:flex; flex-direction:column; min-height:0; padding:16px 12px 12px;
+    border-right:1px solid rgba(216,181,106,.22);
+    background:
+      linear-gradient(180deg,rgba(30,37,43,.96),rgba(12,16,20,.98)),
+      repeating-linear-gradient(135deg,rgba(255,255,255,.015) 0 1px,transparent 1px 5px);
+    box-shadow:inset -1px 0 0 rgba(0,0,0,.55);
+  }
+  .brand { display:flex; align-items:center; gap:10px; padding:2px 4px 12px; }
+  .brand-sigil {
+    width:42px; height:42px; display:grid; place-items:center; flex:0 0 42px;
+    border:1px solid var(--gold); color:var(--gold); font-size:18px;
+    background:linear-gradient(145deg,rgba(216,181,106,.16),rgba(0,0,0,.2));
+    box-shadow:inset 0 0 0 3px rgba(0,0,0,.25),0 0 16px rgba(216,181,106,.12);
+    letter-spacing:.06em;
+  }
+  .brand-title { color:var(--gold); font-size:15px; letter-spacing:.055em; text-transform:uppercase; }
+  .brand-sub { color:var(--muted); font-size:11px; letter-spacing:.03em; }
+  .side-rule { height:1px; margin:0 4px 12px; background:linear-gradient(90deg,transparent,var(--border),transparent); }
+  .side-nav { display:flex; flex-direction:column; gap:4px; }
+  .side-nav button {
+    display:flex; align-items:center; gap:9px; width:100%; text-align:left;
+    padding:9px 10px; border:1px solid transparent; border-radius:2px;
+    background:transparent; color:var(--muted); font-size:12px;
+    letter-spacing:.045em; text-transform:uppercase; cursor:pointer;
+  }
+  .side-nav button:hover { color:var(--text); background:rgba(255,255,255,.035); border-color:rgba(255,255,255,.06); }
+  .side-nav button.active {
+    color:var(--gold); border-color:rgba(216,181,106,.35);
+    background:linear-gradient(90deg,rgba(216,181,106,.13),rgba(216,181,106,.02));
+    box-shadow:inset 2px 0 0 var(--gold);
+  }
+  .nav-glyph { width:16px; text-align:center; color:var(--frost); font-size:13px; }
+  .side-nav button.active .nav-glyph { color:var(--gold); }
+  .side-foot { margin-top:auto; display:flex; flex-direction:column; gap:7px; padding:12px 4px 2px; }
+  .side-foot button { width:100%; border-radius:2px; background:var(--panel); }
+  .foot-note { color:var(--muted); font-size:10px; text-align:center; letter-spacing:.06em; text-transform:uppercase; }
+  .main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  .topbar {
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    padding:16px 24px 14px; border-bottom:1px solid rgba(216,181,106,.16);
+    background:linear-gradient(180deg,rgba(21,26,30,.88),rgba(21,26,30,.35));
+    flex:0 0 auto;
+  }
+  .topbar h1 { margin:0; color:var(--gold); font-size:24px; font-weight:normal; letter-spacing:.045em; }
+  .page-sub { color:var(--muted); font-size:12px; letter-spacing:.03em; margin-top:2px; }
+  .top-status { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+  .pulse { width:7px; height:7px; border-radius:50%; background:var(--good); box-shadow:0 0 9px rgba(139,181,143,.8); }
+  .content { flex:1 1 auto; min-height:0; overflow:auto; padding:18px 24px 28px; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+  .content.no-scroll { overflow-y:hidden; }
+  .content::-webkit-scrollbar, #tab-bloodline::-webkit-scrollbar, .modal-body::-webkit-scrollbar { width:10px; height:10px; }
+  .content::-webkit-scrollbar-thumb, #tab-bloodline::-webkit-scrollbar-thumb, .modal-body::-webkit-scrollbar-thumb { background:var(--border); border:3px solid var(--bg); border-radius:10px; }
+  .page { animation:page-in .16s ease-out; }
+  .content > .page { max-width:1680px; margin:0 auto; }
+  .maid-grid { grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); }
+  .codex-grid { grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); }
+  #tab-bloodline, #tab-management { flex:none; min-height:0; overflow:visible; padding-right:0; }
+  @keyframes page-in { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:none; } }
+  .card {
+    position:relative; background:linear-gradient(180deg,rgba(30,37,43,.9),rgba(18,23,27,.94));
+    border:1px solid var(--border); border-radius:2px; padding:13px 15px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 22px rgba(0,0,0,.16);
+  }
+  .card::before {
+    content:""; position:absolute; inset:3px; border:1px solid rgba(216,181,106,.07);
+    pointer-events:none;
+  }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:7px; }
+  .card-head > span:first-child { color:var(--muted); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
+  .card-tag { color:var(--gold); font-size:11px; letter-spacing:.04em; }
+  .overview-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:12px; }
+  .hero { grid-column:span 12; display:flex; align-items:center; gap:18px; padding:18px 20px; overflow:hidden; }
+  .hero-sigil {
+    width:74px; height:74px; flex:0 0 74px; display:grid; place-items:center;
+    border:1px solid var(--gold); color:var(--gold); font-size:28px;
+    background:radial-gradient(circle at 35% 30%,rgba(216,181,106,.22),rgba(8,10,12,.35));
+    box-shadow:inset 0 0 0 4px rgba(0,0,0,.25),0 0 26px rgba(216,181,106,.14);
+  }
+  .hero-body { min-width:0; flex:1; }
+  .eyebrow { color:var(--muted); font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
+  .hero h2 { margin:1px 0 5px; color:var(--gold); font-size:26px; font-weight:normal; letter-spacing:.03em; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:5px 0 4px; }
+  .chip { border:1px solid var(--border); border-radius:999px; padding:1px 8px; color:var(--muted); font-size:10.5px; letter-spacing:.03em; }
+  .chip.gold { border-color:rgba(216,181,106,.55); color:var(--gold); }
+  .chip.good { border-color:rgba(139,181,143,.5); color:var(--good); }
+  .chip.bad { border-color:rgba(202,109,101,.5); color:var(--bad); }
+  .hero-meta { color:var(--muted); font-size:11.5px; }
+  .hero-mark { color:rgba(216,181,106,.15); font-size:54px; letter-spacing:-.05em; line-height:1; user-select:none; }
+  .stat { grid-column:span 3; min-height:118px; }
+  .stat .value { color:var(--text); font-size:23px; letter-spacing:.02em; margin:2px 0 1px; }
+  .stat .unit { color:var(--muted); font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+  .meter { height:7px; background:var(--bar); border:1px solid rgba(255,255,255,.04); margin:9px 0 5px; overflow:hidden; }
+  .meter > i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--gold)); transition:width .25s ease; }
+  .meter.frost > i { background:linear-gradient(90deg,#4e7387,var(--frost)); }
+  .meter.bad > i { background:linear-gradient(90deg,#7a3833,var(--bad)); }
+  .stat-line { display:flex; justify-content:space-between; gap:8px; color:var(--muted); font-size:11px; }
+  .stat-line b { color:var(--text); font-weight:normal; }
+  .overview-roster { grid-column:span 7; }
+  .overview-market { grid-column:span 5; }
+  .mini-list { display:flex; flex-direction:column; gap:6px; }
+  .mini-row { display:flex; align-items:center; gap:9px; padding:7px 8px; border:1px solid rgba(255,255,255,.055); background:rgba(8,10,12,.2); }
+  .mini-row img, .mini-row .mini-fallback { width:28px; height:28px; flex:0 0 28px; border:1px solid var(--border); object-fit:cover; background:var(--panel2); }
+  .mini-row .mini-fallback { display:grid; place-items:center; color:var(--gold); font-size:12px; }
+  .mini-name { color:var(--text); font-size:12px; }
+  .mini-meta { color:var(--muted); font-size:10.5px; }
+  .mini-row .spacer { flex:1; }
+  .link-button { border:0; background:transparent; color:var(--gold); font:11px Georgia,serif; cursor:pointer; padding:2px 0; letter-spacing:.03em; }
+  .link-button:hover { color:#fff; }
+  .summary-chips { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px; }
+  .summary-chip { border:1px solid var(--border); background:rgba(255,255,255,.025); padding:4px 9px; font-size:11px; color:var(--muted); }
+  .summary-chip b { color:var(--gold); font-weight:normal; }
+  .toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .toolbar input[type="search"], .toolbar select {
+    background:var(--panel); border:1px solid var(--border); border-radius:2px;
+    color:var(--text); font:12px Georgia,serif; padding:6px 9px; min-width:180px;
+  }
+  .toolbar input[type="search"]:focus, .toolbar select:focus { outline:none; border-color:var(--accent); }
+  .data-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .data-table th { color:var(--muted); font-weight:normal; font-size:10px; letter-spacing:.12em; text-transform:uppercase; text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); }
+  .data-table td { padding:8px; border-bottom:1px solid rgba(255,255,255,.05); }
+  .data-table tr.current td { background:rgba(216,181,106,.07); }
+  .data-table tr.current td:first-child { box-shadow:inset 2px 0 0 var(--gold); color:var(--gold); }
+  .trend-up { color:var(--good); }
+  .trend-down { color:var(--bad); }
+  .codex-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .trait-card { border:1px solid var(--border); background:rgba(21,26,30,.72); padding:9px 10px; }
+  .trait-card.expansion { border-color:rgba(216,181,106,.4); background:linear-gradient(180deg,rgba(216,181,106,.07),rgba(21,26,30,.8)); }
+  .trait-name { color:var(--gold); font-size:13px; }
+  .trait-tags { color:var(--muted); font-size:10px; letter-spacing:.05em; text-transform:uppercase; margin:2px 0 4px; }
+  .trait-desc { color:var(--text); font-size:11.5px; line-height:1.35; }
+  .empty { color:var(--muted); padding:22px; text-align:center; border:1px dashed var(--border); }
+  .pad-focus, body.pad button:focus, body.pad input:focus, body.pad select:focus {
+    outline:2px solid var(--gold); outline-offset:2px;
+    box-shadow:0 0 0 4px rgba(216,181,106,.14);
+  }
+  @media (max-width:1180px) {
+    .stat { grid-column:span 6; }
+    .overview-roster, .overview-market { grid-column:span 12; }
+  }
+  @media (max-width:860px) {
+    .app { grid-template-columns:1fr; }
+    .sidebar { flex-direction:row; align-items:center; gap:10px; padding:9px 10px; border-right:0; border-bottom:1px solid var(--border); overflow:auto; }
+    .brand { padding:0; flex:0 0 auto; }
+    .brand-sigil, .brand-sub, .side-rule, .foot-note { display:none; }
+    .side-nav { flex-direction:row; overflow:auto; }
+    .side-nav button { width:auto; white-space:nowrap; padding:7px 9px; }
+    .side-foot { margin:0 0 0 auto; flex-direction:row; padding:0; }
+    .side-foot button { width:auto; }
+    .topbar { padding:12px 14px; }
+    .content { padding:12px 14px 20px; }
+    .hero-mark { display:none; }
+    .hero h2 { font-size:21px; }
+    .stat { grid-column:span 12; }
+  }
+</style>
+<style>
+  /* The Hold / astral design pass: near-black field, thin silver rules,
+     diamond ornaments and restrained gold. */
+  :root {
+    --bg:#06070a; --panel:rgba(9,11,16,.62); --panel2:rgba(17,20,27,.78);
+    --border:rgba(205,210,220,.18); --text:#e8e6df; --muted:#9b9ca5;
+    --gold:#d7b46a; --accent:#d7b46a; --silver:#d8dbe2;
+    --good:#a9c7a9; --bad:#c98b8b; --bar:rgba(255,255,255,.07);
+    --yield:#a9c7a9; --quality:#a9bfd0; --commerce:#d7b46a; --extraction:#c9a0dc;
+  }
+  body.uihold {
+    --bg:#07080b; --panel:rgba(10,12,17,.64); --panel2:rgba(19,21,28,.8);
+    --border:rgba(205,210,220,.2); --text:#e8e6df; --muted:#9b9ca5;
+    --gold:#d7b46a; --accent:#d7b46a; --silver:#d8dbe2;
+  }
+  html, body { background:var(--bg); }
+  body {
+    font-family:"Cinzel","Marcellus SC","Trajan Pro",Georgia,"Times New Roman",serif;
+    background:
+      radial-gradient(ellipse at 50% -12%,rgba(210,214,224,.07),transparent 48%),
+      radial-gradient(ellipse at 100% 105%,rgba(215,180,106,.06),transparent 42%),
+      linear-gradient(180deg,#07080b 0%,#090b10 58%,#06070a 100%);
+  }
+  body::before {
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      radial-gradient(circle at 12% 18%,rgba(255,255,255,.55) 0 1px,transparent 1.4px),
+      radial-gradient(circle at 78% 12%,rgba(255,255,255,.35) 0 1px,transparent 1.3px),
+      radial-gradient(circle at 34% 74%,rgba(255,255,255,.28) 0 1px,transparent 1.2px),
+      radial-gradient(circle at 88% 62%,rgba(255,255,255,.42) 0 1px,transparent 1.3px),
+      radial-gradient(circle at 56% 38%,rgba(255,255,255,.2) 0 1px,transparent 1.2px);
+    opacity:.55;
+  }
+  body::after {
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:radial-gradient(ellipse at 50% 45%,transparent 38%,rgba(0,0,0,.5) 100%);
+  }
+  .app { position:relative; z-index:1; }
+  .sidebar {
+    border-right:1px solid rgba(205,210,220,.16);
+    background:linear-gradient(180deg,rgba(10,12,17,.9),rgba(6,7,10,.94));
+    box-shadow:none;
+  }
+  .brand-sigil, .hero-sigil {
+    clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+    border:1px solid var(--gold); border-radius:0;
+    background:linear-gradient(145deg,rgba(215,180,106,.18),rgba(0,0,0,.3));
+    box-shadow:0 0 18px rgba(215,180,106,.12);
+  }
+  .brand-title { color:var(--silver); letter-spacing:.08em; font-size:13px; white-space:nowrap; }
+  .brand-sub, .foot-note { letter-spacing:.12em; text-transform:uppercase; }
+  .side-rule { background:linear-gradient(90deg,transparent,rgba(205,210,220,.22),transparent); }
+  .side-nav { gap:0; }
+  .side-nav button {
+    border:0; border-left:1px solid transparent; border-radius:0;
+    padding:10px 12px; color:var(--muted); letter-spacing:.14em;
+  }
+  .side-nav button:hover { background:rgba(255,255,255,.025); color:var(--silver); }
+  .side-nav button.active {
+    color:var(--gold); border-left-color:var(--gold);
+    background:linear-gradient(90deg,rgba(215,180,106,.1),transparent);
+    box-shadow:none;
+  }
+  .side-nav button.active::before {
+    content:"â—‡"; color:var(--gold); font-size:9px; margin-right:2px;
+  }
+  .nav-glyph { color:rgba(216,219,226,.55); }
+  .topbar {
+    border-bottom:1px solid rgba(205,210,220,.16);
+    background:linear-gradient(180deg,rgba(8,10,14,.72),transparent);
+  }
+  .topbar h1 {
+    color:var(--silver); font-size:26px; letter-spacing:.14em; text-transform:uppercase;
+  }
+  .page-sub { letter-spacing:.14em; text-transform:uppercase; font-size:10px; }
+  .card, .status, .tree-panel, .detail-panel, .maid-card, .trait-card, .modal-card {
+    background:rgba(9,11,16,.52); border:1px solid rgba(205,210,220,.16);
+    border-radius:0; box-shadow:none;
+  }
+  .card, .status, .tree-panel, .detail-panel, .maid-card, .trait-card { position:relative; }
+  .card::before, .status::before, .detail-panel::before {
+    content:""; position:absolute; inset:5px; border:1px solid rgba(215,180,106,.07);
+    pointer-events:none;
+  }
+  .card::after {
+    content:""; position:absolute; left:-1px; top:-1px; width:18px; height:18px;
+    border-left:1px solid rgba(215,180,106,.6); border-top:1px solid rgba(215,180,106,.6);
+    pointer-events:none;
+  }
+  .card-head > span:first-child, .eyebrow {
+    color:var(--muted); letter-spacing:.18em;
+  }
+  .hero {
+    background:linear-gradient(90deg,rgba(215,180,106,.05),rgba(9,11,16,.35) 42%,transparent);
+    border-color:rgba(205,210,220,.14);
+  }
+  .hero h2 { color:var(--silver); letter-spacing:.08em; }
+  .hero-mark { color:rgba(215,180,106,.12); font-family:"Cinzel",Georgia,serif; }
+  .chip, .pill, .badge {
+    border-radius:0; border-color:rgba(205,210,220,.2);
+    letter-spacing:.08em; text-transform:uppercase; font-size:9.5px;
+  }
+  .chip.gold, .pill.gold, .badge.commerce { border-color:rgba(215,180,106,.55); }
+  .meter {
+    height:3px; background:rgba(255,255,255,.07); border:0; margin:10px 0 6px;
+    position:relative;
+  }
+  .meter > i { background:linear-gradient(90deg,rgba(215,180,106,.55),var(--gold)); }
+  .meter::after {
+    content:"â—‡"; position:absolute; right:-2px; top:50%; transform:translate(50%,-50%);
+    color:var(--gold); font-size:8px; line-height:1;
+  }
+  button {
+    font-family:"Cinzel","Marcellus SC",Georgia,serif;
+    background:transparent; border:1px solid rgba(205,210,220,.22);
+    border-radius:0; letter-spacing:.08em; text-transform:uppercase;
+  }
+  button:hover { border-color:var(--gold); color:var(--gold); background:rgba(215,180,106,.06); }
+  .tree-node {
+    border-radius:0; background:rgba(8,10,14,.72);
+    border-color:rgba(205,210,220,.18);
+  }
+  .tree-node.unlocked { border-color:rgba(169,199,169,.55); }
+  .tree-node.available { border-color:rgba(215,180,106,.55); }
+  .tree-node.selected { box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(215,180,106,.16); }
+  .tree-canvas svg.connectors line { stroke:rgba(205,210,220,.2); }
+  .tree-canvas svg.connectors line.on { stroke:rgba(215,180,106,.65); }
+  .branch-label { color:var(--silver); letter-spacing:.18em; }
+  .data-table th { letter-spacing:.16em; border-bottom-color:rgba(205,210,220,.18); }
+  .data-table td { border-bottom-color:rgba(205,210,220,.08); }
+  .mini-row { border-radius:0; background:rgba(8,10,14,.35); }
+  .modal-card, .modal { border-radius:0; }
+  ::selection { background:rgba(215,180,106,.28); color:#fff; }
+
+  /* Overview astrolabe: a faint constellation fills the lower field without
+     competing with the ledger cards. */
+  #tab-overview { position:relative; isolation:isolate; }
+  #tab-overview::after {
+    content:""; position:fixed; right:1%; bottom:0;
+    width:min(520px,42vw); height:min(420px,34vw);
+    pointer-events:none; opacity:.55; z-index:-1;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 420'%3E%3Cg fill='none' stroke='%23d7b46a' stroke-opacity='.28'%3E%3Ccircle cx='260' cy='210' r='150'/%3E%3Ccircle cx='260' cy='210' r='112' stroke-dasharray='2 7'/%3E%3Cpath d='M110 300 L200 180 L320 240 L410 120'/%3E%3Cpath d='M200 180 L260 90 L320 240'/%3E%3C/g%3E%3Cg fill='%23d7b46a' fill-opacity='.65'%3E%3Ccircle cx='110' cy='300' r='3'/%3E%3Ccircle cx='200' cy='180' r='4'/%3E%3Ccircle cx='320' cy='240' r='3'/%3E%3Ccircle cx='410' cy='120' r='2.5'/%3E%3Ccircle cx='260' cy='90' r='2.5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  @media (max-width:860px) { #tab-overview::after { display:none; } .content.no-scroll { overflow-y:auto; } }
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-sigil">M</div>
+        <div>
+          <div class="brand-title">OMilk Economy</div>
+          <div class="brand-sub" id="subtitle">Bloodline tree</div>
+        </div>
+      </div>
+      <div class="side-rule"></div>
+      <nav class="side-nav">
+        <button id="tabOverview" class="active"><span class="nav-glyph">â—ˆ</span><span class="nav-text">Overview</span></button>
+        <button id="tabManagement"><span class="nav-glyph">â—‰</span><span class="nav-text">Maids</span></button>
+        <button id="tabBloodline"><span class="nav-glyph">âœ¦</span><span class="nav-text">Bloodline</span></button>
+        <button id="tabMarket"><span class="nav-glyph">â—</span><span class="nav-text">Market</span></button>
+        <button id="tabCodex"><span class="nav-glyph">â–</span><span class="nav-text">Codex</span></button>
+      </nav>
+      <div class="side-foot">
+        <button id="refresh">Refresh</button>
+        <button id="close">Close</button>
+        <div class="foot-note">Magelight Â· SE / AE</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Overview</h1>
+          <div class="page-sub" id="pageSubtitle">Your ledger</div>
+        </div>
+        <div class="top-status"><span class="pulse"></span><span id="syncState">Live</span></div>
+      </header>
+
+      <div class="content no-scroll">
+        <section id="tab-overview" class="page active">
+          <div class="overview-grid">
+            <article class="card hero">
+              <div class="hero-sigil" id="heroSigil">M</div>
+              <div class="hero-body">
+                <div class="eyebrow">Milk ledger</div>
+                <h2 id="playerName">Dragonborn</h2>
+                <div class="chips" id="playerChips"></div>
+                <div class="hero-meta" id="playerMeta">Waiting for stateâ€¦</div>
+              </div>
+              <div class="hero-mark">OME</div>
+            </article>
+
+            <article class="card stat">
+              <div class="card-head"><span>Lactation</span><span class="card-tag" id="milkTag">â€”</span></div>
+              <div class="value" id="milkValue">0 / 0 u</div>
+              <div class="unit">milk reserve</div>
+              <div class="meter"><i id="milkBar"></i></div>
+              <div class="stat-line"><span id="milkPct">0%</span><span id="milkHint">â€”</span></div>
+            </article>
+
+            <article class="card stat">
+              <div class="card-head"><span>Seed</span><span class="card-tag" id="semenTag">â€”</span></div>
+              <div class="value" id="semenValue">0 / 0 u</div>
+              <div class="unit">semen reserve</div>
+              <div class="meter frost"><i id="semenBar"></i></div>
+              <div class="stat-line"><span id="semenPct">0%</span><span id="semenHint">â€”</span></div>
+            </article>
+
+            <article class="card stat">
+              <div class="card-head"><span>Addiction</span><span class="card-tag" id="addictionTag">â€”</span></div>
+              <div class="value" id="addictionValue">0%</div>
+              <div class="unit">milk binding</div>
+              <div class="meter bad"><i id="addictionBar"></i></div>
+              <div class="stat-line"><span id="addictionHint">â€”</span><span>0â€“100</span></div>
+            </article>
+
+            <article class="card stat">
+              <div class="card-head"><span>Withdrawal</span><span class="card-tag" id="withdrawalTag">â€”</span></div>
+              <div class="value" id="withdrawalValue">0%</div>
+              <div class="unit">craving pressure</div>
+              <div class="meter bad"><i id="withdrawalBar"></i></div>
+              <div class="stat-line"><span id="withdrawalHint">â€”</span><span>Speech</span></div>
+            </article>
+
+            <article class="card overview-roster">
+              <div class="card-head"><span>Roster</span><button class="link-button" id="overviewRosterLink">Open maids â†’</button></div>
+              <div class="summary-chips" id="overviewRosterSummary"></div>
+              <div class="mini-list" id="overviewMaids"></div>
+            </article>
+
+            <article class="card overview-market">
+              <div class="card-head"><span>Market pulse</span><button class="link-button" id="overviewMarketLink">Market board â†’</button></div>
+              <div class="hint" id="overviewMarketHint">No market data yet.</div>
+              <div class="summary-chips" id="overviewMarketChips"></div>
+            </article>
+
+            <article class="card" style="grid-column:span 12">
+              <div class="card-head"><span>Traits</span><button class="link-button" id="overviewCodexLink">Open codex â†’</button></div>
+              <div class="chips" id="overviewTraits"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="tab-management" class="page" hidden>
+          <div class="summary-chips" id="maidSummary"></div>
+          <div class="hint" id="managementHint" style="margin-bottom:8px"></div>
+          <div class="hint" id="marketHint" style="margin-bottom:8px"></div>
+          <div class="card" id="managementTreePanel" style="margin-bottom:8px"></div>
+          <div class="toolbar">
+            <button id="filterAll" class="active">All maids</button>
+            <button id="filterManaged">Managed only</button>
+            <button id="filterIndependent">Independent</button>
+            <input id="maidSearch" type="search" placeholder="Search name or locationâ€¦" autocomplete="off">
+            <span class="muted" id="maidCount"></span>
+          </div>
+          <div class="maid-grid" id="maids"></div>
+        </section>
+
+        <section id="tab-bloodline" class="page" hidden>
+          <section class="status card">
+            <div class="row">
+              <span><span id="lblBloodline">Bloodline</span>: <b id="kind">-</b></span>
+              <span><span id="lblRace">Race</span>: <b id="race">-</b></span>
+              <span><span id="lblSex">Sex</span>: <b id="sex">-</b></span>
+              <span><span id="lblLevel">Milk Maid level</span>: <b id="level">0</b></span>
+              <span><span id="masteryLabel">Milk Mastery</span>: <b id="rank">0 / 16</b></span>
+              <span><span id="lblPoints">Points</span>: <b id="points">0</b></span>
+              <span class="muted" id="progressText">0.0 / 5.0 L</span>
+            </div>
+            <div class="bar"><i id="progress" style="width:0%"></i></div>
+            <div class="trees" id="treeTabs" hidden>
+              <button id="treeMilk" class="tree-tab active">Milk tree</button>
+              <button id="treeSeed" class="tree-tab">Seed tree</button>
+            </div>
+            <div class="hint" id="hint"></div>
+          </section>
+          <div class="workspace">
+            <div class="tree-panel">
+              <div class="tree-canvas" id="treeCanvas"></div>
+            </div>
+            <aside class="detail-panel" id="nodeDetail"></aside>
+          </div>
+        </section>
+
+        <section id="tab-market" class="page" hidden>
+          <div class="overview-grid">
+            <article class="card" style="grid-column:span 12">
+              <div class="card-head"><span>Current market</span><span class="card-tag" id="marketCityName">â€”</span></div>
+              <div class="summary-chips" id="marketPageChips"></div>
+              <div class="hint" id="marketPageHint"></div>
+            </article>
+            <article class="card" style="grid-column:span 12">
+              <div class="card-head"><span>City demand board</span><span class="card-tag">Nine holds</span></div>
+              <table class="data-table">
+                <thead>
+                  <tr><th>City</th><th>Price</th><th>Supply</th><th>Milk trend</th><th>Seed trend</th></tr>
+                </thead>
+                <tbody id="cityRows"></tbody>
+              </table>
+            </article>
+          </div>
+        </section>
+
+        <section id="tab-codex" class="page" hidden>
+          <div class="toolbar">
+            <button id="traitFilterAll" class="active">All traits</button>
+            <button id="traitFilterExpansion">64-bit expansion</button>
+            <button id="traitFilterPhysical">Body &amp; blood</button>
+            <input id="traitSearch" type="search" placeholder="Search trait or effectâ€¦" autocomplete="off">
+            <span class="muted" id="traitCountLabel"></span>
+          </div>
+          <div class="codex-grid" id="traitGrid"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="maidModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="maidModalPortrait"></div>
+        <div>
+          <h2 id="maidModalName">Maid</h2>
+          <div class="maid-meta" id="maidModalMeta"></div>
+        <div class="maid-meta" id="maidModalLevel"></div>
+        </div>
+        <span class="spacer"></span>
+        <button id="maidModalClose">Close detail</button>
+      </div>
+      <div class="modal-body">
+        <div class="trees" id="maidTreeTabs"></div>
+        <div class="workspace" style="margin-top:7px">
+          <div class="tree-panel">
+            <div class="tree-canvas" id="maidTreeCanvas"></div>
+          </div>
+          <aside class="detail-panel" id="maidNodeDetail"></aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const state = {
+    bloodline: '', race: '', sex: '', showFemale: true, showMale: false,
+    tree: 'female', trees: {}, management: [], ui: {}, market: {},
+    uihold: false,
+    player: {}, cities: [], traits: [], page: 'overview',
+    filter: 'all', maidQuery: '', traitFilter: 'all', traitQuery: '',
+    selectedNodeId: null,
+    maidIndex: null, maidTree: 'female', maidSelectedNodeId: null,
+    portraitTimer: null
+  };
+  const $ = (id) => document.getElementById(id);
+  const U = (key, fallback) => {
+    const value = state.ui[key];
+    return typeof value === 'string' && value.length ? value : fallback;
+  };
+  const format = (template, ...args) => {
+    let out = String(template);
+    args.forEach((value, index) => {
+      out = out.split('{' + index + '}').join(String(value));
+    });
+    return out;
+  };
+  function send(name, arg) {
+    try {
+      if (window.magelight && typeof window.magelight.send === 'function') {
+        window.magelight.send(name, arg == null ? '' : String(arg));
+      }
+    } catch (e) { console.error('magelight.send', e); }
+  }
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.style.display = 'block';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
+  }
+  window.setState = function (json) {
+    try {
+      const data = JSON.parse(json || '{}');
+      state.bloodline = data.bloodline || 'Mortal';
+      state.race = data.race || 'Unknown';
+      state.sex = data.sex || 'Female';
+      state.uihold = data.uihold === true;
+      document.body.classList.toggle('uihold', state.uihold);
+      state.showFemale = data.showFemale !== false;
+      state.showMale = data.showMale === true;
+      state.ui = data.ui && typeof data.ui === 'object' ? data.ui : {};
+      state.trees = data.trees && typeof data.trees === 'object' ? data.trees : {};
+      state.management = Array.isArray(data.management) ? data.management : [];
+      state.managementTree = data.managementTree && typeof data.managementTree === 'object' ? data.managementTree : {};
+      state.market = data.market && typeof data.market === 'object' ? data.market : {};
+      state.player = data.player && typeof data.player === 'object' ? data.player : {};
+      state.cities = Array.isArray(data.cities) ? data.cities : [];
+      state.traits = Array.isArray(data.traits) ? data.traits : [];
+      if (!state.trees[state.tree]) {
+        state.tree = state.trees.female ? 'female' : (state.trees.male ? 'male' : 'female');
+      }
+      applyLabels();
+      $('syncState').textContent = 'Live';
+      renderOverview();
+      renderMarket();
+      renderMarketPage();
+      renderCodex();
+      render();
+      renderManagement();
+      if (state.maidIndex != null) {
+        renderMaidDetail();
+      }
+      // One portrait is rendered per state push. Poll while any maid is still
+      // waiting so the cards fill in without a long blocking frame.
+      if (state.portraitTimer) {
+        clearTimeout(state.portraitTimer);
+        state.portraitTimer = null;
+      }
+      if (data.portraitsPending) {
+        state.portraitTimer = setTimeout(() => {
+          state.portraitTimer = null;
+          send('refresh');
+        }, 1200);
+      }
+    } catch (e) {
+      $('kind').textContent = 'State error: ' + e;
+      $('syncState').textContent = 'Error';
+    }
+  };
+
+  function applyLabels() {
+    document.documentElement.lang = state.ui.lang || 'en';
+    const setNav = (id, key, fallback) => {
+      const el = document.querySelector('#' + id + ' .nav-text');
+      if (el) el.textContent = U(key, fallback);
+    };
+    $('subtitle').textContent = U('subtitle', 'Bloodline tree');
+    setNav('tabOverview', 'tabOverview', 'Overview');
+    setNav('tabManagement', 'tabMaids', 'Maids');
+    setNav('tabBloodline', 'tabBloodline', 'Bloodline');
+    setNav('tabMarket', 'tabMarket', 'Market');
+    setNav('tabCodex', 'tabCodex', 'Codex');
+    $('refresh').textContent = U('refresh', 'Refresh');
+    $('close').textContent = U('close', 'Close');
+    $('lblBloodline').textContent = U('bloodlineLabel', 'Bloodline');
+    $('lblRace').textContent = U('raceLabel', 'Race');
+    $('lblSex').textContent = U('sexLabel', 'Sex');
+    $('lblLevel').textContent = U('levelLabel', 'Milk Maid level');
+    $('lblPoints').textContent = U('pointsLabel', 'Points');
+    $('treeMilk').textContent = U('milkTree', 'Milk tree');
+    $('treeSeed').textContent = U('seedTree', 'Seed tree');
+    $('hint').textContent = U('hint', '');
+    $('managementHint').textContent = U('managementHint', '');
+    $('filterAll').textContent = U('filterAll', 'All maids');
+    $('filterManaged').textContent = U('filterManaged', 'Managed only');
+    $('filterIndependent').textContent = U('filterIndependent', 'Independent');
+    $('maidModalClose').textContent = U('closeDetail', 'Close detail');
+    updatePageHeading();
+  }
+
+  function renderMarket() {
+    const m = state.market || {};
+    const hint = $('marketHint');
+    if (!hint) return;
+    if (!m.city) { hint.textContent = ''; return; }
+    const pct = (v) => (Number(v) >= 0 ? '+' : '') + Number(v).toFixed(0) + '%';
+    hint.textContent = format(U('marketLine',
+      'Market: {0} Â· price x{1} Â· milk demand {2} Â· seed demand {3}'),
+      m.city, Number(m.price || 1).toFixed(2), pct(m.milkTrend),
+      pct(m.semenTrend));
+    const supply = Math.round((1 - Number(m.supply || 1)) * 100);
+    if (supply > 0) {
+      hint.textContent += ' Â· ' + format(U('supplyLine', 'supply -{0}%'), supply);
+    }
+  }
+
+  function makeChip(text, cls) {
+    const chip = document.createElement('span');
+    chip.className = 'chip' + (cls ? ' ' + cls : '');
+    chip.textContent = text;
+    return chip;
+  }
+
+  function units(value) {
+    return Number(value || 0).toFixed(1);
+  }
+
+  function renderOverview() {
+    const p = state.player || {};
+    const name = p.name || 'Dragonborn';
+    $('playerName').textContent = name;
+    $('heroSigil').textContent = (name.trim().charAt(0) || 'M').toUpperCase();
+
+    const chips = $('playerChips');
+    chips.textContent = '';
+    chips.appendChild(makeChip(p.bloodline || 'Mortal'));
+    chips.appendChild(makeChip(p.race || 'Unknown'));
+    const sexLabel = p.sex || 'Female';
+    chips.appendChild(makeChip(sexLabel));
+    if (p.isMilkMaid) chips.appendChild(makeChip('Milk Maid', 'gold'));
+    if (p.isPregnant) chips.appendChild(makeChip('Pregnant', 'good'));
+    if (p.isFuta && String(sexLabel).toLowerCase() !== 'futa') {
+      chips.appendChild(makeChip('Futa', 'gold'));
+    }
+    const traits = String(p.traitNames || '').split(',').map((s) => s.trim()).filter(Boolean);
+    $('playerMeta').textContent = (p.isMilkMaid ? 'Permanent Milk Maid' : 'Not converted') +
+      ' Â· ' + traits.length + ' trait' + (traits.length === 1 ? '' : 's') +
+      ' Â· ' + (p.points || 0) + ' bloodline point' + (Number(p.points) === 1 ? '' : 's');
+
+    const milkPct = Number(p.milkPercent || 0);
+    const semenPct = Number(p.semenPercent || 0);
+    const addiction = Number(p.addiction || 0);
+    const withdrawal = Number(p.withdrawal || 0);
+    $('milkValue').textContent = units(p.milkUnits) + ' / ' + units(p.milkCapacity) + ' u';
+    $('semenValue').textContent = units(p.semenUnits) + ' / ' + units(p.semenCapacity) + ' u';
+    $('addictionValue').textContent = addiction.toFixed(0) + '%';
+    $('withdrawalValue').textContent = withdrawal.toFixed(0) + '%';
+    $('milkPct').textContent = milkPct.toFixed(0) + '%';
+    $('semenPct').textContent = semenPct.toFixed(0) + '%';
+    $('milkBar').style.width = Math.max(0, Math.min(100, milkPct)) + '%';
+    $('semenBar').style.width = Math.max(0, Math.min(100, semenPct)) + '%';
+    $('addictionBar').style.width = Math.max(0, Math.min(100, addiction)) + '%';
+    $('withdrawalBar').style.width = Math.max(0, Math.min(100, withdrawal)) + '%';
+    $('milkTag').textContent = milkPct >= 100 ? 'Full' : milkPct >= 50 ? 'Ready' : 'Stored';
+    $('semenTag').textContent = Number(p.semenCapacity || 0) > 0 ? 'Producing' : 'No seed';
+    $('addictionTag').textContent = addiction > 0 ? 'Bound' : 'Clean';
+    $('withdrawalTag').textContent = withdrawal > 0 ? 'Craving' : 'Steady';
+    $('milkHint').textContent = milkPct >= 50 ? 'Ready to collect' : 'Producing';
+    $('semenHint').textContent = Number(p.semenCapacity || 0) > 0 ? 'Reserve' : 'Inactive';
+    $('addictionHint').textContent = addiction > 0 ? 'Milk binding active' : 'No binding';
+    $('withdrawalHint').textContent = 'Speech -' + Math.round(Number(p.speechPenalty || 0));
+
+    const all = state.management || [];
+    const managed = all.filter((m) => m.managed);
+    const pending = all.reduce((sum, m) => sum + (Number(m.pendingGold) || 0), 0);
+    const roster = $('overviewRosterSummary');
+    roster.textContent = '';
+    roster.appendChild(makeChip('Total ' + all.length, ''));
+    roster.appendChild(makeChip('Managed ' + managed.length, 'good'));
+    roster.appendChild(makeChip('Pending ' + Math.floor(pending) + 'g', 'gold'));
+    const mini = $('overviewMaids');
+    mini.textContent = '';
+    const recent = managed.slice().sort((a, b) => (b.pendingGold || 0) - (a.pendingGold || 0)).slice(0, 3);
+    if (!recent.length) {
+      const empty = document.createElement('div');
+      empty.className = 'hint';
+      empty.textContent = 'No managed maids yet. Recruit one in dialogue.';
+      mini.appendChild(empty);
+    } else {
+      for (const maid of recent) {
+        const row = document.createElement('div');
+        row.className = 'mini-row';
+        if (maid.portrait) {
+          const img = document.createElement('img');
+          img.src = maid.portrait;
+          img.alt = maid.name || '';
+          row.appendChild(img);
+        } else {
+          const fb = document.createElement('div');
+          fb.className = 'mini-fallback';
+          fb.textContent = (maid.name || '?').trim().charAt(0).toUpperCase();
+          row.appendChild(fb);
+        }
+        const body = document.createElement('div');
+        const n = document.createElement('div');
+        n.className = 'mini-name';
+        n.textContent = maid.name || 'Unknown NPC';
+        const meta = document.createElement('div');
+        meta.className = 'mini-meta';
+        meta.textContent = (maid.location || 'Unassigned') + ' Â· ' +
+          Math.floor(Number(maid.pendingGold) || 0) + 'g Â· ' +
+          (maid.roleName || 'Standard');
+        body.append(n, meta);
+        row.appendChild(body);
+        mini.appendChild(row);
+      }
+    }
+
+    const m = state.market || {};
+    const marketHint = $('overviewMarketHint');
+    const marketChips = $('overviewMarketChips');
+    marketChips.textContent = '';
+    if (m.city) {
+      const supply = Math.round((1 - Number(m.supply || 1)) * 100);
+      marketHint.textContent = 'Prices and demand in ' + m.city + '.';
+      marketChips.appendChild(makeChip('Price x' + Number(m.price || 1).toFixed(2), 'gold'));
+      marketChips.appendChild(makeChip('Milk ' + signedPct(m.milkTrend), Number(m.milkTrend) >= 0 ? 'good' : 'bad'));
+      marketChips.appendChild(makeChip('Seed ' + signedPct(m.semenTrend), Number(m.semenTrend) >= 0 ? 'good' : 'bad'));
+      if (supply > 0) marketChips.appendChild(makeChip('Supply -' + supply + '%', 'bad'));
+    } else {
+      marketHint.textContent = 'No market data yet.';
+    }
+
+    const traitBox = $('overviewTraits');
+    traitBox.textContent = '';
+    if (!traits.length) {
+      traitBox.appendChild(makeChip('No traits yet', ''));
+    } else {
+      for (const trait of traits.slice(0, 9)) traitBox.appendChild(makeChip(trait, 'gold'));
+      if (traits.length > 9) traitBox.appendChild(makeChip('+' + (traits.length - 9) + ' more', ''));
+    }
+  }
+
+  function signedPct(value) {
+    return (Number(value) >= 0 ? '+' : '') + Number(value || 0).toFixed(0) + '%';
+  }
+
+  function renderMarketPage() {
+    const m = state.market || {};
+    $('marketCityName').textContent = m.city || 'â€”';
+    const chips = $('marketPageChips');
+    chips.textContent = '';
+    if (m.city) {
+      chips.appendChild(makeChip('Price x' + Number(m.price || 1).toFixed(2), 'gold'));
+      chips.appendChild(makeChip('Milk ' + signedPct(m.milkTrend), Number(m.milkTrend) >= 0 ? 'good' : 'bad'));
+      chips.appendChild(makeChip('Seed ' + signedPct(m.semenTrend), Number(m.semenTrend) >= 0 ? 'good' : 'bad'));
+      const supply = Math.round((1 - Number(m.supply || 1)) * 100);
+      if (supply > 0) chips.appendChild(makeChip('Supply -' + supply + '%', 'bad'));
+    } else {
+      chips.appendChild(makeChip('No market data', ''));
+    }
+    $('marketPageHint').textContent =
+      'Selling in a city lowers its supply and price for a while. ' +
+      'Alchemists and innkeepers pay the most; blacksmiths and tailors pay the least.';
+
+    const body = $('cityRows');
+    body.textContent = '';
+    const cities = state.cities || [];
+    if (!cities.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 5;
+      td.className = 'empty';
+      td.textContent = 'No city data yet.';
+      tr.appendChild(td);
+      body.appendChild(tr);
+      return;
+    }
+    for (const city of cities) {
+      const tr = document.createElement('tr');
+      if (city.current) tr.className = 'current';
+      const name = document.createElement('td');
+      name.textContent = city.name || 'Unknown';
+      const price = document.createElement('td');
+      price.textContent = 'x' + Number(city.price || 1).toFixed(2);
+      const supply = document.createElement('td');
+      const penalty = Math.round((1 - Number(city.supply || 1)) * 100);
+      supply.textContent = penalty > 0 ? '-' + penalty + '%' : 'â€”';
+      const milk = document.createElement('td');
+      milk.textContent = signedPct(city.milkTrend);
+      milk.className = Number(city.milkTrend) >= 0 ? 'trend-up' : 'trend-down';
+      const seed = document.createElement('td');
+      seed.textContent = signedPct(city.semenTrend);
+      seed.className = Number(city.semenTrend) >= 0 ? 'trend-up' : 'trend-down';
+      tr.append(name, price, supply, milk, seed);
+      body.appendChild(tr);
+    }
+  }
+
+  function renderCodex() {
+    const grid = $('traitGrid');
+    grid.textContent = '';
+    const query = state.traitQuery.trim().toLowerCase();
+    const list = (state.traits || []).filter((t) => {
+      if (state.traitFilter === 'expansion' && !t.expansion) return false;
+      if (state.traitFilter === 'physical' &&
+          !['Genetic', 'Mutation', 'Bloodline', 'Racial'].includes(t.origin)) return false;
+      if (!query) return true;
+      return (t.name + ' ' + t.description + ' ' + t.origin + ' ' + t.rarity)
+        .toLowerCase().includes(query);
+    });
+    $('traitCountLabel').textContent = list.length + ' / ' + (state.traits || []).length;
+    $('traitFilterAll').classList.toggle('active', state.traitFilter === 'all');
+    $('traitFilterExpansion').classList.toggle('active', state.traitFilter === 'expansion');
+    $('traitFilterPhysical').classList.toggle('active', state.traitFilter === 'physical');
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'No traits match this filter.';
+      grid.appendChild(empty);
+      return;
+    }
+    for (const trait of list) {
+      const card = document.createElement('div');
+      card.className = 'trait-card' + (trait.expansion ? ' expansion' : '');
+      const name = document.createElement('div');
+      name.className = 'trait-name';
+      name.textContent = trait.name || '?';
+      const tags = document.createElement('div');
+      tags.className = 'trait-tags';
+      tags.textContent = (trait.rarity || '') + ' Â· ' + (trait.origin || '');
+      const desc = document.createElement('div');
+      desc.className = 'trait-desc';
+      desc.textContent = trait.description || '';
+      card.append(name, tags, desc);
+      grid.appendChild(card);
+    }
+  }
+
+  function showTab(which) {
+    state.page = which;
+    const content = document.querySelector('.content');
+    if (content) content.classList.toggle('no-scroll', which === 'overview');
+    for (const id of ['overview', 'management', 'bloodline', 'market', 'codex']) {
+      const page = $('tab-' + id);
+      if (page) page.hidden = id !== which;
+    }
+    const navIds = {
+      overview: 'tabOverview', management: 'tabManagement',
+      bloodline: 'tabBloodline', market: 'tabMarket', codex: 'tabCodex'
+    };
+    for (const [key, id] of Object.entries(navIds)) {
+      const btn = $(id);
+      if (btn) btn.classList.toggle('active', key === which);
+    }
+    updatePageHeading();
+    if (which === 'overview') renderOverview();
+    if (which === 'management') renderManagement();
+    if (which === 'bloodline') render();
+    if (which === 'market') renderMarketPage();
+    if (which === 'codex') renderCodex();
+  }
+
+  function updatePageHeading() {
+    const pages = {
+      overview: ['pageOverviewTitle', 'Overview', 'pageOverviewSub', 'Your ledger'],
+      management: ['pageMaidsTitle', 'Maids', 'pageMaidsSub', 'Roster, contracts and quotas'],
+      bloodline: ['pageBloodlineTitle', 'Bloodline', 'pageBloodlineSub', 'Milk and seed trees'],
+      market: ['pageMarketTitle', 'Market', 'pageMarketSub', 'City demand and prices'],
+      codex: ['pageCodexTitle', 'Codex', 'pageCodexSub', 'Traits and passives']
+    };
+    const page = pages[state.page] || pages.overview;
+    const title = U(page[0], page[1]);
+    const sub = U(page[2], page[3]);
+    $('pageTitle').textContent = title;
+    $('pageSubtitle').textContent = sub;
+    $('subtitle').textContent = sub;
+  }
+
+  function showTree(which) {
+    if (!state.trees[which]) {
+      return;
+    }
+    state.tree = which;
+    state.selectedNodeId = null;
+    render();
+  }
+
+  function branchClass(branch) {
+    return branch === 1 ? 'yield' : branch === 2 ? 'quality' : branch === 3 ? 'commerce' : branch === 4 ? 'extraction' : 'root';
+  }
+  function branchColor(branch) {
+    return branch === 1 ? 'var(--yield)' : branch === 2 ? 'var(--quality)' :
+      branch === 3 ? 'var(--commerce)' : branch === 4 ? 'var(--extraction)' : 'var(--accent)';
+  }
+  function nodePosition(node) {
+    const branch = Number(node.branch) || 0;
+    const row = Number(node.row) || 1;
+    let x = 50;
+    if (branch === 1) x = 12;
+    if (branch === 2) x = 37;
+    if (branch === 3) x = 63;
+    if (branch === 4) x = 88;
+    const y = branch === 0 ? 91 : 76 - (row - 2) * 16;
+    return { x, y };
+  }
+  function pips(rank, maxRank) {
+    const wrap = document.createElement('span');
+    wrap.className = 'pips';
+    for (let i = 1; i <= maxRank; ++i) {
+      const pip = document.createElement('i');
+      if (i <= rank) pip.className = 'on';
+      wrap.appendChild(pip);
+    }
+    return wrap;
+  }
+  function nodeCard(node, onSelect) {
+    const card = document.createElement('div');
+    card.className = 'tree-node ' + branchClass(Number(node.branch)) +
+      (node.rank > 0 ? ' unlocked' : '') +
+      (node.canAllocate || node.canUnlock || node.canUpgrade ? ' available' : '') +
+      (node.rank > 0 ? '' : ' locked');
+    const pos = nodePosition(node);
+    card.style.left = pos.x + '%';
+    card.style.top = pos.y + '%';
+    card.dataset.id = node.id;
+    card.style.borderLeftColor = branchColor(Number(node.branch));
+
+    const name = document.createElement('div');
+    name.className = 'node-name';
+    name.textContent = node.name || '?';
+    const meta = document.createElement('div');
+    meta.className = 'node-meta';
+    const branch = document.createElement('span');
+    branch.className = 'badge ' + branchClass(Number(node.branch));
+    branch.textContent = node.branchName || '';
+    meta.appendChild(branch);
+    if (node.passiveName) {
+      const passive = document.createElement('span');
+      passive.className = 'badge passive';
+      passive.textContent = node.passiveName;
+      meta.appendChild(passive);
+    }
+    const rank = document.createElement('span');
+    rank.textContent = format(U('rankShort', 'Rank {0}'), node.rank || 0);
+    meta.appendChild(rank);
+
+    const effect = document.createElement('div');
+    effect.className = 'node-effect';
+    effect.textContent = node.rank > 0 ? (node.effect || '') :
+      format(U('now', 'Now: {0}'), U('notLearned', 'Not learned'));
+
+    const foot = document.createElement('div');
+    foot.className = 'node-foot';
+    foot.appendChild(pips(Number(node.rank) || 0, Number(node.maxRank) || 5));
+    const cost = document.createElement('span');
+    cost.textContent = node.rank > 0 ?
+      (node.rank >= node.maxRank ? U('maxed', 'Maxed') :
+        format(U('upgradeCost', 'Upgrade 1 point'))) :
+      format(U('cost', 'Cost {0} point(s)'), node.cost);
+    foot.appendChild(cost);
+
+    card.append(name, meta, effect, foot);
+    card.addEventListener('click', () => onSelect(node));
+    return card;
+  }
+  function renderTree(container, tree, options) {
+    container.textContent = '';
+    if (!tree || !(tree.nodes || []).length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = U('noNodes', 'No nodes for this bloodline.');
+      container.appendChild(empty);
+      return;
+    }
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'connectors');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    container.appendChild(svg);
+
+    const byId = new Map();
+    for (const node of tree.nodes) {
+      byId.set(node.id, node);
+    }
+    const nodes = tree.nodes.map((node) => ({ node, card: nodeCard(node, options.onSelect) }));
+    for (const { node } of nodes) {
+      if (node.parentId == null || node.parentId === 4294967295 ||
+          !byId.has(node.parentId)) continue;
+      const parent = byId.get(node.parentId);
+      const a = nodePosition(parent);
+      const b = nodePosition(node);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', a.x);
+      line.setAttribute('y1', a.y);
+      line.setAttribute('x2', b.x);
+      line.setAttribute('y2', b.y);
+      if (parent.rank > 0 && node.rank > 0) line.classList.add('on');
+      svg.appendChild(line);
+    }
+    const labels = [
+      [12, U('branchYield', 'Yield')],
+      [37, U('branchQuality', 'Quality')],
+      [63, U('branchCommerce', 'Commerce')],
+      [88, U('branchExtraction', 'Extraction')]
+    ];
+    for (const [x, text] of labels) {
+      const label = document.createElement('div');
+      label.className = 'branch-label';
+      label.style.left = x + '%';
+      label.textContent = text;
+      container.appendChild(label);
+    }
+    for (const { card } of nodes) {
+      container.appendChild(card);
+    }
+  }
+
+  function renderNodeDetail(panel, tree, node, options) {
+    panel.textContent = '';
+    if (!node) {
+      const hint = document.createElement('div');
+      hint.className = 'hint';
+      hint.textContent = U('selectHint', 'Click a node to inspect it.');
+      panel.appendChild(hint);
+      return;
+    }
+    const title = document.createElement('h2');
+    title.textContent = node.name || '?';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = (node.branchName || '') + ' Â· ' +
+      format(U('rank', 'Rank {0} / {1}'), node.rank || 0, node.maxRank || 5) +
+      (node.passiveName ? ' Â· ' + node.passiveName : '');
+    const pipsRow = document.createElement('div');
+    pipsRow.style.margin = '5px 0 7px';
+    pipsRow.appendChild(pips(Number(node.rank) || 0, Number(node.maxRank) || 5));
+    const desc = document.createElement('div');
+    desc.className = 'desc';
+    desc.textContent = node.description || '';
+    const now = document.createElement('div');
+    now.className = 'effect';
+    now.textContent = format(U('now', 'Now: {0}'), node.effect || U('notLearned', 'Not learned'));
+    const next = document.createElement('div');
+    next.className = 'effect';
+    next.textContent = (Number(node.rank) || 0) < (Number(node.maxRank) || 5) ?
+      format(U('next', 'Next: {0}'), node.nextEffect || '') :
+      U('maxRank', 'Maximum rank reached');
+    const gate = document.createElement('div');
+    gate.className = 'effect';
+    if (node.npcGrowth) {
+      gate.textContent = U('npcGrowth', 'NPC growth: level gates are ignored; independent maids allocate automatically.');
+    } else if (Number(node.requiredLevel) > 0) {
+      gate.textContent = format(U('requires', 'Requires Milk Maid level {0} â€” current {1}'),
+        node.requiredLevel, node.level ?? 0);
+    } else {
+      gate.textContent = U('noRequirement', 'No Milk Maid level gate');
+    }
+    const cost = document.createElement('div');
+    cost.className = 'pill ' + (node.unlocked ? 'gold' : '');
+    cost.textContent = (Number(node.rank) || 0) > 0 ?
+      ((Number(node.rank) || 0) >= (Number(node.maxRank) || 5) ? U('maxed', 'Maxed') :
+        format(U('upgradeCost', 'Upgrade 1 point'))) :
+      format(U('cost', 'Cost {0} point(s)'), node.cost);
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const btn = document.createElement('button');
+    btn.className = 'primary';
+    if ((Number(node.rank) || 0) > 0) {
+      btn.textContent = U('upgrade', 'Upgrade');
+    } else {
+      btn.textContent = options.npc ? U('allocate', 'Allocate') : U('unlock', 'Unlock');
+    }
+    btn.disabled = !(node.canAllocate || node.canUnlock || node.canUpgrade);
+    btn.addEventListener('click', () => options.onAction(node));
+    actions.appendChild(btn);
+    if (!btn.disabled) {
+      const info = document.createElement('span');
+      info.className = 'pill ok';
+      info.textContent = (options.npc ?
+        U('npcPoints', 'NPC points') :
+        U('pointsLabel', 'Points')) + ': ' + (Number(tree.points) || 0);
+      actions.appendChild(info);
+    }
+    panel.append(title, meta, pipsRow, desc, now, next, gate, cost, actions);
+  }
+
+  function render() {
+    const tree = state.trees[state.tree] || {
+      points: 0, progress: 0, progressMax: 5, unlocked: 0, maxRank: 16,
+      totalRanks: 0, maxTotalRanks: 0, nodes: []
+    };
+    const points = Number(tree.points) || 0;
+    const progress = Number(tree.progress) || 0;
+    const progressMax = Math.max(0.1, Number(tree.progressMax) || 5);
+
+    $('kind').textContent = state.bloodline;
+    $('race').textContent = state.race;
+    $('sex').textContent = state.sex;
+    $('masteryLabel').textContent = state.tree === 'male' ?
+      U('seedMastery', 'Seed Mastery') : U('milkMastery', 'Milk Mastery');
+    $('rank').textContent = (Number(tree.unlocked) || 0) + '/' +
+      (Number(tree.maxRank) || 16) + ' ' + U('nodes', 'nodes') + ' Â· ' +
+      (Number(tree.totalRanks) || 0) + '/' +
+      (Number(tree.maxTotalRanks) || 0) + ' ' + U('ranks', 'ranks');
+    $('points').textContent = points;
+    $('level').textContent = Number(tree.level || tree.earned || 0);
+    $('progressText').textContent = progress.toFixed(1) + ' / ' +
+      progressMax.toFixed(1) + ' L';
+    $('progress').style.width = Math.max(0, Math.min(100,
+      progress / progressMax * 100)) + '%';
+
+    const dual = state.showFemale && state.showMale;
+    $('treeTabs').hidden = !dual;
+    $('treeMilk').classList.toggle('active', state.tree === 'female');
+    $('treeSeed').classList.toggle('active', state.tree === 'male');
+
+    const onSelect = (node) => {
+      state.selectedNodeId = node.id;
+      render();
+    };
+    renderTree($('treeCanvas'), tree, { onSelect });
+    let selected = tree.nodes.find((n) => n.id === state.selectedNodeId);
+    if (!selected) {
+      selected = tree.nodes.find((n) => n.unlocked) || tree.nodes[0];
+    }
+    renderNodeDetail($('nodeDetail'), tree, selected, {
+      npc: false,
+      onAction: (node) => send('unlock', node.id)
+    });
+  }
+
+  function maidTreeData(maid, key) {
+    return maid && maid.trees && maid.trees[key] ? maid.trees[key] : null;
+  }
+  function maidTreeKeys(maid) {
+    const keys = [];
+    if (maid.showFemale && maidTreeData(maid, 'female')) keys.push('female');
+    if (maid.showMale && maidTreeData(maid, 'male')) keys.push('male');
+    return keys.length ? keys : ['female'];
+  }
+  function treeSummary(tree) {
+    if (!tree) return '';
+    const capstones = (tree.nodes || []).filter((n) => Number(n.passive) > 0 && Number(n.rank) > 0)
+      .map((n) => (n.passiveName || n.name) + ' ' + n.rank);
+    const parts = [
+      (Number(tree.unlocked) || 0) + '/' + (Number(tree.maxRank) || 16) + ' ' + U('nodes', 'nodes'),
+      (Number(tree.totalRanks) || 0) + ' ' + U('ranks', 'ranks')
+    ];
+    if (Number(tree.points) > 0) {
+      parts.push(U('pointsLabel', 'Points') + ': ' + (Number(tree.points) || 0));
+    }
+    if (capstones.length) parts.push(capstones.join(', '));
+    if (!tree.managed && Number(tree.unlocked) === 0 && Number(tree.points) === 0) {
+      parts.push(U('autoGrowth', 'Auto growth'));
+    }
+    return parts.join(' Â· ');
+  }
+
+  function renderManagementTree() {
+    const panel = $('managementTreePanel');
+    if (!panel) return;
+    const mt = state.managementTree || {};
+    const skills = Array.isArray(mt.skills) ? mt.skills : [];
+    panel.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'row';
+    head.style.marginBottom = '7px';
+    const title = document.createElement('b');
+    title.textContent = U('managementTree', 'Management skill tree');
+    const points = document.createElement('span');
+    points.className = 'muted';
+    points.textContent = format(U('managementPoints', 'points {0} · earned {1}'),
+      Number(mt.points) || 0, Number(mt.earned) || 0);
+    head.append(title, points);
+    panel.appendChild(head);
+    if (!skills.length) return;
+    const grid = document.createElement('div');
+    grid.style.display = 'grid';
+    grid.style.gridTemplateColumns = 'repeat(auto-fill,minmax(220px,1fr))';
+    grid.style.gap = '7px';
+    for (const skill of skills) {
+      const card = document.createElement('div');
+      card.style.border = '1px solid var(--border)';
+      card.style.background = 'rgba(8,10,14,.35)';
+      card.style.padding = '7px 8px';
+      const name = document.createElement('div');
+      name.style.color = 'var(--gold)';
+      name.textContent = (skill.name || '') + '  ' +
+        (Number(skill.rank) || 0) + '/' + (Number(skill.maxRank) || 3);
+      const desc = document.createElement('div');
+      desc.className = 'muted';
+      desc.style.fontSize = '10px';
+      desc.textContent = format(U('managementNodeDesc', '{0} · +{1} per rank · cost {2}'),
+        skill.description || '', Number(skill.perRank) || 0, Number(skill.cost) || 1);
+      const btn = document.createElement('button');
+      btn.textContent = (Number(skill.rank) || 0) === 0 ? U('unlock', 'Unlock') : '+';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        send('manage', 'treeunlock:' + (Number(skill.id) || 0));
+      });
+      card.append(name, desc, btn);
+      grid.appendChild(card);
+    }
+    panel.appendChild(grid);
+  }
+
+  function renderManagement() {
+    renderManagementTree();
+    const grid = $('maids');
+    grid.textContent = '';
+    const all = state.management || [];
+    const managed = all.filter((m) => m.managed);
+    const independent = all.filter((m) => !m.managed);
+    const pending = managed.reduce((sum, m) => sum + (Number(m.pendingGold) || 0), 0);
+    const summary = $('maidSummary');
+    summary.textContent = '';
+    summary.appendChild(makeChip('Total ' + all.length, ''));
+    summary.appendChild(makeChip('Managed ' + managed.length, 'good'));
+    summary.appendChild(makeChip('Independent ' + independent.length, ''));
+    summary.appendChild(makeChip('Pending ' + Math.floor(pending) + 'g', 'gold'));
+    const query = state.maidQuery.trim().toLowerCase();
+    const list = all.filter((maid) => {
+      if (state.filter === 'managed' && !maid.managed) return false;
+      if (state.filter === 'independent' && maid.managed) return false;
+      if (!query) return true;
+      return ((maid.name || '') + ' ' + (maid.location || '') + ' ' +
+        (maid.city || '') + ' ' + (maid.traitNames || '')).toLowerCase().includes(query);
+    });
+    $('filterAll').classList.toggle('active', state.filter === 'all');
+    $('filterManaged').classList.toggle('active', state.filter === 'managed');
+    $('filterIndependent').classList.toggle('active', state.filter === 'independent');
+    $('maidCount').textContent = list.length + ' / ' + all.length;
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = query ? 'No maids match this search.' : 'No Milk Maids yet.';
+      grid.appendChild(empty);
+      return;
+    }
+    list.forEach((maid) => {
+      const index = all.indexOf(maid);
+      const card = document.createElement('div');
+      card.className = 'maid-card';
+      card.addEventListener('click', () => openMaid(index));
+
+      if (maid.portrait) {
+        const wrap = document.createElement('div');
+        wrap.className = 'portrait-wrap';
+        const img = document.createElement('img');
+        img.className = 'portrait';
+        img.src = maid.portrait;
+        img.alt = maid.name || '';
+        wrap.appendChild(img);
+        if (maid.portraitPending) {
+          const spinner = document.createElement('div');
+          spinner.className = 'portrait-spinner portrait-regenerate';
+          wrap.appendChild(spinner);
+        }
+        card.appendChild(wrap);
+      } else if (maid.portraitPending) {
+        const box = document.createElement('div');
+        box.className = 'portrait-loading';
+        const spinner = document.createElement('div');
+        spinner.className = 'portrait-spinner';
+        box.appendChild(spinner);
+        card.appendChild(box);
+      } else {
+        const fallback = document.createElement('div');
+        fallback.className = 'portrait-fallback';
+        fallback.textContent = (maid.name || '?').trim().charAt(0).toUpperCase();
+        card.appendChild(fallback);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'maid-body';
+      const name = document.createElement('div');
+      name.className = 'maid-name';
+      name.textContent = maid.name || 'Unknown NPC';
+      const badges = document.createElement('div');
+      badges.className = 'maid-meta';
+      const managed = document.createElement('span');
+      managed.className = 'badge ' + (maid.managed ? 'yield' : '');
+      managed.textContent = maid.managed ? U('managed', 'Managed') : U('independent', 'Independent');
+      badges.appendChild(managed);
+      const path = document.createElement('span');
+      path.className = 'badge';
+      path.textContent = (maid.path || '') + ' Â· ' + (maid.sex || '');
+      badges.appendChild(path);
+      if (maid.roleName && maid.role > 0) {
+        const role = document.createElement('span');
+        role.className = 'badge commerce';
+        role.textContent = maid.roleName;
+        badges.appendChild(role);
+      }
+      const meta = document.createElement('div');
+      meta.className = 'maid-meta';
+      meta.textContent = (maid.location || U('unassigned', 'Unassigned')) +
+        (maid.follower ? ' Â· ' + U('follower', 'follower') : '') +
+        ' Â· ' + format(U('pendingGold', '{0} gold pending'),
+          Math.floor(Number(maid.pendingGold) || 0));
+      const contractType = Number(maid.contractType) || 0;
+      const refusal = Math.round((Number(maid.refusalChance) || 0) * 100);
+      meta.textContent += ' Â· ' +
+        (contractType === 1 ? U('slavery', 'Slavery') : U('standard', 'Standard'));
+      if (refusal > 0) {
+        meta.textContent += ' Â· ' +
+          format(U('refusalLine', 'refusal {0}%'), refusal);
+      }
+      const quota = Number(maid.quotaLiters) || 0;
+      if (quota > 0) {
+        meta.textContent += ' Â· ' + format(U('quotaLine', 'quota {0}'),
+          (Number(maid.quotaSold) || 0).toFixed(1) + '/' + quota + ' L');
+      }
+      const cKind = Number(maid.contractKind) || 0;
+      if (cKind > 0) {
+        const cTarget = Number(maid.contractTarget) || 0;
+        const cProgress = Number(maid.contractProgress) || 0;
+        const unit = cKind === 1 ? ' L' : cKind === 2 ? ' sales' : ' g';
+        meta.textContent += ' Â· ' + format(U('contractLine',
+          '{0} {1}/{2}{3} Â· reward {4}g'), maid.contractName || '',
+          cProgress.toFixed(1), cTarget, unit,
+          Number(maid.contractReward) || 0);
+      }
+      meta.textContent += ' Â· ' + format(U('salesLine',
+        'sales {0} Â· morale {1}%'), Number(maid.vendorSkill) || 0,
+        Math.round(Number(maid.morale) || 0));
+      if (maid.city) {
+        meta.textContent += ' Â· ' + maid.city + ' x' +
+          Number(maid.priceMultiplier || 1).toFixed(2) +
+          ' Â· ' + format(U('demandLine', 'milk {0} Â· seed {1}'),
+            signedPct(maid.milkTrend), signedPct(maid.semenTrend));
+      }
+      if (Number(maid.withdrawal || 0) > 0) {
+        meta.textContent += ' Â· ' + format(U('withdrawalLine',
+          'withdrawal {0}%'), Number(maid.withdrawal).toFixed(0));
+      }
+      const supply = Math.round((1 - Number(maid.saturation || 1)) * 100);
+      if (supply > 0) {
+        meta.textContent += ' Â· ' + format(U('supplyLine', 'supply -{0}%'), supply);
+      }
+      const summary = document.createElement('div');
+      summary.className = 'maid-summary';
+      const key = maidTreeKeys(maid)[0];
+      summary.textContent = treeSummary(maidTreeData(maid, key));
+      const traits = document.createElement('div');
+      traits.className = 'maid-meta';
+      traits.textContent = maid.traitNames ?
+        format(U('traits', 'Traits: {0}'), maid.traitNames) :
+        U('traitsNone', 'Traits: none');
+      const actions = document.createElement('div');
+      actions.className = 'maid-actions';
+      const view = document.createElement('button');
+      view.textContent = U('viewTree', 'View tree');
+      view.addEventListener('click', (e) => { e.stopPropagation(); openMaid(index); });
+      actions.appendChild(view);
+      if (maid.managed) {
+        const collect = document.createElement('button');
+        collect.textContent = U('collect', 'Collect');
+        collect.addEventListener('click', (e) => {
+          e.stopPropagation(); send('manage', 'collect:' + maid.formId);
+        });
+        const quotaBtn = document.createElement('button');
+        quotaBtn.textContent = U('quota', 'Quota');
+        quotaBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); send('manage', 'quota:' + maid.formId);
+        });
+        const roleBtn = document.createElement('button');
+        roleBtn.textContent = U('roleButton', 'Contract');
+        roleBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); send('manage', 'role:' + maid.formId);
+        });
+        const termsBtn = document.createElement('button');
+        termsBtn.textContent = U('terms', 'Terms');
+        termsBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); send('manage', 'contract:' + maid.formId);
+        });
+        const objectiveBtn = document.createElement('button');
+        objectiveBtn.textContent = U('objective', 'Objective');
+        objectiveBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); send('manage', 'contractKind:' + maid.formId);
+        });
+        const postBtn = document.createElement('button');
+        postBtn.textContent = U('postHere', 'Post here');
+        postBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); send('manage', 'post:' + maid.formId);
+        });
+        const release = document.createElement('button');
+        release.textContent = U('release', 'Release');
+        release.addEventListener('click', (e) => {
+          e.stopPropagation(); send('manage', 'release:' + maid.formId);
+        });
+        actions.append(collect, quotaBtn, roleBtn, termsBtn, objectiveBtn, postBtn, release);
+      }
+      body.append(name, badges, meta, summary, traits, actions);
+      card.appendChild(body);
+      grid.appendChild(card);
+    });
+  }
+
+  function openMaid(index) {
+    state.maidIndex = index;
+    const maid = state.management[index];
+    if (!maid) return;
+    state.maidTree = maidTreeKeys(maid)[0];
+    state.maidSelectedNodeId = null;
+    $('maidModal').classList.add('open');
+    renderMaidDetail();
+  }
+  function closeMaid() {
+    state.maidIndex = null;
+    $('maidModal').classList.remove('open');
+  }
+  function renderMaidDetail() {
+    const maid = state.management[state.maidIndex];
+    if (!maid) { closeMaid(); return; }
+    $('maidModalName').textContent = maid.name || 'Unknown NPC';
+    $('maidModalMeta').textContent = (maid.managed ? U('managed', 'Managed') : U('independent', 'Independent')) +
+      ' Â· ' + (maid.path || '') + ' Â· ' + (maid.sex || '') +
+      (maid.roleName && maid.role > 0 ? ' Â· ' + maid.roleName : '') +
+      ' Â· ' + (maid.location || U('unassigned', 'Unassigned')) +
+      ' Â· ' + (Number(maid.contractType) === 1 ? U('slavery', 'Slavery') : U('standard', 'Standard')) +
+      (Number(maid.refusalChance) > 0 ? ' Â· ' + format(U('refusalLine', 'refusal {0}%'),
+        Math.round(Number(maid.refusalChance) * 100)) : '');
+    const portraitBox = $('maidModalPortrait');
+    portraitBox.textContent = '';
+    if (maid.portrait) {
+      const wrap = document.createElement('div');
+      wrap.className = 'portrait-wrap';
+      wrap.style.width = '56px';
+      wrap.style.height = '56px';
+      wrap.style.flexBasis = '56px';
+      const img = document.createElement('img');
+      img.className = 'portrait';
+      img.src = maid.portrait;
+      img.alt = maid.name || '';
+      wrap.appendChild(img);
+      if (maid.portraitPending) {
+        const spinner = document.createElement('div');
+        spinner.className = 'portrait-spinner portrait-regenerate';
+        wrap.appendChild(spinner);
+      }
+      portraitBox.appendChild(wrap);
+    } else if (maid.portraitPending) {
+      const box = document.createElement('div');
+      box.className = 'portrait-loading';
+      box.style.width = '56px';
+      box.style.height = '56px';
+      box.style.flexBasis = '56px';
+      const spinner = document.createElement('div');
+      spinner.className = 'portrait-spinner';
+      box.appendChild(spinner);
+      portraitBox.appendChild(box);
+    } else {
+      const fallback = document.createElement('div');
+      fallback.className = 'portrait-fallback';
+      fallback.style.width = '56px';
+      fallback.style.height = '56px';
+      fallback.style.flexBasis = '56px';
+      fallback.textContent = (maid.name || '?').trim().charAt(0).toUpperCase();
+      portraitBox.appendChild(fallback);
+    }
+
+    const keys = maidTreeKeys(maid);
+    if (!keys.includes(state.maidTree)) state.maidTree = keys[0];
+    const levelParts = [];
+    for (const key of keys) {
+      const data = maidTreeData(maid, key);
+      if (!data) continue;
+      levelParts.push(
+        (key === 'male' ? U('seedLevel', 'Seed level') : U('levelLabel', 'Milk Maid level')) +
+        ': ' + (Number(data.level || data.earned) || 0) +
+        ' Â· ' + U('pointsLabel', 'Points') + ': ' + (Number(data.points) || 0));
+    }
+    $('maidModalLevel').textContent = levelParts.join('   Â·   ');
+    const tabs = $('maidTreeTabs');
+    tabs.textContent = '';
+    if (keys.length > 1) {
+      for (const key of keys) {
+        const btn = document.createElement('button');
+        btn.className = 'tree-tab' + (state.maidTree === key ? ' active' : '');
+        btn.textContent = key === 'male' ? U('seedTree', 'Seed tree') : U('milkTree', 'Milk tree');
+        btn.addEventListener('click', () => {
+          state.maidTree = key; state.maidSelectedNodeId = null; renderMaidDetail();
+        });
+        tabs.appendChild(btn);
+      }
+    }
+    const tree = maidTreeData(maid, state.maidTree) || maidTreeData(maid, keys[0]) || {};
+    const onSelect = (node) => {
+      state.maidSelectedNodeId = node.id;
+      renderMaidDetail();
+    };
+    renderTree($('maidTreeCanvas'), tree, { onSelect });
+    let selected = (tree.nodes || []).find((n) => n.id === state.maidSelectedNodeId);
+    if (!selected) selected = (tree.nodes || []).find((n) => n.unlocked) || (tree.nodes || [])[0];
+    renderNodeDetail($('maidNodeDetail'), tree, selected, {
+      npc: true,
+      onAction: (node) => {
+        const sex = state.maidTree === 'male' ? 1 : 0;
+        send('manage', 'npcunlock:' + maid.formId + ':' + sex + ':' + node.id);
+      }
+    });
+  }
+
+  $('tabOverview').addEventListener('click', () => showTab('overview'));
+  $('tabManagement').addEventListener('click', () => showTab('management'));
+  $('tabBloodline').addEventListener('click', () => showTab('bloodline'));
+  $('tabMarket').addEventListener('click', () => showTab('market'));
+  $('tabCodex').addEventListener('click', () => showTab('codex'));
+  $('overviewRosterLink').addEventListener('click', () => showTab('management'));
+  $('overviewMarketLink').addEventListener('click', () => showTab('market'));
+  $('overviewCodexLink').addEventListener('click', () => showTab('codex'));
+  $('treeMilk').addEventListener('click', () => showTree('female'));
+  $('treeSeed').addEventListener('click', () => showTree('male'));
+  $('refresh').addEventListener('click', () => send('refresh'));
+  $('close').addEventListener('click', () => send('close'));
+  $('filterAll').addEventListener('click', () => { state.filter = 'all'; renderManagement(); });
+  $('filterManaged').addEventListener('click', () => { state.filter = 'managed'; renderManagement(); });
+  $('filterIndependent').addEventListener('click', () => { state.filter = 'independent'; renderManagement(); });
+  $('maidSearch').addEventListener('input', (e) => {
+    state.maidQuery = e.target.value || '';
+    renderManagement();
+  });
+  $('traitFilterAll').addEventListener('click', () => { state.traitFilter = 'all'; renderCodex(); });
+  $('traitFilterExpansion').addEventListener('click', () => { state.traitFilter = 'expansion'; renderCodex(); });
+  $('traitFilterPhysical').addEventListener('click', () => { state.traitFilter = 'physical'; renderCodex(); });
+  $('traitSearch').addEventListener('input', (e) => {
+    state.traitQuery = e.target.value || '';
+    renderCodex();
+  });
+  $('maidModalClose').addEventListener('click', closeMaid);
+  $('maidModal').addEventListener('click', (e) => {
+    if (e.target === $('maidModal')) closeMaid();
+  });
+  send('refresh');
+
+  // Basic gamepad navigation for the Magelight webview (Gamepad API; works
+  // alongside Gamepad++/XInput in the game). LB/RB switch pages, D-pad moves
+  // focus, A activates, B closes the detail modal, Start refreshes.
+  const padState = { previous: [], last: 0, focus: 0 };
+  const pageOrder = ['overview', 'management', 'bloodline', 'market', 'codex'];
+  function padFocusables() {
+    return Array.from(document.querySelectorAll('button, input, select'))
+      .filter((el) => !el.disabled && el.offsetParent !== null);
+  }
+  function padSetFocus(index) {
+    const list = padFocusables();
+    if (!list.length) return;
+    padState.focus = (index + list.length) % list.length;
+    list.forEach((el, i) => el.classList.toggle('pad-focus', i === padState.focus));
+    list[padState.focus].focus({ preventScroll: false });
+  }
+  function padCyclePage(delta) {
+    let index = pageOrder.indexOf(state.page);
+    if (index < 0) index = 0;
+    showTab(pageOrder[(index + delta + pageOrder.length) % pageOrder.length]);
+    padSetFocus(0);
+  }
+  function padActivate() {
+    const list = padFocusables();
+    if (!list.length) return;
+    if (!list.some((el) => el.classList.contains('pad-focus'))) {
+      padSetFocus(0);
+      return;
+    }
+    list[padState.focus].click();
+  }
+  function pollGamepad(time) {
+    if (time - padState.last < 110) {
+      requestAnimationFrame(pollGamepad);
+      return;
+    }
+    padState.last = time;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad = pads && pads.length ? pads[0] : null;
+    if (pad) {
+      const pressed = (index) => pad.buttons[index] &&
+        pad.buttons[index].pressed && !padState.previous[index];
+      if (pressed(4)) padCyclePage(-1);
+      if (pressed(5)) padCyclePage(1);
+      if (pressed(9)) send('refresh');
+      if (pressed(12)) padSetFocus(padState.focus - 1);
+      if (pressed(13)) padSetFocus(padState.focus + 1);
+      if (pressed(0)) padActivate();
+      if (pressed(1)) {
+        if (state.maidIndex != null) closeMaid();
+        else document.activeElement && document.activeElement.blur();
+      }
+      padState.previous = pad.buttons.map((button) => button.pressed);
+    } else {
+      padState.previous = [];
+    }
+    requestAnimationFrame(pollGamepad);
+  }
+  if (navigator.getGamepads) requestAnimationFrame(pollGamepad);
+</script>
+</body>
+</html>
+

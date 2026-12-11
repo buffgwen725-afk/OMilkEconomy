@@ -1,0 +1,9 @@
+FormKey: 0035F2:OMilkEconomy.esp
+EditorID: OME_SneakTalkTopic
+Name:
+  TargetLanguage: English
+  Value: "How do you move it past the guards?"
+Priority: 24
+Branch: 0035F1:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+﻿// SPDX-License-Identifier: GPL-3.0-or-later
 #include "OME/Integrations.h"
 
 #include "OME/Config.h"
@@ -13,6 +13,7 @@
 #include <format>
 #include <string>
 #include <string_view>
+#include <windows.h>
 
 namespace
 {
@@ -39,7 +40,6 @@ namespace OME::Integrations
     {
         std::array<bool, Count> detected_{};
         std::array<bool, Count> active_{};
-        bool                    pregnancyConflict_{ false };
         bool                    degraded_{ false };
     }
 
@@ -53,7 +53,14 @@ namespace OME::Integrations
             bool        found = false;
 
             if (!definition.dll.empty()) {
-                found = SKSE::GetPluginInfo(definition.dll) != nullptr;
+                if (definition.id == ID::UIHOLD) {
+                    // UIHOLD is optional UI, not a gameplay plugin. Avoid the
+                    // SKSE "failed to get plugin info" error on every install
+                    // that does not use it.
+                    found = GetModuleHandleW(L"UIHOLD.dll") != nullptr;
+                } else {
+                    found = SKSE::GetPluginInfo(definition.dll) != nullptr;
+                }
             }
             if (!found && !definition.esp.empty() && handler) {
                 // ESL-flagged/light plugins live in a separate list:
@@ -62,10 +69,17 @@ namespace OME::Integrations
                 found = handler->LookupLoadedModByName(definition.esp) != nullptr ||
                         handler->LookupLoadedLightModByName(definition.esp) != nullptr;
             }
-            if (!found && definition.id == ID::SkoomaWhore && handler) {
-                // Classic SW patch / legacy load order uses SexLabSkoomaWhore.esp.
-                found = handler->LookupLoadedModByName("SexLabSkoomaWhore.esp") != nullptr ||
-                        handler->LookupLoadedLightModByName("SexLabSkoomaWhore.esp") != nullptr;
+            if (!found && definition.id == ID::UIHOLD && handler) {
+                // UIHOLD ships its main plugin plus optional HUD/settings
+                // light plugins; any of them is enough to theme the panel.
+                for (const auto* name : { "UIHOLD - HUD settings.esp",
+                         "UIHOLD.esp" }) {
+                    if (handler->LookupLoadedModByName(name) ||
+                        handler->LookupLoadedLightModByName(name)) {
+                        found = true;
+                        break;
+                    }
+                }
             }
 
             detected_[i] = found;
@@ -76,7 +90,6 @@ namespace OME::Integrations
     {
         active_.fill(false);
         degraded_ = false;
-        const auto bothDetected = detected_[indexOf(ID::FMR)] && detected_[indexOf(ID::OMania)];
 
         const auto& declared = Config::Get().integrations.optionalPlugins;
         // Optional-detection notices are debug-log + settings-menu territory
@@ -102,36 +115,10 @@ namespace OME::Integrations
             active_[i] = true;
         }
 
-        pregnancyConflict_ = false;
-        if (bothDetected) {
-            const auto resolution = std::string_view(Config::Get().integrations.pregnancyConflictResolution);
-            if (resolution == "preferFMR") {
-                active_[indexOf(ID::OMania)] = false;
-                degraded_ = true;
-                if (debugLogs) {
-                    SKSE::log::warn("OME: {}", localized("integration.conflict.pregnancy.preferFMR"));
-                }
-            } else if (resolution == "preferOMania") {
-                active_[indexOf(ID::FMR)] = false;
-                degraded_ = true;
-                if (debugLogs) {
-                    SKSE::log::warn("OME: {}", localized("integration.conflict.pregnancy.preferOMania"));
-                }
-            } else {
-                pregnancyConflict_ = true;
-                degraded_ = true;
-                active_[indexOf(ID::FMR)] = false;
-                active_[indexOf(ID::OMania)] = false;
-                if (debugLogs) {
-                    SKSE::log::warn("OME: {}", localized("integration.conflict.pregnancy"));
-                }
-            }
-        }
 
-        SKSE::log::info("OME: integrations detected={} active={} pregnancyConflict={}",
+        SKSE::log::info("OME: integrations detected={} active={}",
             std::ranges::count(detected_, true),
-            ActiveCount(),
-            pregnancyConflict_);
+            ActiveCount());
     }
 
     bool IsDetected(ID a_id) noexcept
@@ -146,11 +133,6 @@ namespace OME::Integrations
         return i < Count && active_[i];
     }
 
-    bool HasPregnancyConflict() noexcept
-    {
-        return pregnancyConflict_;
-    }
-
     bool HasDegradation() noexcept
     {
         return degraded_;
@@ -161,3 +143,4 @@ namespace OME::Integrations
         return static_cast<std::size_t>(std::ranges::count(active_, true));
     }
 }
+

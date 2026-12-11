@@ -1,0 +1,9 @@
+FormKey: 0035BD:OMilkEconomy.esp
+EditorID: OME_WorkScoldTopic
+Name:
+  TargetLanguage: English
+  Value: "Your sales are slipping. Do better."
+Priority: 31
+Branch: 0035BA:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

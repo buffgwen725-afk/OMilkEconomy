@@ -1,0 +1,9 @@
+﻿FormKey: 0035A2:OMilkEconomy.esp
+EditorID: OME_RefusalInsistTopic
+Name:
+  TargetLanguage: English
+  Value: "I want my cut."
+Priority: 32
+Branch: 0035B0:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

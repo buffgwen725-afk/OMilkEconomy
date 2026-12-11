@@ -1,0 +1,736 @@
+{
+  "modName": "OMilkEconomy",
+  "displayName": "OMilk Economy",
+  "minMcmVersion": 9,
+  "cursorFillMode": "topToBottom",
+  "pages": [
+    {
+      "pageDisplayName": "General",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Language and diagnostics"
+        },
+        {
+          "id": "sLanguage:General",
+          "text": "Language",
+          "type": "text",
+          "help": "Language code used by the packaged locale.ini (for example en or es).",
+          "valueOptions": {
+            "sourceType": "ModSettingString",
+            "defaultValue": "en"
+          }
+        },
+        {
+          "id": "bDebugEnabled:General",
+          "text": "Debug logging",
+          "type": "toggle",
+          "help": "Write extra diagnostics to the OME log.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": false
+          }
+        },
+        {
+          "id": "bLogToFile:General",
+          "text": "Log to file",
+          "type": "toggle",
+          "help": "Keep the OME log file enabled.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Production",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Capacity and growth"
+        },
+        {
+          "id": "iUnitsPerLiter:Production",
+          "text": "Units per litre",
+          "type": "slider",
+          "help": "Internal fluid units in one litre. The default is 100.",
+          "valueOptions": {
+            "min": 10,
+            "max": 1000,
+            "step": 10,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 100
+          }
+        },
+        {
+          "id": "iBaseCapacityUnits:Production",
+          "text": "Milk base capacity",
+          "type": "slider",
+          "help": "Starting milk capacity in internal units. 300 = 3 L.",
+          "valueOptions": {
+            "min": 100,
+            "max": 5000,
+            "step": 50,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 300
+          }
+        },
+        {
+          "id": "iSemenBaseCapacityUnits:Production",
+          "text": "Seed base capacity",
+          "type": "slider",
+          "help": "Starting semen capacity in internal units. 100 = 1 L.",
+          "valueOptions": {
+            "min": 50,
+            "max": 3000,
+            "step": 50,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 100
+          }
+        },
+        {
+          "id": "bRateEqualsCapacity:Production",
+          "text": "Milk rate follows capacity",
+          "type": "toggle",
+          "help": "When on, milk production per day tracks the current capacity.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        },
+        {
+          "id": "bSemenRateEqualsCapacity:Production",
+          "text": "Seed rate follows capacity",
+          "type": "toggle",
+          "help": "When on, semen production per day tracks the current capacity.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        },
+        {
+          "id": "fLimitGainUnitsPerLiterProduced:Production",
+          "text": "Milk capacity gain per litre",
+          "type": "slider",
+          "help": "Internal units added to milk capacity per lifetime litre produced. 1.58 reaches ~20 L at level 25.",
+          "valueOptions": {
+            "min": 0.0,
+            "max": 10.0,
+            "step": 0.01,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 1.58
+          }
+        },
+        {
+          "id": "fSemenLimitGainUnitsPerLiterProduced:Production",
+          "text": "Seed capacity gain per litre",
+          "type": "slider",
+          "help": "Internal units added to semen capacity per lifetime litre produced.",
+          "valueOptions": {
+            "min": 0.0,
+            "max": 10.0,
+            "step": 0.01,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 1.58
+          }
+        },
+        {
+          "type": "header",
+          "text": "Milk Maids and readiness"
+        },
+        {
+          "id": "iInitialMilkMaidPercent:Production",
+          "text": "Initial Milk Maid chance",
+          "type": "slider",
+          "help": "Percentage of eligible NPCs converted when a new game starts.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 5
+          }
+        },
+        {
+          "id": "fNpcUpdateIntervalHours:Production",
+          "text": "NPC update interval",
+          "type": "slider",
+          "help": "Game hours between NPC production updates. 0 updates every tick.",
+          "valueOptions": {
+            "min": 0,
+            "max": 24,
+            "step": 0.25,
+            "formatString": "{0} h",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 1.0
+          }
+        },
+        {
+          "id": "iReadyMilkPercent:Production",
+          "text": "Milk ready threshold",
+          "type": "slider",
+          "help": "Fullness percentage that marks a Milk Maid as ready for dialogue.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 50
+          }
+        },
+        {
+          "id": "iReadySemenPercent:Production",
+          "text": "Seed ready threshold",
+          "type": "slider",
+          "help": "Fullness percentage that marks a seed source as ready for dialogue.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 50
+          }
+        },
+        {
+          "type": "header",
+          "text": "Futa"
+        },
+        {
+          "id": "fFutaProductionMultiplier:Production",
+          "text": "Futa production multiplier",
+          "type": "slider",
+          "help": "Scales both milk and semen for futas. 0.5 keeps their combined output in line with one fluid.",
+          "valueOptions": {
+            "min": 0.0,
+            "max": 2.0,
+            "step": 0.05,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Quality",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Lifetime quality curve"
+        },
+        {
+          "id": "fQualityBaseMultiplier:Quality",
+          "text": "Base multiplier",
+          "type": "slider",
+          "help": "Quality multiplier before lifetime production is added.",
+          "valueOptions": {
+            "min": 0.1,
+            "max": 2.0,
+            "step": 0.05,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 0.75
+          }
+        },
+        {
+          "id": "fQualityPerLiter:Quality",
+          "text": "Gain per litre",
+          "type": "slider",
+          "help": "Quality multiplier added per lifetime litre produced.",
+          "valueOptions": {
+            "min": 0,
+            "max": 0.05,
+            "step": 0.001,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 0.005
+          }
+        },
+        {
+          "id": "fQualityMaxMultiplier:Quality",
+          "text": "Maximum multiplier",
+          "type": "slider",
+          "help": "Upper clamp for the lifetime quality curve. Tiers are fixed at 5 / 15 / 50 / 150 L; Perfect starts where the curve reaches this cap.",
+          "valueOptions": {
+            "min": 0.5,
+            "max": 5.0,
+            "step": 0.1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 1.5
+          }
+        },
+        {
+          "id": "bQualityAffectsPotency:Quality",
+          "text": "Quality affects potency",
+          "type": "toggle",
+          "help": "Higher quality increases the potency of the fluid.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        },
+        {
+          "id": "bQualityAffectsPrice:Quality",
+          "text": "Quality affects price",
+          "type": "toggle",
+          "help": "Higher quality increases the sale value.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Economy",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "NPC milk sales"
+        },
+        {
+          "id": "iNpcSaleThresholdPercent:Economy",
+          "text": "Milk sale threshold",
+          "type": "slider",
+          "help": "Milk fullness percentage at which an NPC maid sells.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 75
+          }
+        },
+        {
+          "id": "fNpcSaleFractionOfFullness:Economy",
+          "text": "Milk sale fraction",
+          "type": "slider",
+          "help": "Fraction of current milk fullness sold in one NPC sale.",
+          "valueOptions": {
+            "min": 0.05,
+            "max": 1.0,
+            "step": 0.05,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 0.5
+          }
+        },
+        {
+          "id": "iNpcSaleCooldownHours:Economy",
+          "text": "Milk sale cooldown",
+          "type": "slider",
+          "help": "Game hours between milk sales.",
+          "valueOptions": {
+            "min": 0,
+            "max": 72,
+            "step": 1,
+            "formatString": "{0} h",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "NPC seed sales"
+        },
+        {
+          "id": "iNpcSemenSaleThresholdPercent:Economy",
+          "text": "Seed sale threshold",
+          "type": "slider",
+          "help": "Semen fullness percentage at which an NPC seed source sells.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 75
+          }
+        },
+        {
+          "id": "fNpcSemenSaleFractionOfFullness:Economy",
+          "text": "Seed sale fraction",
+          "type": "slider",
+          "help": "Fraction of current semen fullness sold in one NPC sale.",
+          "valueOptions": {
+            "min": 0.05,
+            "max": 1.0,
+            "step": 0.05,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 0.5
+          }
+        },
+        {
+          "id": "iNpcSemenSaleCooldownHours:Economy",
+          "text": "Seed sale cooldown",
+          "type": "slider",
+          "help": "Game hours between seed sales.",
+          "valueOptions": {
+            "min": 0,
+            "max": 72,
+            "step": 1,
+            "formatString": "{0} h",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Sale size and seller skill"
+        },
+        {
+          "id": "fNpcSaleLitersPerExtraJar:Economy",
+          "text": "Capacity litres per extra jar",
+          "type": "slider",
+          "help": "One extra jar per this many litres of capacity. 5 L means 20 L capacity -> 4 jars.",
+          "valueOptions": {
+            "min": 1.0,
+            "max": 20.0,
+            "step": 0.5,
+            "formatString": "{0} L",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 5.0
+          }
+        },
+        {
+          "id": "fNpcSaleSkillFloorPercent:Economy",
+          "text": "Unskilled sale floor",
+          "type": "slider",
+          "help": "Percentage of the capacity-based jar count a completely unskilled seller can offer.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 25
+          }
+        },
+        {
+          "id": "fNpcSaleSkillBonusPercent:Economy",
+          "text": "Skill/quality bonus",
+          "type": "slider",
+          "help": "Extra jar-count percentage at maximum vendor skill and quality.",
+          "valueOptions": {
+            "min": 0,
+            "max": 200,
+            "step": 5,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 50
+          }
+        },
+        {
+          "id": "fNpcSaleVolumeVariancePercent:Economy",
+          "text": "Sale volume variance",
+          "type": "slider",
+          "help": "Random shortfall per sale. Better sellers vary less.",
+          "valueOptions": {
+            "min": 0,
+            "max": 90,
+            "step": 5,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 35
+          }
+        },
+        {
+          "type": "header",
+          "text": "Buyers and market"
+        },
+        {
+          "id": "iNpcPurchaseBaseChancePercent:Economy",
+          "text": "Base purchase chance",
+          "type": "slider",
+          "help": "Starting chance that a local buyer purchases the offered fluid.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 55
+          }
+        },
+        {
+          "id": "bMarketSaturationEnabled:Economy",
+          "text": "Market saturation",
+          "type": "toggle",
+          "help": "Recent sales in a city reduce the local price until the market recovers.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        },
+        {
+          "id": "fMarketSaturationPenaltyPerLiterPercent:Economy",
+          "text": "Saturation penalty per litre",
+          "type": "slider",
+          "help": "Price penalty added per litre recently sold in one city. 0.7 reaches the cap in ~5 days at 20 L/day.",
+          "valueOptions": {
+            "min": 0.0,
+            "max": 2.0,
+            "step": 0.05,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 0.7
+          }
+        },
+        {
+          "id": "fMarketSaturationMaxPenaltyPercent:Economy",
+          "text": "Maximum saturation penalty",
+          "type": "slider",
+          "help": "Upper price penalty for one city.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 50
+          }
+        },
+        {
+          "id": "fMarketSaturationRecoveryHours:Economy",
+          "text": "Saturation recovery",
+          "type": "slider",
+          "help": "Game hours for a city to recover from saturation. 168 = 1 week.",
+          "valueOptions": {
+            "min": 1.0,
+            "max": 8760.0,
+            "step": 1.0,
+            "formatString": "{0} h",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 168
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "HUD",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "HUD"
+        },
+        {
+          "id": "bIWantWidgets:HUD",
+          "text": "Enable HUD",
+          "type": "toggle",
+          "help": "Enable the OME HUD through Magelight/UIHOLD, or Prisma when UIHOLD iScreenHost=2.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        },
+        {
+          "id": "iWidgetRelevanceMode:HUD",
+          "text": "Relevance",
+          "type": "stepper",
+          "help": "When the HUD should be visible.",
+          "valueOptions": {
+            "options": [
+              "Always",
+              "Milk Maid",
+              "Fullness",
+              "Sellable"
+            ],
+            "sourceType": "ModSettingInt",
+            "defaultValue": 1
+          }
+        },
+        {
+          "id": "iWidgetRelevancePercent:HUD",
+          "text": "Fullness relevance",
+          "type": "slider",
+          "help": "Fullness percentage used by the Fullness relevance mode.",
+          "valueOptions": {
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 25
+          }
+        },
+        {
+          "id": "iWidgetBarLabelMode:HUD",
+          "text": "Number over icon",
+          "type": "stepper",
+          "help": "Optional number shown over each HUD icon.",
+          "valueOptions": {
+            "options": [
+              "None",
+              "Percent",
+              "Units",
+              "Litres"
+            ],
+            "sourceType": "ModSettingInt",
+            "defaultValue": 0
+          }
+        },
+        {
+          "id": "bShowConversionBar:HUD",
+          "text": "Show conversion icon",
+          "type": "toggle",
+          "help": "Show the milk addiction/conversion icon in the HUD.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        },
+        {
+          "type": "header",
+          "text": "Placement"
+        },
+        {
+          "id": "iWidgetX:HUD",
+          "text": "HUD X",
+          "type": "slider",
+          "help": "Horizontal HUD position on Magelight's 1280-wide grid.",
+          "valueOptions": {
+            "min": 0,
+            "max": 1279,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 1250
+          }
+        },
+        {
+          "id": "iWidgetY:HUD",
+          "text": "HUD Y",
+          "type": "slider",
+          "help": "Vertical HUD position on Magelight's 720-high grid.",
+          "valueOptions": {
+            "min": 0,
+            "max": 719,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 45
+          }
+        },
+        {
+          "id": "iWidgetScalePercent:HUD",
+          "text": "HUD scale",
+          "type": "slider",
+          "help": "HUD scale percentage.",
+          "valueOptions": {
+            "min": 25,
+            "max": 200,
+            "step": 5,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 40
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Extraction",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Armor and machine extraction"
+        },
+        {
+          "id": "bArmorAutoEnabled:Extraction",
+          "text": "Automatic extraction",
+          "type": "toggle",
+          "help": "Drain actors wearing armor with an OME extraction keyword on a timer.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": false
+          }
+        },
+        {
+          "id": "fArmorIntervalHours:Extraction",
+          "text": "Extraction interval",
+          "type": "slider",
+          "help": "Game hours between automatic extraction ticks.",
+          "valueOptions": {
+            "min": 0.05,
+            "max": 24,
+            "step": 0.05,
+            "formatString": "{0} h",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 0.25
+          }
+        },
+        {
+          "id": "fArmorUnitsPerTick:Extraction",
+          "text": "Units per tick",
+          "type": "slider",
+          "help": "Internal units drained by each automatic extraction tick.",
+          "valueOptions": {
+            "min": 1,
+            "max": 1000,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingFloat",
+            "defaultValue": 10
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Integrations",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "OStim"
+        },
+        {
+          "id": "sOstimMinVersion:Integrations",
+          "text": "Minimum OStim version",
+          "type": "text",
+          "help": "Version gate for the OStim bridge.",
+          "valueOptions": {
+            "sourceType": "ModSettingString",
+            "defaultValue": "0x07020000"
+          }
+        },
+        {
+          "id": "bOstimNoFurniture:Integrations",
+          "text": "OStim: no furniture",
+          "type": "toggle",
+          "help": "Skip furniture scenes in the OStim bridge.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        },
+        {
+          "id": "bOstimNoAutoMode:Integrations",
+          "text": "OStim: no auto mode",
+          "type": "toggle",
+          "help": "Skip auto-mode scenes in the OStim bridge.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool",
+            "defaultValue": true
+          }
+        }
+      ]
+    }
+  ]
+}

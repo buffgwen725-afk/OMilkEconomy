@@ -1,0 +1,15 @@
+{
+    "priority":  1000000,
+    "description":  "Female milk-extraction base with the male masturbation arm on the futa penis.",
+    "name":  "Futa Milk Self (penis)",
+    "conditions":  [
+                       {
+                           "Faction":  {
+                                           "pluginName":  "OMilkEconomy.esp",
+                                           "formID":  "3572"
+                                       },
+                           "condition":  "IsInFaction",
+                           "requiredVersion":  "1.0.0.0"
+                       }
+                   ]
+}

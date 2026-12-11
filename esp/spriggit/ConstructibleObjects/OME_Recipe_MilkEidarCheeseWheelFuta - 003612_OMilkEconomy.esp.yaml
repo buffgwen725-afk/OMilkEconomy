@@ -1,0 +1,15 @@
+FormKey: 003612:OMilkEconomy.esp
+EditorID: OME_Recipe_MilkEidarCheeseWheelFuta
+Name:
+  TargetLanguage: English
+  Value: Milkmaid's Eidar Cheese Wheel
+WorkbenchKeyword: 0A5CB3:Skyrim.esm
+CreatedObject: 003601:OMilkEconomy.esp
+CreatedObjectCount: 1
+Items:
+- Item:
+    Item: 003540:OMilkEconomy.esp
+    Count: 2
+- Item:
+    Item: 034CDF:Skyrim.esm
+    Count: 1

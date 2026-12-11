@@ -1,0 +1,9 @@
+FormKey: 0035BB:OMilkEconomy.esp
+EditorID: OME_WorkTopic
+Name:
+  TargetLanguage: English
+  Value: "About your work."
+Priority: 55
+Branch: 0035BA:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

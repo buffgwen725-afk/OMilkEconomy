@@ -1,0 +1,24 @@
+FormKey: 0035C0:OMilkEconomy.esp
+EditorID: OME_WorkRewardInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_WorkReward
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_WorkReward
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_WorkReward
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Thank you. I won't forget it."
+  ScriptNotes: ''
+  Edits: ''

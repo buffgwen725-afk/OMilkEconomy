@@ -1,5 +1,7 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+﻿// SPDX-License-Identifier: GPL-3.0-or-later
 #include "OME/Economy.h"
+#include "OME/Management.h"
+#include "OME/Market.h"
 
 #include "OME/Arousal.h"
 #include "OME/Config.h"
@@ -7,7 +9,9 @@
 #include "OME/Events.h"
 #include "OME/Items.h"
 #include "OME/Locale.h"
+#include "OME/Quality.h"
 #include "OME/State.h"
+#include "OME/Traits.h"
 
 #include <RE/A/Actor.h>
 #include <RE/A/AlchemyItem.h>
@@ -81,7 +85,6 @@ namespace OME::Economy
 {
     int PriceFor(RE::Actor* a_seller, RE::AlchemyItem* a_jar, std::int32_t a_count)
     {
-        (void)a_seller;
         if (!a_jar || a_count <= 0) {
             return 0;
         }
@@ -90,12 +93,32 @@ namespace OME::Economy
             return 0;
         }
 
+        // Quality is derived from the seller's lifetime extracted total and
+        // uses the jar's fluid (milk/futanari milk/semen/futanari semen).
+        double qualityMultiplier = 1.0;
+        if (const auto index = OME::Items::IndexOf(a_jar); index) {
+            const auto fluid = OME::Items::FluidAt(*index);
+            qualityMultiplier = OME::Quality::PriceMultiplier(
+                OME::Quality::ForActor(a_seller, fluid));
+        }
+
         // Speech scaling is temporarily disabled: reading ActorValue from the
         // Papyrus-native path crashed on a null value owner in live testing.
         // Keep the vanilla base sell factor (50%) until the read is moved to a
         // safe main-thread boundary.
+        double traitMultiplier = 1.0;
+        if (a_seller) {
+            if (const auto state =
+                    OME::State::Find(a_seller->GetFormID());
+                state) {
+                traitMultiplier =
+                    OME::Traits::SalePriceMultiplier(state->traits);
+            }
+        }
         constexpr double kBaseSellFactor = 0.5;
-        return (std::max)(1, static_cast<int>(std::floor(static_cast<double>(base) * kBaseSellFactor)));
+        return (std::max)(1, static_cast<int>(std::floor(
+            static_cast<double>(base) * kBaseSellFactor * qualityMultiplier *
+            traitMultiplier)));
     }
 
     bool SellJarToNPC(RE::Actor* a_buyer, RE::AlchemyItem* a_jar, std::int32_t a_count)
@@ -130,8 +153,20 @@ namespace OME::Economy
             return false;
         }
 
-        const int price = PriceFor(player, a_jar, a_count);
-        if (price <= 0 || a_buyer->GetGoldAmount() < price) {
+        const int basePrice = PriceFor(player, a_jar, a_count);
+        if (basePrice <= 0) {
+            return false;
+        }
+        const auto city = OME::Market::FromLocation(
+            OME::Management::LocationName(a_buyer));
+        const auto vendorType = OME::Market::VendorTypeOf(a_buyer);
+        const auto now = OME::State::CurrentGameTime();
+        const int price = (std::max)(1, static_cast<int>(std::floor(
+            static_cast<double>(basePrice) *
+            OME::Market::PriceMultiplier(city) *
+            OME::Market::SaturationMultiplier(city, now) *
+            OME::Market::VendorTypePriceMultiplier(vendorType))));
+        if (a_buyer->GetGoldAmount() < price) {
             return false;
         }
 
@@ -143,6 +178,10 @@ namespace OME::Economy
             (void)player->RemoveItem(a_jar, a_count, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
             a_buyer->AddObjectToContainer(a_jar, nullptr, a_count, nullptr);
         }
+        OME::Market::RecordSale(city,
+            static_cast<double>(a_count) *
+                OME::Config::Get().economy.jarLitersPerJar,
+            now);
 
         // The buyer receives and drinks the jars; potion/food effects apply.
         for (std::int32_t i = 0; i < a_count; ++i) {
@@ -208,3 +247,4 @@ namespace OME::Economy
         return best ? SellJarToNPC(a_buyer, best, 1) : false;
     }
 }
+

@@ -1,0 +1,947 @@
+﻿// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Faction bridge for the Milk Maid variants and the temporary pregnancy state.
+//
+// Permanent Milk Maid is OME state (ActorState::isMilkMaid). Pregnancy comes
+// from the already-detected FMR source. It is mirrored into ESP
+// factions so dialogue INFO conditions and the Oninus VFX can use them:
+//   - permanent milk maid: base + female/futa/male variant
+//   - pregnant non-milk-maid: base + variant temporarily, plus OME_Pregnant
+//     (engine remains non-milk-maid: 0.5 production, reduced capacity, no
+//      permanent capacity growth, no automatic conversion)
+//   - no longer pregnant and not permanent: base/variants/pregnant removed
+
+#include "OME/Factions.h"
+
+#include "OME/Config.h"
+#include "OME/Engine.h"
+#include "OME/Events.h"
+#include "OME/Integrations.h"
+#include "OME/Items.h"
+#include "OME/Bloodline.h"
+#include "OME/Pregnancy.h"
+#include "OME/State.h"
+#include "OME/Traits.h"
+
+#include <RE/A/Actor.h>
+#include <RE/B/BGSBipedObjectForm.h>
+#include <RE/B/BGSKeyword.h>
+#include <RE/B/BSContainer.h>
+#include <RE/B/BSFaceGenAnimationData.h>
+#include <RE/B/BSTEvent.h>
+#include <RE/P/PlayerCharacter.h>
+#include <RE/P/ProcessLists.h>
+#include <RE/S/ScriptEventSourceHolder.h>
+#include <RE/T/TESActivateEvent.h>
+#include <RE/T/TESDataHandler.h>
+#include <RE/T/TESFaction.h>
+#include <RE/T/TESForm.h>
+#include <RE/T/TESNPC.h>
+#include <RE/T/TESObjectARMO.h>
+#include <SKSE/Logger.h>
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <chrono>
+#include <format>
+#include <random>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace
+{
+    constexpr std::string_view kPluginName{ "OMilkEconomy.esp" };
+    constexpr std::uint32_t    kBaseMilkMaid{ 0x356F };
+    constexpr std::uint32_t    kFemaleMilkMaid{ 0x3570 };
+    constexpr std::uint32_t    kFutaMilkMaid{ 0x3572 };
+    constexpr std::uint32_t    kPregnant{ 0x3573 };
+    constexpr std::uint32_t    kMaleMilkMaid{ 0x3577 };
+    constexpr std::uint32_t    kMilkReady{ 0x3582 };
+    constexpr std::uint32_t    kSemenReady{ 0x3583 };
+    constexpr std::uint32_t    kHasDenseJar{ 0x3584 };
+    constexpr std::uint32_t    kHasJar{ 0x3585 };
+    constexpr std::uint32_t    kDeceived{ 0x3598 };
+    constexpr std::uint32_t    kPaymentRefused{ 0x35A0 };
+    constexpr std::uint32_t    kHasCut{ 0x35B3 };
+    constexpr std::uint32_t    kCollectPaid{ 0x35B4 };
+    constexpr std::uint32_t    kWorkReady{ 0x35B9 };
+
+    struct FutaCacheEntry
+    {
+        RE::FormID                        id{ 0 };
+        std::chrono::steady_clock::time_point until{};
+        bool                              value{ false };
+    };
+    constexpr std::size_t kFutaCacheSize = 64;
+    thread_local std::array<FutaCacheEntry, kFutaCacheSize> g_futaCache{};
+
+    void invalidateFutaCache(RE::FormID a_id)
+    {
+        auto& entry = g_futaCache[a_id % kFutaCacheSize];
+        if (entry.id == a_id) {
+            entry.id = 0;
+        }
+    }
+
+    RE::TESFaction*   g_base{ nullptr };
+    RE::TESFaction*   g_female{ nullptr };
+    RE::TESFaction*   g_futa{ nullptr };
+    RE::TESFaction*   g_pregnant{ nullptr };
+    RE::TESFaction*   g_male{ nullptr };
+    RE::TESFaction*   g_milkReady{ nullptr };
+    RE::TESFaction*   g_semenReady{ nullptr };
+    RE::TESFaction*   g_hasDenseJar{ nullptr };
+    RE::TESFaction*   g_hasJar{ nullptr };
+    RE::TESFaction*   g_deceived{ nullptr };
+    RE::TESFaction*   g_paymentRefused{ nullptr };
+    RE::TESFaction*   g_hasCut{ nullptr };
+    RE::TESFaction*   g_collectPaid{ nullptr };
+    RE::TESFaction*   g_workReady{ nullptr };
+    RE::TESObjectARMO* g_trxFutaArmor{ nullptr };
+    RE::BGSKeyword*    g_tngPenisKeyword{ nullptr };
+    RE::BGSKeyword*    g_tngFemaleAddonKeyword{ nullptr };
+    RE::TESFaction*    g_sosSchlongifiedFaction{ nullptr };
+    bool               g_anatomyLookupDone{ false };
+
+    bool Resolve()
+    {
+        const bool hadFactions =
+            g_base && g_female && g_futa && g_pregnant && g_male && g_deceived &&
+            g_hasCut && g_collectPaid && g_workReady;
+        if (hadFactions && g_anatomyLookupDone) {
+            return true;
+        }
+        auto* data = RE::TESDataHandler::GetSingleton();
+        if (!data) {
+            return false;
+        }
+        g_base = data->LookupForm<RE::TESFaction>(kBaseMilkMaid, kPluginName);
+        g_female = data->LookupForm<RE::TESFaction>(kFemaleMilkMaid, kPluginName);
+        g_futa = data->LookupForm<RE::TESFaction>(kFutaMilkMaid, kPluginName);
+        g_pregnant = data->LookupForm<RE::TESFaction>(kPregnant, kPluginName);
+        g_male = data->LookupForm<RE::TESFaction>(kMaleMilkMaid, kPluginName);
+        g_deceived = data->LookupForm<RE::TESFaction>(kDeceived, kPluginName);
+        g_paymentRefused = data->LookupForm<RE::TESFaction>(
+            kPaymentRefused, kPluginName);
+        g_hasCut = data->LookupForm<RE::TESFaction>(kHasCut, kPluginName);
+        g_collectPaid = data->LookupForm<RE::TESFaction>(
+            kCollectPaid, kPluginName);
+        g_workReady = data->LookupForm<RE::TESFaction>(
+            kWorkReady, kPluginName);
+
+        // Futa anatomy detection is addon-independent: TNG exposes generic
+        // keywords on every female addon (including TRX and custom ones), so
+        // OME never needs to know which penis mod the player installed.
+        if (!g_anatomyLookupDone) {
+            g_anatomyLookupDone = true;
+            g_trxFutaArmor = data->LookupForm<RE::TESObjectARMO>(
+                0x000D77, "SOS - TRX - Futanari Addon_NG.esp");
+            if (!g_trxFutaArmor) {
+                g_trxFutaArmor = RE::TESForm::LookupByEditorID<RE::TESObjectARMO>(
+                    "SOS_Addon_TRX_Futa_Genitals");
+            }
+            g_tngPenisKeyword = data->LookupForm<RE::BGSKeyword>(
+                0x000FF7, "TheNewGentleman.esp");
+            if (!g_tngPenisKeyword) {
+                g_tngPenisKeyword = RE::TESForm::LookupByEditorID<RE::BGSKeyword>(
+                    "TNG_SkinWithPenis");
+            }
+            g_tngFemaleAddonKeyword = data->LookupForm<RE::BGSKeyword>(
+                0x000FFA, "TheNewGentleman.esp");
+            if (!g_tngFemaleAddonKeyword) {
+                g_tngFemaleAddonKeyword =
+                    RE::TESForm::LookupByEditorID<RE::BGSKeyword>(
+                        "TNG_AddonFemale");
+            }
+            g_sosSchlongifiedFaction =
+                RE::TESForm::LookupByEditorID<RE::TESFaction>(
+                    "SOS_SchlongifiedFaction");
+            SKSE::log::info(
+                "OME: anatomy detection: TNG penis keyword={} addon={} TRX armor={} SOS faction={}",
+                g_tngPenisKeyword != nullptr, g_tngFemaleAddonKeyword != nullptr,
+                g_trxFutaArmor != nullptr, g_sosSchlongifiedFaction != nullptr);
+        }
+
+        if (!g_base || !g_female || !g_futa || !g_pregnant || !g_male ||
+            !g_deceived) {
+            SKSE::log::warn("OME factions: Milk Maid/Pregnant/Deceived factions not resolved in {}",
+                kPluginName);
+            return false;
+        }
+        if (!hadFactions) {
+            SKSE::log::info("OME factions: Milk Maid base/3 variants + Pregnant resolved");
+        }
+        return true;
+    }
+
+    bool ResolveReadiness()
+    {
+        if (g_milkReady && g_semenReady && g_hasDenseJar && g_hasJar) {
+            return true;
+        }
+        auto* data = RE::TESDataHandler::GetSingleton();
+        if (!data) {
+            return false;
+        }
+        g_milkReady = data->LookupForm<RE::TESFaction>(kMilkReady, kPluginName);
+        g_semenReady = data->LookupForm<RE::TESFaction>(kSemenReady, kPluginName);
+        g_hasDenseJar = data->LookupForm<RE::TESFaction>(kHasDenseJar, kPluginName);
+        g_hasJar = data->LookupForm<RE::TESFaction>(kHasJar, kPluginName);
+        if (!g_milkReady || !g_semenReady || !g_hasDenseJar || !g_hasJar) {
+            static bool warned = false;
+            if (!warned) {
+                warned = true;
+                SKSE::log::warn(
+                    "OME factions: readiness factions missing in {}; dialogue conditions disabled",
+                    kPluginName);
+            }
+            return false;
+        }
+        SKSE::log::info("OME factions: MilkReady/SemenReady/HasJar/HasDenseJar resolved");
+        return true;
+    }
+
+    bool IsPregnantNow(RE::Actor* a_actor)
+    {
+        if (!a_actor || !OME::Integrations::IsActive(
+                OME::Integrations::ID::FMR)) {
+            return false;
+        }
+        return OME::Pregnancy::IsPregnant(a_actor);
+    }
+
+    RE::BGSKeyword* actorTypeNPC()
+    {
+        static RE::BGSKeyword* keyword = []() -> RE::BGSKeyword* {
+            auto* data = RE::TESDataHandler::GetSingleton();
+            return data ? data->LookupForm<RE::BGSKeyword>(0x00013794, "Skyrim.esm") : nullptr;
+        }();
+        return keyword;
+    }
+
+    bool IsRuleMilkMaid(RE::Actor* a_actor)
+    {
+        if (!a_actor) {
+            return false;
+        }
+        if (OME::State::IsMilkMaidRule(a_actor->GetFormID())) {
+            return true;
+        }
+        auto* base = a_actor->GetActorBase();
+        return base && OME::State::IsMilkMaidRule(base->GetFormID());
+    }
+
+    bool IsHostileToPlayer(RE::Actor* a_actor)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        return a_actor && player && a_actor != player &&
+            a_actor->IsHostileToActor(player);
+    }
+
+    bool IsNamedNpc(RE::Actor* a_actor)
+    {
+        const auto* base = a_actor ? a_actor->GetActorBase() : nullptr;
+        return base && base->IsUnique();
+    }
+
+    void ClearAutoMaidState(OME::State::ActorState& a_state)
+    {
+        a_state.isMilkMaid = false;
+        a_state.milkMaidSource = 0;
+        a_state.traits = 0;
+        a_state.initialMilkMaidRolled = false;
+        a_state.consumptionUnits = 0.0;
+        a_state.consumptionWindowStart = 0.0;
+        // Drop any NPC-tree footprint too; otherwise the pruned generic actor
+        // would still appear in the roster as a "known" independent maid.
+        a_state.npcTreeVersion = 0;
+        a_state.npcTreePath = 0;
+        a_state.npcMilkEarned = 0;
+        a_state.npcMilkNodes = 0;
+        a_state.npcMilkPoints = 0;
+        a_state.npcMilkProgress = 0.0;
+        a_state.npcMilkRanks = 0;
+        a_state.npcSemenEarned = 0;
+        a_state.npcSemenNodes = 0;
+        a_state.npcSemenPoints = 0;
+        a_state.npcSemenProgress = 0.0;
+        a_state.npcSemenRanks = 0;
+    }
+
+    bool EligibleForInitialMilkMaid(RE::Actor* a_actor)
+    {
+        if (!a_actor || a_actor == RE::PlayerCharacter::GetSingleton()) {
+            return false;
+        }
+        if (a_actor->IsDead() || a_actor->IsChild()) {
+            return false;
+        }
+        // Only placed, named NPCs. Generic bandits, guards and other
+        // auto-generated actors have no unique base and cannot be managed.
+        if (!IsNamedNpc(a_actor)) {
+            return false;
+        }
+        // Bandits and other actors that are hostile to the player cannot be
+        // talked to or managed, so an automatic roll would only create dead
+        // entries in the roster.
+        if (IsHostileToPlayer(a_actor)) {
+            return false;
+        }
+        auto* base = a_actor->GetActorBase();
+        if (!base || base->GetSex() != RE::SEX::kFemale) {
+            return false;
+        }
+        const auto& production = OME::Config::Get().production;
+        if (production.initialMilkMaidSkipProtected &&
+            (a_actor->IsEssential() || a_actor->IsProtected() ||
+             a_actor->IsPlayerTeammate())) {
+            return false;
+        }
+        auto* npc = actorTypeNPC();
+        auto* race = base->GetRace();
+        return !npc || (race && race->HasKeyword(npc));
+    }
+
+    void emitAssigned(RE::Actor* a_actor, std::string_view a_cause, std::uint8_t a_source)
+    {
+        if (!a_actor) {
+            return;
+        }
+        OME::Events::MilkMaidAssigned event;
+        event.actor = a_actor;
+        event.reason = std::string(a_cause);
+        event.threadId = 0;
+        event.gameTimestamp = OME::State::CurrentGameTime();
+        event.cause = std::string(a_cause);
+        event.source = a_source;
+        OME::Events::Send(event);
+    }
+
+    void MaybeAssignInitialMilkMaid(RE::Actor* a_actor)
+    {
+        if (!a_actor || a_actor == RE::PlayerCharacter::GetSingleton()) {
+            return;
+        }
+        const auto actorID = a_actor->GetFormID();
+        auto       state = OME::State::Find(actorID);
+
+        if (IsRuleMilkMaid(a_actor)) {
+            if (!state || !state->isMilkMaid || state->milkMaidSource != 3) {
+                OME::State::Mutate(actorID, [](OME::State::ActorState& a_state) {
+                    a_state.isMilkMaid = true;
+                    a_state.milkMaidSource = 3;
+                    a_state.initialMilkMaidRolled = false;
+                });
+                emitAssigned(a_actor, "rule", 3);
+            }
+            return;
+        }
+
+        if (state && state->milkMaidSource == 3) {
+            OME::State::Mutate(actorID, [](OME::State::ActorState& a_state) {
+                a_state.isMilkMaid = false;
+                a_state.milkMaidSource = 0;
+                a_state.traits = 0;
+                a_state.consumptionUnits = 0.0;
+                a_state.consumptionWindowStart = 0.0;
+            });
+            state->isMilkMaid = false;
+            state->milkMaidSource = 0;
+            state->traits = 0;
+        }
+        if (state && state->milkMaidSource == 2) {
+            return;
+        }
+        const bool hostile = IsHostileToPlayer(a_actor);
+        const bool named = IsNamedNpc(a_actor);
+        if (hostile || !named) {
+            // A previous save may already have an automatic roll on a bandit,
+            // guard or other generic actor. Drop it so the roster does not keep
+            // a maid that can never be reached through dialogue or management.
+            if (state && state->milkMaidSource == 1) {
+                OME::State::Mutate(actorID, [](OME::State::ActorState& a_state) {
+                    ClearAutoMaidState(a_state);
+                });
+                SKSE::log::info(
+                    "OME: cleared auto Milk Maid {:08X}; {}",
+                    actorID,
+                    hostile ? "hostile to player" : "not a unique named NPC");
+            }
+            bool selected = false;
+            if (OME::State::GetMilkMaidRoll(actorID, selected) && selected) {
+                OME::State::SetMilkMaidRoll(actorID, false);
+            }
+            return;
+        }
+
+        bool selected = false;
+        if (OME::State::GetMilkMaidRoll(actorID, selected)) {
+            if (selected) {
+                if (!state || !state->isMilkMaid || state->milkMaidSource == 0) {
+                    OME::State::Mutate(actorID, [](OME::State::ActorState& a_state) {
+                        a_state.isMilkMaid = true;
+                        if (a_state.milkMaidSource == 0) {
+                            a_state.milkMaidSource = 1;
+                        }
+                    });
+                }
+            }
+            return;
+        }
+
+        if (!EligibleForInitialMilkMaid(a_actor)) {
+            return;
+        }
+        if (state && state->isMilkMaid) {
+            return;  // legacy/manual maid; do not overwrite with a random roll
+        }
+
+        const auto percent = (std::clamp)(OME::Config::Get().production.initialMilkMaidPercent, 0, 100);
+        static std::mt19937 rng{ std::random_device{}() };
+        std::uniform_int_distribution<int> dist{ 0, 99 };
+        const bool rollSelected = percent > 0 && (percent >= 100 || dist(rng) < percent);
+        OME::State::SetMilkMaidRoll(actorID, rollSelected);
+        if (rollSelected) {
+            OME::State::Mutate(actorID, [](OME::State::ActorState& a_state) {
+                a_state.isMilkMaid = true;
+                a_state.milkMaidSource = 1;
+                a_state.initialMilkMaidRolled = true;
+            });
+            emitAssigned(a_actor, "roll", 1);
+            SKSE::log::info("OME: initial random Milk Maid assigned to {:08X}", a_actor->GetFormID());
+        }
+    }
+
+    void SetFaction(RE::Actor* a_actor, RE::TESFaction* a_faction, bool a_present)
+    {
+        if (!a_actor || !a_faction) {
+            return;
+        }
+        const bool has = a_actor->GetFactionRank(a_faction, false) >= 0;
+        if (a_present && !has) {
+            a_actor->AddToFaction(a_faction, 1);
+        } else if (!a_present && has) {
+            a_actor->RemoveFromFaction(a_faction);
+        }
+    }
+
+    RE::FormID g_lastActivated{ 0 };
+
+    class ActivateSink final : public RE::BSTEventSink<RE::TESActivateEvent>
+    {
+    public:
+        RE::BSEventNotifyControl ProcessEvent(
+            const RE::TESActivateEvent* a_event,
+            RE::BSTEventSource<RE::TESActivateEvent>*) override
+        {
+            if (a_event) {
+                if (auto* ref = a_event->objectActivated.get()) {
+                    if (auto* actor = ref->As<RE::Actor>()) {
+                        g_lastActivated = actor->GetFormID();
+                        OME::Factions::SyncActor(actor);
+                    }
+                }
+                if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                    OME::Factions::SyncActor(player);
+                }
+            }
+            return RE::BSEventNotifyControl::kContinue;
+        }
+    };
+
+    ActivateSink g_sink;
+    bool         g_registered{ false };
+}
+
+namespace OME::Factions
+{
+    bool Register()
+    {
+        if (g_registered) {
+            return true;
+        }
+        auto* holder = RE::ScriptEventSourceHolder::GetSingleton();
+        if (!holder) {
+            SKSE::log::warn("OME factions: ScriptEventSourceHolder unavailable");
+            return false;
+        }
+        holder->AddEventSink<RE::TESActivateEvent>(&g_sink);
+        g_registered = true;
+        SKSE::log::info("OME factions: activate sink ready");
+        return true;
+    }
+
+    void PruneInvalidAutoMilkMaids()
+    {
+        int cleared = 0;
+        for (const auto actorID : OME::State::ActorIDs()) {
+            const auto state = OME::State::Find(actorID);
+            if (!state || !state->isMilkMaid || state->milkMaidSource != 1) {
+                continue;
+            }
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorID);
+            if (!actor) {
+                SKSE::log::debug(
+                    "OME: auto Milk Maid {:08X} not loaded; left for cell sync",
+                    actorID);
+                continue;
+            }
+            const bool named = IsNamedNpc(actor);
+            const bool hostile = actor->Is3DLoaded() && IsHostileToPlayer(actor);
+            SKSE::log::debug(
+                "OME: auto Milk Maid {:08X} named={} hostile={}",
+                actorID, named, hostile);
+            if (named && !hostile) {
+                continue;
+            }
+            OME::State::Mutate(actorID, [](OME::State::ActorState& a_state) {
+                ClearAutoMaidState(a_state);
+            });
+            OME::State::SetMilkMaidRoll(actorID, false);
+            ++cleared;
+        }
+        if (cleared > 0) {
+            SKSE::log::info("OME: pruned {} invalid auto Milk Maids", cleared);
+        }
+    }
+
+    void OnGameLoaded()
+    {
+        Resolve();
+        // Clear automatic maids that were rolled on generic or hostile actors
+        // by an older build. The current cell sync below covers loaded actors;
+        // this pass also reaches saved references outside the cell.
+        PruneInvalidAutoMilkMaids();
+        // Only the player's current cell is synced here. Off-cell NPCs sync
+        // when their cell loads or when they are activated; this avoids a full
+        // ProcessLists scan and mass state creation on every load.
+        OnCellLoaded();
+    }
+
+    void OnCellLoaded()
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player) {
+            return;
+        }
+        auto* cell = player->GetParentCell();
+        if (!cell) {
+            return;
+        }
+
+        // Collect the new cell once, then prune idle off-cell states before
+        // syncing. This keeps the save and the state map bounded while the
+        // player visits many cells in the same session.
+        std::vector<RE::Actor*> actors;
+        if (auto* lists = RE::ProcessLists::GetSingleton()) {
+            lists->ForAllActors([&](RE::Actor* a_actor) {
+                if (a_actor && a_actor != player && a_actor->GetParentCell() == cell) {
+                    actors.push_back(a_actor);
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+
+        std::vector<std::uint32_t> keep;
+        keep.reserve(actors.size() + 1);
+        keep.push_back(player->GetFormID());
+        for (auto* actor : actors) {
+            keep.push_back(actor->GetFormID());
+        }
+        if (const auto pruned = OME::State::PruneIdleExcept(keep); pruned > 0) {
+            SKSE::log::info("OME: pruned {} off-cell idle actor states", pruned);
+        }
+
+        SyncActor(player);
+        for (auto* actor : actors) {
+            SyncActor(actor);
+        }
+    }
+
+    void SyncActor(RE::Actor* a_actor)
+    {
+        if (!a_actor || !Resolve()) {
+            return;
+        }
+        invalidateFutaCache(a_actor->GetFormID());
+
+        MaybeAssignInitialMilkMaid(a_actor);
+
+        if (a_actor != RE::PlayerCharacter::GetSingleton()) {
+            // Clear stale player-only jar mirrors once, not on every tick.
+            if (g_hasJar) {
+                SetFaction(a_actor, g_hasJar, false);
+            }
+            if (g_hasDenseJar) {
+                SetFaction(a_actor, g_hasDenseJar, false);
+            }
+        }
+
+        const auto state = OME::State::Find(a_actor->GetFormID());
+        const bool permanent = state && state->isMilkMaid;
+        if (permanent && a_actor != RE::PlayerCharacter::GetSingleton() &&
+            (!state || state->traits == 0)) {
+            const auto bloodline = OME::Bloodline::DetectKind(a_actor);
+            const auto race = OME::Bloodline::DetectRace(a_actor);
+            const auto rolled = OME::Traits::Roll(a_actor->GetFormID(),
+                OME::Traits::RollContext{ bloodline, race });
+            OME::State::Mutate(a_actor->GetFormID(),
+                [rolled](OME::State::ActorState& a_state) {
+                    if (a_state.traits == 0) {
+                        a_state.traits = rolled;
+                    }
+                });
+            SKSE::log::info("OME: rolled traits {:016X} ({}) for {:08X} "
+                            "[bloodline={}, race={}]",
+                rolled, OME::Traits::Names(rolled), a_actor->GetFormID(),
+                OME::Bloodline::KindName(bloodline),
+                OME::Bloodline::RaceName(race));
+        }
+        const bool pregnant = IsPregnantNow(a_actor);
+        const bool milkLike = permanent || pregnant;
+        const bool futaActor = IsFuta(a_actor);
+        const bool maleActor = IsMale(a_actor);
+
+        SetFaction(a_actor, g_base, milkLike);
+
+        bool female = false;
+        bool futa = false;
+        bool male = false;
+        if (milkLike) {
+            auto* base = a_actor->GetActorBase();
+            const bool isFemale = base && base->GetSex() == RE::SEX::kFemale;
+            if (!isFemale) {
+                male = true;
+            } else if (futaActor) {
+                futa = true;
+            } else {
+                female = true;
+            }
+        }
+        SetFaction(a_actor, g_female, female);
+        SetFaction(a_actor, g_futa, futa);
+        SetFaction(a_actor, g_male, male);
+        SetFaction(a_actor, g_pregnant, pregnant);
+
+        // Pregnant non-Maids and futa/male actors have a production reserve
+        // even before they become permanent Milk Maids; create their state so
+        // the lazy cell tick can fill it. Idle non-Maid states from previous
+        // cells are pruned on cell changes, so this stays bounded.
+        if (pregnant || futaActor || maleActor) {
+            (void)OME::State::GetOrCreate(a_actor->GetFormID());
+        }
+
+        SyncReadiness(a_actor);
+        SyncCut(a_actor);
+    }
+
+    void SyncReadiness(RE::Actor* a_actor)
+    {
+        if (!a_actor) {
+            return;
+        }
+        SyncReadiness(a_actor, IsPregnantNow(a_actor), IsMale(a_actor),
+            IsFuta(a_actor));
+    }
+
+    void SyncReadiness(RE::Actor* a_actor, bool a_isPregnant,
+        bool a_isMale, bool a_isFuta)
+    {
+        if (!a_actor || !Resolve() || !ResolveReadiness()) {
+            return;
+        }
+
+        const auto state = OME::State::InspectReadiness(a_actor->GetFormID());
+        bool       milkReady = false;
+        bool       semenReady = false;
+        if (state.exists) {
+            const auto& production = OME::Config::Get().production;
+            if (state.isMilkMaid || a_isPregnant) {
+                const auto capacity = OME::Engine::CapacityUnits(
+                    state.totalProducedUnits);
+                const auto threshold =
+                    capacity * static_cast<double>(production.readyMilkPercent) / 100.0;
+                milkReady = capacity > 0.0 &&
+                            state.fullnessUnits + 1e-6 >= threshold;
+            }
+            if (a_isFuta || a_isMale) {
+                const auto capacity =
+                    OME::Engine::SemenCapacityUnits(state.totalSemenProducedUnits);
+                const auto threshold =
+                    capacity * static_cast<double>(production.readySemenPercent) / 100.0;
+                semenReady = capacity > 0.0 &&
+                             state.semenUnits + 1e-6 >= threshold;
+            }
+        }
+
+        SetFaction(a_actor, g_milkReady, milkReady);
+        SetFaction(a_actor, g_semenReady, semenReady);
+
+        // The dialogue conditions run on the player; only the player inventory
+        // needs the jar mirrors. NPCs never carry them, so do not spend two
+        // faction lookups on every production tick; SyncActor clears stale
+        // entries once on activation.
+        if (a_actor == RE::PlayerCharacter::GetSingleton()) {
+            SetFaction(a_actor, g_hasJar, OME::Items::HasJar(a_actor));
+            SetFaction(a_actor, g_hasDenseJar, OME::Items::HasDenseJar(a_actor));
+        }
+    }
+
+    RE::Actor* LastActivatedActor()
+    {
+        auto* form = RE::TESForm::LookupByID(g_lastActivated);
+        return form ? form->As<RE::Actor>() : nullptr;
+    }
+
+    bool AddMilkMaidRule(RE::FormID a_formID)
+    {
+        auto* form = RE::TESForm::LookupByID(a_formID);
+        if (!form || (!form->As<RE::Actor>() && !form->As<RE::TESNPC>())) {
+            return false;
+        }
+        OME::State::AddMilkMaidRule(a_formID);
+        if (auto* lists = RE::ProcessLists::GetSingleton()) {
+            lists->ForAllActors([](RE::Actor* a_actor) {
+                if (a_actor) {
+                    SyncActor(a_actor);
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+        return true;
+    }
+
+    bool RemoveMilkMaidRule(RE::FormID a_formID)
+    {
+        auto* form = RE::TESForm::LookupByID(a_formID);
+        if (!form || (!form->As<RE::Actor>() && !form->As<RE::TESNPC>())) {
+            return false;
+        }
+        OME::State::RemoveMilkMaidRule(a_formID);
+        if (auto* lists = RE::ProcessLists::GetSingleton()) {
+            lists->ForAllActors([](RE::Actor* a_actor) {
+                if (a_actor) {
+                    SyncActor(a_actor);
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+        return true;
+    }
+
+    int RerollInitialMilkMaids()
+    {
+        for (const auto actorID : OME::State::ActorIDs()) {
+            if (const auto state = OME::State::Find(actorID);
+                state && state->milkMaidSource == 1) {
+                OME::State::Mutate(actorID, [](OME::State::ActorState& a_state) {
+                    ClearAutoMaidState(a_state);
+                });
+            }
+        }
+        OME::State::ClearMilkMaidRolls();
+
+        if (auto* lists = RE::ProcessLists::GetSingleton()) {
+            lists->ForAllActors([](RE::Actor* a_actor) {
+                if (a_actor) {
+                    SyncActor(a_actor);
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+
+        int selected = 0;
+        for (const auto& roll : OME::State::MilkMaidRolls()) {
+            if (roll.selected) {
+                ++selected;
+            }
+        }
+        SKSE::log::info("OME: initial Milk Maid reroll selected {}", selected);
+        return selected;
+    }
+
+    void MarkDeceived(RE::Actor* a_actor)
+    {
+        if (!a_actor || !Resolve()) {
+            return;
+        }
+        SetFaction(a_actor, g_deceived, true);
+        if (auto* face = a_actor->GetFaceGenAnimationData()) {
+            // 4 = Dialogue Surprise. The NPC also has a dedicated one-shot
+            // post-conversion INFO that clears this marker when selected.
+            face->SetExpressionOverride(4, 1.0f);
+        }
+    }
+
+    void ClearDeceived(RE::Actor* a_actor)
+    {
+        if (!a_actor) {
+            return;
+        }
+        if (Resolve()) {
+            SetFaction(a_actor, g_deceived, false);
+        }
+        a_actor->ClearExpressionOverride();
+    }
+
+    bool IsDeceived(RE::Actor* a_actor)
+    {
+        if (!a_actor || !Resolve()) {
+            return false;
+        }
+        return a_actor->GetFactionRank(g_deceived, false) >= 0;
+    }
+
+    void SetPaymentRefused(RE::Actor* a_actor, bool a_present)
+    {
+        if (!a_actor || !Resolve() || !g_paymentRefused) {
+            return;
+        }
+        SetFaction(a_actor, g_paymentRefused, a_present);
+    }
+
+    bool IsPaymentRefused(RE::Actor* a_actor)
+    {
+        if (!a_actor || !Resolve() || !g_paymentRefused) {
+            return false;
+        }
+        return a_actor->GetFactionRank(g_paymentRefused, false) >= 0;
+    }
+
+    void SyncCut(RE::Actor* a_actor)
+    {
+        if (!a_actor || !Resolve()) {
+            return;
+        }
+        bool hasCut = false;
+        bool workReady = false;
+        if (const auto state = OME::State::Find(a_actor->GetFormID()); state) {
+            const bool pending = state->managedByPlayer &&
+                                 state->managedPendingGold > 0.01;
+            const auto now = OME::State::CurrentGameTime();
+            hasCut = pending && now >= state->managedCutTalkUntil;
+            workReady = pending && now >= state->managedWorkTalkUntil;
+        }
+        SetFaction(a_actor, g_hasCut, hasCut);
+        SetFaction(a_actor, g_workReady, workReady);
+    }
+
+    void SetCollectPaid(RE::Actor* a_actor, bool a_present)
+    {
+        if (!a_actor || !Resolve() || !g_collectPaid) {
+            return;
+        }
+        SetFaction(a_actor, g_collectPaid, a_present);
+    }
+
+    bool HasMilkMaidFaction(RE::Actor* a_actor)
+    {
+        if (!a_actor || !Resolve()) {
+            return false;
+        }
+        return a_actor->GetFactionRank(g_base, false) >= 0;
+    }
+
+    bool HasPregnancyFaction(RE::Actor* a_actor)
+    {
+        if (!a_actor || !Resolve()) {
+            return false;
+        }
+        return a_actor->GetFactionRank(g_pregnant, false) >= 0;
+    }
+
+    bool IsFemale(RE::Actor* a_actor)
+    {
+        auto* base = a_actor ? a_actor->GetActorBase() : nullptr;
+        return base && base->GetSex() == RE::SEX::kFemale;
+    }
+
+    bool IsMale(RE::Actor* a_actor)
+    {
+        auto* base = a_actor ? a_actor->GetActorBase() : nullptr;
+        return base && base->GetSex() == RE::SEX::kMale;
+    }
+
+    bool IsFuta(RE::Actor* a_actor)
+    {
+        if (!a_actor || !Resolve() || !IsFemale(a_actor)) {
+            return false;
+        }
+
+        // Production, readiness and sales query this several times per frame.
+        // Cache the full result briefly; equip changes land within 250 ms.
+        const auto actorID = a_actor->GetFormID();
+        const auto now = std::chrono::steady_clock::now();
+        auto& entry = g_futaCache[actorID % kFutaCacheSize];
+        if (entry.id == actorID && now < entry.until) {
+            return entry.value;
+        }
+
+        auto* pelvis = a_actor->GetWornArmor(
+            RE::BGSBipedObjectForm::BipedObjectSlot::kModPelvisSecondary, false);
+
+        bool value = false;
+        if (pelvis) {
+            // TNG marks every female addon with these keywords, regardless of
+            // the mesh/addon author (TRX, TNG default, custom packs).
+            value = (g_tngPenisKeyword && pelvis->HasKeyword(g_tngPenisKeyword)) ||
+                    (g_tngFemaleAddonKeyword &&
+                        pelvis->HasKeyword(g_tngFemaleAddonKeyword)) ||
+                    (g_trxFutaArmor &&
+                        pelvis->GetFormID() == g_trxFutaArmor->GetFormID());
+        }
+
+        const auto lowerText = [&pelvis]() {
+            std::string text = pelvis && pelvis->GetName() ? pelvis->GetName() : "";
+            if (pelvis) {
+                if (const char* editorID = pelvis->GetFormEditorID(); editorID) {
+                    text += ' ';
+                    text += editorID;
+                }
+            }
+            std::ranges::transform(text, text.begin(),
+                [](unsigned char a_char) {
+                    return static_cast<char>(std::tolower(a_char));
+                });
+            return text;
+        };
+
+        if (!value && g_sosSchlongifiedFaction &&
+            a_actor->GetFactionRank(g_sosSchlongifiedFaction, false) >= 0) {
+            // SOS full tracks schlongified actors through a faction instead of
+            // a worn addon. Exclude the "No Futanari" and pubic-hair variants.
+            const auto text = lowerText();
+            const auto has = [&text](std::string_view a_needle) {
+                return text.find(a_needle) != std::string::npos;
+            };
+            const bool excluded = has("pubic") || has("pubhair") ||
+                                  has("no_futa") || has("no futanari") ||
+                                  has("nofuta");
+            value = !excluded;
+        }
+
+        if (!value && pelvis) {
+            // Name/editorID fallback for older addons without TNG keywords.
+            const auto text = lowerText();
+            const auto has = [&text](std::string_view a_needle) {
+                return text.find(a_needle) != std::string::npos;
+            };
+            const bool excluded = has("pubic") || has("pubhair") || has("cover") ||
+                                  has("underwear") || has("no_futa") ||
+                                  has("no futanari") || has("nofuta");
+            const bool marker = has("trx") || has("tng") || has("schlong") ||
+                                has("genital") || has("penis") || has("futa") ||
+                                has("sos_addon") || has("sos addon");
+            value = !excluded && marker;
+        }
+
+        entry.id = actorID;
+        entry.until = now + std::chrono::milliseconds(250);
+        entry.value = value;
+        return value;
+    }
+}
+
+

@@ -3,40 +3,33 @@
 
 namespace OME::Widgets
 {
-    // Registers the iWantWidgetsReset mod-event sink and logs availability.
-    // Call once at kDataLoaded. Runtime-optional: without iWant Widgets.esl
-    // this stays inert and the mod works normally.
+    // Registers the HUD renderer front-end. The actual view is created by
+    // MagelightUI::Register() at kDataLoaded.
     bool Register();
 
-    // True when iWant Widgets.esl is loaded.
+    // True when the Magelight HUD view is available.
     [[nodiscard]] bool IsAvailable() noexcept;
 
-    // Settings-menu control. Enabling creates the widgets when the iWant
-    // handle is known (after the first iWantWidgetsReset of the session);
-    // disabling destroys them immediately. Fire-and-forget VM dispatches,
-    // main thread only, never the SKSE task queue.
+    // Settings-menu control: hides/shows the HUD view.
     void SetEnabled(bool a_enabled);
 
-    // Push the player's accumulated liters, fullness and addiction to the
-    // widgets. Skips silently when unavailable/disabled/without handles.
-    // Also owns relevance: with widgetsOnlyWhenMaid the widgets stay hidden
-    // until the player is a Milk Maid.
+    // Pushes the current player state to the HUD (milk, semen, conversion and
+    // the optional number over each icon).
     void UpdatePlayerStats();
 
-    // Re-positions the existing widgets (settings-menu sliders). Cheap
-    // setPos dispatches; scale changes need a recreate instead.
-    void ApplyPlacement();
+    // Queues UpdatePlayerStats on the next SKSE task.
+    void Refresh();
 
-    // Live zoom for the meter/icon widgets while the scale slider is being
-    // dragged (cheap setZoom dispatches). Text size is baked at creation, so
-    // the menu recreates on release with SetEnabled(false/true).
+    // Re-applies the current state after a load.
+    void Recreate();
+
+    // Re-applies position/scale/state (settings menu sliders).
+    void ApplyPlacement();
     void ApplyScale();
 
-    // Called from the settings-menu render once per frame while it is open:
-    // re-applies visibility once asynchronously-created widget ids land.
+    // No-op: the Magelight view owns its own frame loop.
     void TickMenu();
 
-    // True when the Nordic UI style patch (style-nordic.txt, installed by the
-    // FOMOD option) is active. Informational, for the settings menu.
-    [[nodiscard]] bool IsNordicStyleActive() noexcept;
+    // True when UIHOLD is detected (The Hold look).
+    [[nodiscard]] bool UsesHoldStyle() noexcept;
 }

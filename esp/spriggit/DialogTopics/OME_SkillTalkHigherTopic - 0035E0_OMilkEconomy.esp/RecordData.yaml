@@ -1,0 +1,9 @@
+FormKey: 0035E0:OMilkEconomy.esp
+EditorID: OME_SkillTalkHigherTopic
+Name:
+  TargetLanguage: English
+  Value: "Any news worth coin?"
+Priority: 23
+Branch: 0035DF:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

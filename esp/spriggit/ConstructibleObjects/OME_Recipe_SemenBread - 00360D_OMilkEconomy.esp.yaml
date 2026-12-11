@@ -1,0 +1,15 @@
+FormKey: 00360D:OMilkEconomy.esp
+EditorID: OME_Recipe_SemenBread
+Name:
+  TargetLanguage: English
+  Value: Milkmaid's Semen Bread
+WorkbenchKeyword: 0A5CB3:Skyrim.esm
+CreatedObject: 003606:OMilkEconomy.esp
+CreatedObjectCount: 1
+Items:
+- Item:
+    Item: 00353F:OMilkEconomy.esp
+    Count: 1
+- Item:
+    Item: 04B0BA:Skyrim.esm
+    Count: 1

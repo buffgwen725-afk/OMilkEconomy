@@ -1,0 +1,22 @@
+Mesh Rendering Framework public API header
+==========================================
+
+Upstream: https://github.com/QTR-Modding/Mesh-Rendering-Framework
+File:     include/MeshRenderingFrameworkAPI.h
+Version:  1.8.0.0
+Commit:   b8e59d89 (2026-09-17)
+License:  GPL-3.0 (see LICENSE)
+
+Local changes for OMilkEconomy:
+- Removed the ENABLE_MENU_FRAMEWORK block and the SKSEMenuFramework include,
+  because this plugin only needs mesh creation, framing and saving.
+- Added <filesystem> so the header is self-contained without the removed
+  menu-framework include.
+- Use GetModuleHandleW explicitly; OMilkEconomy does not compile with the
+  UNICODE define that upstream's project sets.
+
+The upstream DLL is an optional runtime dependency. OMilkEconomy loads it
+with GetModuleHandleW(L"MeshRenderingFramework") and resolves the exported
+functions with GetProcAddress; it does not link or redistribute the DLL.
+
+Credits: Mesh Rendering Framework by QTR Modding / SkyrimThiago.

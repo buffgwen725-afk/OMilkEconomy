@@ -1,0 +1,9 @@
+FormKey: 0035F5:OMilkEconomy.esp
+EditorID: OME_IllusionTalkTopic
+Name:
+  TargetLanguage: English
+  Value: "You have a way with people."
+Priority: 24
+Branch: 0035F4:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

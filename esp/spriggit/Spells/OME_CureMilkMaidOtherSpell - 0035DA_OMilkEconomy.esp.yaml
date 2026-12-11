@@ -1,0 +1,15 @@
+FormKey: 0035DA:OMilkEconomy.esp
+EditorID: OME_CureMilkMaidOtherSpell
+Name:
+  TargetLanguage: English
+  Value: Cleanse Milk Maid (Other)
+Description:
+  TargetLanguage: English
+  Value: Break the Milk Maid bond on another. Lifetime production and permanent body changes remain.
+Type: Spell
+CastType: FireAndForget
+TargetType: Touch
+Effects:
+- BaseEffect: 0035C9:OMilkEconomy.esp
+  Data:
+    Magnitude: 1

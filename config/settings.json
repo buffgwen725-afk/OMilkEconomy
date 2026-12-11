@@ -1,5 +1,5 @@
 {
-    "schemaVersion":  1,
+    "schemaVersion":  18,
     "general":  {
                     "language":  "en",
                     "debugEnabled":  false,
@@ -8,6 +8,10 @@
                                       "general",
                                       "production",
                                       "economy",
+                                      "market",
+                                      "management",
+                                      "bloodline",
+                                      "traits",
                                       "integrations",
                                       "language",
                                       "debug"
@@ -18,8 +22,11 @@
                        "uiDecimalPlaces":  1,
                        "baseCapacityUnits":  400,
                        "rateEqualsCapacity":  true,
-                       "limitGainUnitsPerLiterProduced":  5,
+                       "limitGainUnitsPerLiterProduced":  1.58,
+                        "futaProductionMultiplier":  0.5,
                        "initialMilkMaidPercent":  5,
+                       "readyMilkPercent":  50,
+                       "readySemenPercent":  50,
                        "consumptionThresholdPercent":  90,
                        "consumptionWindowHours":  24,
                        "pregnancyConsumptionThresholdPercent":  45,
@@ -33,10 +40,23 @@
                        "slowdownPercentPerExtraPercent":  1,
                        "slowdownCapPercent":  25,
                        "weightKgPerLiter":  1,
+                       "denseUnlockLiters":  20,
+                       "denseChanceAtUnlockPercent":  5,
+                       "denseChancePerLiterPercent":  1,
+                       "denseChanceMaxPercent":  75,
+                       "milkSelfCancelKey":  57,
                        "pregnancyProductionMultiplier":  0.5,
                        "pregnancyProductionBonusMultiplier":  1.5,
                        "pregnancyLimitGrowth":  false
                    },
+    "quality":  {
+                    "baseMultiplier":  0.75,
+                    "perLiter":  0.005,
+                    "maxMultiplier":  1.5,
+                    "tierLiters":  [5, 15, 50, 150],
+                    "affectsPotency":  true,
+                    "affectsPrice":  true
+                },
     "economy":  {
                     "npcSaleThresholdPercent":  75,
                     "npcSaleFractionOfFullness":  0.5,
@@ -45,11 +65,8 @@
                     "playerSaleUsesDialog":  true,
                     "exoticBuyersIncludeBeasts":  true,
                     "exoticBuyersIncludeModRaces":  true,
-                    "addictionBonusBasePercent":  5,
-                    "addictionBonusLinear":  true,
-                    "lactacidBoostMultiplier":  3,
-                    "lactacidBoostHours":  6,
-                    "lactacidConverts":  true,
+                    "conversionBonusBasePercent":  5,
+                    "conversionBonusLinear":  true,
                     "addictionLitersPerLevel":  10,
                     "ostimBaseDoseUnits":  1.0,
                     "ostimSpeedScalePerLevel":  0.15,
@@ -66,7 +83,7 @@
                                    },
                                    {
                                        "id":  1,
-                                       "key":  "lactacid",
+                                       "key":  "dense",
                                        "potency":  3,
                                        "pricePerLiter":  5,
                                        "purchasePrice":  44
@@ -80,48 +97,77 @@
                                    {
                                        "id":  3,
                                        "key":  "futanariSemen",
-                                       "potency":  2,
+                                       "potency":  0.75,
                                        "pricePerLiter":  4
                                    },
                                    {
                                        "id":  4,
                                        "key":  "semen",
-                                       "potency":  1,
+                                       "potency":  0.5,
                                        "pricePerLiter":  2
                                    }
                                ],
-                    "npcSaleCooldownHours":  6,
-                    "npcSaleRadius":  1500
+                    "npcSaleCooldownHours":  1,
+                    "npcSaleLitersPerExtraJar":  5.0,
+                    "npcSaleSkillBonusPercent":  50.0,
+                    "npcSaleSkillFloorPercent":  25.0,
+                    "npcSaleVolumeVariancePercent":  35.0,
+                    "npcSemenSaleThresholdPercent":  75,
+                    "npcSemenSaleFractionOfFullness":  0.5,
+                    "npcSemenSaleCooldownHours":  1,
+                    "npcSaleRadius":  1500,
+                    "addictionSaleBonusPercent":  25
                 },
+    "extraction":  {
+                       "armorAutoEnabled":  false,
+                       "armorIntervalHours":  0.25,
+                       "armorUnitsPerTick":  10.0,
+                       "milkKeywords":  [
+                                            "OME_ExtractionMilkKeyword"
+                                        ],
+                       "semenKeywords":  [
+                                             "OME_ExtractionSemenKeyword"
+                                         ]
+                   },
+    "controller":  {
+                       "enabled":  true,
+                       "modifierButton":  256,
+                       "milkSelfButton":  32768,
+                       "extractButton":  16384,
+                       "sellButton":  8192,
+                       "manageButton":  4096,
+                       "extractUnits":  10.0,
+                       "extractSemen":  true
+                   },
     "integrations":  {
-                         "ostimMinVersion":  "0x07020000",
-                         "ostimNoFurniture":  true,
-                         "ostimNoAutoMode":  true,
-                         "tattooAbuseOnly":  true,
-                         "tattooChancePercent":  25,
-                         "tattooEntry":  "OME_Womb",
-                         "tattooFadeHours":  72,
-                         "tattooMode":  1,
-                         "pregnancyConflictResolution":  "disableBoth",
-                         "optionalPlugins":  [
-                                                 "OStimNPCs",
-                                                 "OSLAroused",
-                                                 "AddictionFramework",
-                                                 "SkoomaWhore",
-                                                 "SLHH",
-                                                 "Defeat",
-                                                 "SimpleSlavery",
-                                                 "SlaveTats",
-                                                 "FadeTattoos",
-                                                 "OninusLactis",
-                                                 "OMind",
-                                                 "FMR",
-                                                 "OMania",
-                                                 "UBE",
-                                                 "SkyrimNet"
-                                             ]
-                     },
+                          "ostimMinVersion":  "0x07020000",
+                          "ostimNoFurniture":  true,
+                          "ostimNoAutoMode":  true,
+                          "optionalPlugins":  [
+                                                  "OStimNPCs",
+                                                  "OSLAroused",
+                                                                                                "OninusLactis",
+                                                  "FMR",
+                                                  "UBE",
+                                                  "SkyrimNet",
+                                                  "SunHelm",
+                                                  "FHU",
+    "UIHOLD"
+                                                                                            ]
+                      },
     "persistence":  {
                         "immediateWrites":  false
                     }
 }
+
+
+
+
+
+
+
+
+
+
+
+

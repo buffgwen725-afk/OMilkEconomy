@@ -1,0 +1,41 @@
+FormKey: 003595:OMilkEconomy.esp
+EditorID: OME_DenseInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_Dense
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_Dense
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_Dense
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+Responses:
+- Emotion: Happy
+  EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Flags:
+  - UseEmotionAnimation
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: What is it? Some kind of tonic?
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+    Faction: 003584:OMilkEconomy.esp
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: NotEqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 00356F:OMilkEconomy.esp

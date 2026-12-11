@@ -1,0 +1,29 @@
+FormKey: 0035C3:OMilkEconomy.esp
+EditorID: OME_MarketInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_MarketInfo
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_MarketInfo
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_MarketInfo
+      FragmentName: Fragment_0
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Milk, mostly. Why do you ask?"
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 051596:Skyrim.esm
+  ComparisonValue: 1

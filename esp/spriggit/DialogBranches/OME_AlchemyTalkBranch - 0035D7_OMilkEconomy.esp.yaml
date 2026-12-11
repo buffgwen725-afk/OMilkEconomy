@@ -1,0 +1,8 @@
+FormKey: 0035D7:OMilkEconomy.esp
+EditorID: OME_AlchemyTalkBranch
+FormVersion: 34
+Quest: 0035AE:OMilkEconomy.esp
+Category: Player
+Flags:
+- TopLevel
+StartingTopic: 0035D8:OMilkEconomy.esp

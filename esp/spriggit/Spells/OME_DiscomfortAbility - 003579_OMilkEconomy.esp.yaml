@@ -1,0 +1,16 @@
+FormKey: 003579:OMilkEconomy.esp
+EditorID: OME_DiscomfortAbility
+Name:
+  TargetLanguage: English
+  Value: Overfull Discomfort
+Description:
+  TargetLanguage: English
+  Value: ''
+Flags:
+- ManualCostCalc
+- IgnoreResistance
+- NoAbsorbOrReflect
+Type: Ability
+Effects:
+- BaseEffect: 003578:OMilkEconomy.esp
+  Data: {}

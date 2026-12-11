@@ -1,0 +1,12 @@
+﻿FormKey: 00361E:OMilkEconomy.esp
+EditorID: OME_MCMQuest
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_MCM
+FileName: ''
+Name:
+  TargetLanguage: English
+  Value: OMilk Economy MCM
+Flags:
+- 0x10
+Priority: 50

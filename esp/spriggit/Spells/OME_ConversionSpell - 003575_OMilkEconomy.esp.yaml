@@ -1,0 +1,17 @@
+FormKey: 003575:OMilkEconomy.esp
+EditorID: OME_ConversionSpell
+Name:
+  TargetLanguage: English
+  Value: OME Conversion
+Description:
+  TargetLanguage: English
+  Value: ''
+Flags:
+- ManualCostCalc
+- IgnoreResistance
+- NoAbsorbOrReflect
+Type: LesserPower
+CastType: FireAndForget
+Effects:
+- BaseEffect: 003574:OMilkEconomy.esp
+  Data: {}

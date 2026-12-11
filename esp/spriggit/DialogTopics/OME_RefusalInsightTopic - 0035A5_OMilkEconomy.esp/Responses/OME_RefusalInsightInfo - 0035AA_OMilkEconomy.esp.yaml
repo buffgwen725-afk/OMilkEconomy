@@ -1,0 +1,39 @@
+FormKey: 0035AA:OMilkEconomy.esp
+EditorID: OME_RefusalInsightInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_RefusalInsight
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_RefusalInsight
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_RefusalInsight
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Maybe I am. That doesn't mean you're getting a septim."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+    Faction: 0035AF:OMilkEconomy.esp
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 0035A0:OMilkEconomy.esp
+  ComparisonValue: 1

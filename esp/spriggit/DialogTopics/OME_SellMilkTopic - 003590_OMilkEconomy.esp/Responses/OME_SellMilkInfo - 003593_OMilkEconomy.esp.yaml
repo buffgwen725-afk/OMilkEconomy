@@ -1,0 +1,41 @@
+FormKey: 003593:OMilkEconomy.esp
+EditorID: OME_SellMilkInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_SellMilk
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_SellMilk
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_SellMilk
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+Responses:
+- Emotion: Happy
+  EmotionValue: 50
+  ResponseNumber: 1
+  Unknown2: 0x000000
+  Flags:
+  - UseEmotionAnimation
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Let's see it, then.
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+    Faction: 003585:OMilkEconomy.esp
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetItemCountConditionData
+    ItemOrList: 00000F:Skyrim.esm
+  ComparisonValue: 1

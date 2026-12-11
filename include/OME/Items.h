@@ -36,6 +36,11 @@ namespace OME::Items
     [[nodiscard]] Fluid              FluidAt(int a_index);
     [[nodiscard]] bool               IsExoticAt(int a_index);
 
+    // Inventory mirrors used by the dialogue readiness factions. HasJar covers
+    // all 28 OME jars; HasDenseJar covers the Dense family (indices 14..27).
+    [[nodiscard]] bool HasJar(RE::Actor* a_actor);
+    [[nodiscard]] bool HasDenseJar(RE::Actor* a_actor);
+
     // The container sink normally treats "player lost a jar to a container" as
     // a merchant sale. The dialogue/private-sale path transfers the jar itself
     // and publishes its own OME_MilkSold, so it suppresses the sink while the

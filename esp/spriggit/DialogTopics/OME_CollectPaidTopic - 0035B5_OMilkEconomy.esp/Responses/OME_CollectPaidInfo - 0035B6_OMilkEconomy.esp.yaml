@@ -1,0 +1,31 @@
+FormKey: 0035B6:OMilkEconomy.esp
+EditorID: OME_CollectPaidInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_CollectPaid
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_CollectPaid
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_CollectPaid
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Here. Don't spend it all on drink."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 0035B4:OMilkEconomy.esp
+  ComparisonValue: 1

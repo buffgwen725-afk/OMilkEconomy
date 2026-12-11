@@ -1,0 +1,39 @@
+FormKey: 0035A7:OMilkEconomy.esp
+EditorID: OME_RefusalInsistInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_RefusalInsist
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_RefusalInsist
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_RefusalInsist
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "I told you, I haven't got it. Don't make me say it twice."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+    Faction: 0035AF:OMilkEconomy.esp
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 0035A0:OMilkEconomy.esp
+  ComparisonValue: 1

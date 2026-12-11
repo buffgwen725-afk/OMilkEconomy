@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$HearthFires = "C:\se modding\Base game\Data\HearthFires.esm",
     [string]$OutEsp = "C:\se modding\desarrollo\OMilkEconomy\dist\OMilkEconomy.esp",
     [string]$BaseEdid = "BYOHFoodMilk",
@@ -139,6 +139,14 @@ function Sub([string]$sig, [byte[]]$payload) {
     return , ($ms.ToArray())
 }
 
+# One universal lesser power for Milk Self. They use the
+# vanilla FoodRestoreStamina effect at magnitude 0; C++ listens for the cast and
+# maps each spell FormID to an animation event. No Papyrus/VMAD is involved.
+$spellDefs = @(
+    ,@('OME_Power_MilkSelf', 'OME: Milk Yourself')
+)
+$spellFirstFormId = $FirstFormId + $items.Count
+
 $out = New-Object System.IO.MemoryStream
 $w = New-Object System.IO.BinaryWriter($out)
 
@@ -146,8 +154,8 @@ $w = New-Object System.IO.BinaryWriter($out)
 $hedr = New-Object System.IO.MemoryStream
 $hw = New-Object System.IO.BinaryWriter($hedr)
 $hw.Write([single]1.7)
-$hw.Write([uint32]$items.Count)
-$hw.Write([uint32]($FirstFormId + $items.Count))
+$hw.Write([uint32]($items.Count + $spellDefs.Count))
+$hw.Write([uint32]($spellFirstFormId + $spellDefs.Count))
 $hw.Flush()
 
 $tes4Payload = New-Object System.IO.MemoryStream
@@ -239,5 +247,73 @@ $w.Write([uint32]0)
 $w.Write($grup)
 $w.Flush()
 
+# --- 4) Animation powers (SPEL, lesser powers) ------------------------------
+# Each record is self-delivery and has a zero-magnitude Restore Stamina effect.
+# The C++ sink matches the spell FormID and sends the matching Pandora event.
+$spellGroupPayload = New-Object System.IO.MemoryStream
+$sgw = New-Object System.IO.BinaryWriter($spellGroupPayload)
+$spellFormId = $spellFirstFormId
+foreach ($def in $spellDefs) {
+    $edid = $def[0]
+    $name = $def[1]
+
+    $spit = New-Object System.IO.MemoryStream
+    $spw = New-Object System.IO.BinaryWriter($spit)
+    $spw.Write([single]0.0)        # cost
+    $spw.Write([uint32]0x00300001) # flags (same as the vanilla power template)
+    $spw.Write([uint32]3)          # type: Lesser Power
+    $spw.Write([single]0.0)        # charge time
+    $spw.Write([uint32]1)          # cast type: fire and forget
+    $spw.Write([uint32]0)          # delivery: self
+    $spw.Write([uint32]0)          # actor value
+    $spw.Write([uint32]0)
+    $spw.Write([uint32]0)
+    $spw.Flush()
+
+    $efid = New-Object System.IO.MemoryStream
+    $ew = New-Object System.IO.BinaryWriter($efid)
+    $ew.Write([uint32]0x000F33CC)  # FoodRestoreStamina (magnitude 0 below)
+    $ew.Flush()
+
+    $efit = New-Object System.IO.MemoryStream
+    $fw = New-Object System.IO.BinaryWriter($efit)
+    $fw.Write([single]0.0)         # magnitude
+    $fw.Write([uint32]0)           # area
+    $fw.Write([uint32]0)           # duration
+    $fw.Flush()
+
+    $recPayload = New-Object System.IO.MemoryStream
+    $rw = New-Object System.IO.BinaryWriter($recPayload)
+    $rw.Write((Sub 'EDID' (ZString $edid)))
+    $rw.Write((Sub 'FULL' (ZString $name)))
+    $rw.Write((Sub 'SPIT' $spit.ToArray()))
+    $rw.Write((Sub 'EFID' $efid.ToArray()))
+    $rw.Write((Sub 'EFIT' $efit.ToArray()))
+    $rw.Flush()
+    $rec = $recPayload.ToArray()
+
+    $sgw.Write([System.Text.Encoding]::ASCII.GetBytes('SPEL'))
+    $sgw.Write([uint32]$rec.Length)
+    $sgw.Write([uint32]0)
+    $sgw.Write([uint32](0x01000000 -bor $spellFormId))
+    $sgw.Write([uint32]0)
+    $sgw.Write([uint16]44)
+    $sgw.Write([uint16]0)
+    $sgw.Write($rec)
+    $spellFormId++
+}
+$sgw.Flush()
+$spellGroup = $spellGroupPayload.ToArray()
+
+$w.Write([System.Text.Encoding]::ASCII.GetBytes('GRUP'))
+$w.Write([uint32](24 + $spellGroup.Length))
+$w.Write([System.Text.Encoding]::ASCII.GetBytes('SPEL'))
+$w.Write([uint32]0)
+$w.Write([uint16]0)
+$w.Write([uint16]0)
+$w.Write([uint32]0)
+$w.Write($spellGroup)
+$w.Flush()
+
 [System.IO.File]::WriteAllBytes($OutEsp, $out.ToArray())
-"Wrote $OutEsp ($($out.Length) bytes, $($items.Count) items, first FormID 0x$('{0:X4}' -f $FirstFormId))"
+"Wrote $OutEsp ($($out.Length) bytes, $($items.Count) items, $($spellDefs.Count) powers, first FormID 0x$('{0:X4}' -f $FirstFormId))"

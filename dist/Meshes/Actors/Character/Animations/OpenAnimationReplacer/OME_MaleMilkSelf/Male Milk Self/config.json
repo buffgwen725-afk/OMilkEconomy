@@ -1,0 +1,15 @@
+{
+    "priority":  1000000,
+    "description":  "Standing male Milk Self loop; starts already in the extraction pose.",
+    "name":  "Male Milk Self (loop)",
+    "conditions":  [
+                       {
+                           "Faction":  {
+                                           "pluginName":  "OMilkEconomy.esp",
+                                           "formID":  "3577"
+                                       },
+                           "condition":  "IsInFaction",
+                           "requiredVersion":  "1.0.0.0"
+                       }
+                   ]
+}

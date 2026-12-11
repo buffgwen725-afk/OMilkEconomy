@@ -1,0 +1,17 @@
+FormKey: 00358C:OMilkEconomy.esp
+EditorID: OME_MilkInfoSemen
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Milk? Aye. What do you need?
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 003583:OMilkEconomy.esp
+  ComparisonValue: 1

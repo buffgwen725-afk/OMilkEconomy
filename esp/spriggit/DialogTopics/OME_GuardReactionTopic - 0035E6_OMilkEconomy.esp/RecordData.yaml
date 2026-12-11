@@ -1,0 +1,9 @@
+FormKey: 0035E6:OMilkEconomy.esp
+EditorID: OME_GuardReactionTopic
+Name:
+  TargetLanguage: English
+  Value: "Is there a problem?"
+Priority: 21
+Branch: 0035E5:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

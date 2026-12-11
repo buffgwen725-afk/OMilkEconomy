@@ -1,5 +1,5 @@
 {
-    "schemaVersion":  1,
+    "schemaVersion":  18,
     "general":  {
                     "language":  "en",
                     "debugEnabled":  false,
@@ -8,6 +8,10 @@
                                       "general",
                                       "production",
                                       "economy",
+                                      "market",
+                                      "management",
+                                      "bloodline",
+                                      "traits",
                                       "integrations",
                                       "language",
                                       "debug"
@@ -18,8 +22,17 @@
                        "uiDecimalPlaces":  1,
                        "baseCapacityUnits":  300,
                        "rateEqualsCapacity":  true,
-                       "limitGainUnitsPerLiterProduced":  5,
+                       "limitGainUnitsPerLiterProduced":  1.58,
+                       "semenBaseCapacityUnits":  100,
+                       "semenRateEqualsCapacity":  true,
+                       "semenLimitGainUnitsPerLiterProduced":  1.58,
+                        "futaProductionMultiplier":  0.5,
                        "initialMilkMaidPercent":  5,
+                       "initialMilkMaidSkipProtected":  true,
+                       "npcUpdateIntervalHours":  1.0,
+                       "npcCatchupMaxPerTick":  2,
+                       "readyMilkPercent":  50,
+                       "readySemenPercent":  50,
                        "consumptionThresholdPercent":  90,
                        "consumptionWindowHours":  24,
                        "pregnancyConsumptionThresholdPercent":  45,
@@ -32,11 +45,84 @@
                        "slowdownStartPercent":  75,
                        "slowdownPercentPerExtraPercent":  1,
                        "slowdownCapPercent":  25,
+                       "discomfortEnabled":  true,
+                       "discomfortDefensePercent":  25.0,
+                       "discomfortHealthPercent":  15.0,
+                       "discomfortArousalPerMinute":  20.0,
+                       "discomfortUsesSemen":  true,
                        "weightKgPerLiter":  1,
+                       "denseUnlockLiters":  20,
+                       "denseChanceAtUnlockPercent":  5,
+                       "denseChancePerLiterPercent":  1,
+                       "denseChanceMaxPercent":  75,
+                       "milkSelfCancelKey":  57,
                        "pregnancyProductionMultiplier":  0.5,
                        "pregnancyProductionBonusMultiplier":  1.5,
-                       "pregnancyLimitGrowth":  false
+                       "pregnancyLimitGrowth":  false,
+                       "morphMax":  2.0,
+                       "milkVfxEnabled":  true
                    },
+    "quality":  {
+                    "baseMultiplier":  0.75,
+                    "perLiter":  0.005,
+                    "maxMultiplier":  1.5,
+                    "tierLiters":  [5, 15, 50, 150],
+                    "affectsPotency":  true,
+                    "affectsPrice":  true
+                },
+    "bloodline":  {
+                      "milkBaseLiters":  5.0,
+                      "semenBaseLiters":  2.0,
+                      "growthPercent":  15.0,
+                      "qualityWeight":  0.75,
+                      "denseMultiplier":  1.5,
+                      "npcCostMultiplier":  1.25,
+                      "npcProductionProgressPerLiter":  1.0,
+                      "npcSaleProgressPerLiter":  0.25,
+                      "npcSaleProgressPerGold":  0.1
+                  },
+    "dialogue":  {
+                     "milkBaseChancePercent":  50,
+                     "milkSpeechScale":  0.5,
+                     "milkFullnessBonusPercent":  25,
+                     "milkFailCooldownHours":  2,
+                     "saleBaseChancePercent":  50,
+                     "saleSpeechScale":  0.5,
+                     "saleFailCooldownHours":  1,
+                     "denseBaseChancePercent":  50,
+                     "denseSpeechScale":  0.5,
+                     "denseFailCooldownHours":  2,
+    "forceFailAggressiveChancePercent":  50,
+                     "speechValue":  50.0,
+                     "npcOfferPlayerEnabled":  true,
+                     "npcOfferPlayerIntervalHours":  2.0,
+                     "npcOfferPlayerRadius":  400.0,
+                     "npcOfferPlayerMinFullnessPercent":  50,
+                     "npcOfferPlayerUnits":  50.0,
+                     "npcOfferPlayerSemenEnabled":  true,
+                     "npcOfferPlayerSemenMinFullnessPercent":  50,
+                     "npcOfferPlayerSemenUnits":  50.0,
+                     "consentEnabled":  true,
+                     "consentCombatBlock":  true,
+                     "consentRelationshipEnabled":  true,
+                     "consentRecentMilkingHours":  2.0,
+                     "consentRecentMilkingPenaltyPercent":  30.0,
+                     "consentArousalBonusPercent":  15.0,
+                     "consentArousalThresholdPercent":  50
+                 },
+    "addiction":  {
+                                                          "gainMultiplier":  1.1,
+                      "decayPercentPerDay":  5.0,
+                      "playerCompulsionEnabled":  true,
+                      "playerCompulsionThresholdPercent":  75,
+                      "playerCompulsionDoseUnits":  50.0,
+                      "withdrawalEnabled":  true,
+                      "withdrawalThresholdPercent":  50,
+                      "withdrawalAfterHours":  24.0,
+                      "withdrawalSpeechPenalty":  15.0,
+                      "withdrawalSalePenaltyPercent":  10.0,
+                      "withdrawalNoticeHours":  6.0
+                                    },
     "economy":  {
                     "npcSaleThresholdPercent":  75,
                     "npcSaleFractionOfFullness":  0.5,
@@ -45,18 +131,21 @@
                     "playerSaleUsesDialog":  true,
                     "exoticBuyersIncludeBeasts":  true,
                     "exoticBuyersIncludeModRaces":  true,
-                    "addictionBonusBasePercent":  5,
-                    "addictionBonusLinear":  true,
-                    "lactacidBoostMultiplier":  3,
-                    "lactacidBoostHours":  6,
-                    "lactacidConverts":  false,
-                    "addictionLitersPerLevel":  10,
+                    "conversionBonusBasePercent":  5,
+                    "conversionBonusLinear":  true,
+                    "addictionSaleBonusPercent":  25,
+                    "addictionLitersPerLevel":  15,
+                    "ostimSemenJarExtraction":  true,
                     "ostimBaseDoseUnits":  1.0,
                     "ostimSpeedScalePerLevel":  0.15,
                     "ostimOrgasmBonusUnits":  0.75,
                     "ostimSceneCooldownMs":  12000,
                     "ostimMinIntervalMs":  4000,
                     "ostimOrgasmCooldownMs":  8000,
+                    "marketSaturationEnabled":  true,
+                    "marketSaturationPenaltyPerLiterPercent":  0.7,
+                    "marketSaturationMaxPenaltyPercent":  50.0,
+                    "marketSaturationRecoveryHours":  168.0,
                     "fluids":  [
                                    {
                                        "id":  0,
@@ -66,7 +155,7 @@
                                    },
                                    {
                                        "id":  1,
-                                       "key":  "lactacid",
+                                       "key":  "dense",
                                        "potency":  3,
                                        "pricePerLiter":  12,
                                        "purchasePrice":  44
@@ -80,55 +169,103 @@
                                    {
                                        "id":  3,
                                        "key":  "futanariSemen",
-                                       "potency":  2,
+                                       "potency":  0.75,
                                        "pricePerLiter":  10
                                    },
                                    {
                                        "id":  4,
                                        "key":  "semen",
-                                       "potency":  1,
+                                       "potency":  0.5,
                                        "pricePerLiter":  5
                                    }
                                ],
-                    "npcSaleCooldownHours":  6,
-                    "npcSaleRadius":  1500
+                    "npcSaleCooldownHours":  1,
+                    "npcSaleLitersPerExtraJar":  5.0,
+                    "npcSaleSkillBonusPercent":  50.0,
+                    "npcSaleSkillFloorPercent":  25.0,
+                    "npcSaleVolumeVariancePercent":  35.0,
+                    "npcSemenSaleThresholdPercent":  75,
+                    "npcSemenSaleFractionOfFullness":  0.5,
+                    "npcSemenSaleCooldownHours":  1,
+                    "npcSaleRadius":  1500,
+                    "fhuBoostPerUnit":  0.02,
+                    "fhuMaxBoostPercent":  50,
+                    "cutTalkCooldownHours":  1,
+                    "workTalkCooldownHours":  24,
+                    "rewardGoldCost":  25,
+                    "scoldRefusalReduction":  0.05,
+                    "scoldVendorSkillLoss":  2,
+                    "rewardRefusalReduction":  0.05,
+                    "rewardVendorSkillGain":  2,
+                    "npcPurchaseBaseChancePercent":  55,
+                    "npcPurchaseVendorSkillScale":  0.35,
+                    "npcPurchasePlayerSpeechScale":  0.2,
+                    "npcPurchaseTrendRangePercent":  15,
+                    "npcPurchaseTrendPeriodHours":  168,
+                    "npcPurchaseQualityBonusPerTier":  3,
+                    "npcPurchaseFailCooldownHours":  2,
+                    "npcVendorSkillGainPerSale":  1,
+                    "npcVendorSkillMax":  100,
+                    "vendorPriceAlchemist":  1.15,
+                    "vendorPriceInnkeeper":  1.1,
+                    "vendorPriceFood":  1.05,
+                    "vendorPriceGeneral":  1,
+                    "vendorPriceFletcher":  0.95,
+                    "vendorPriceTailor":  0.9,
+                    "vendorPriceBlacksmith":  0.85,
+                    "vendorPriceCaravan":  1.1,
+                    "jarLitersPerJar":  1
                 },
+    "extraction":  {
+                       "armorAutoEnabled":  false,
+                       "armorIntervalHours":  0.25,
+                       "armorUnitsPerTick":  10.0,
+                       "milkKeywords":  [
+                                            "OME_ExtractionMilkKeyword"
+                                        ],
+                       "semenKeywords":  [
+                                             "OME_ExtractionSemenKeyword"
+                                         ]
+                   },
+    "controller":  {
+                       "enabled":  true,
+                       "modifierButton":  256,
+                       "milkSelfButton":  32768,
+                       "extractButton":  16384,
+                       "sellButton":  8192,
+                       "manageButton":  4096,
+                       "extractUnits":  10.0,
+                       "extractSemen":  true
+                   },
     "integrations":  {
                          "ostimMinVersion":  "0x07020000",
                          "ostimNoFurniture":  true,
                          "ostimNoAutoMode":  true,
-                         "tattooAbuseOnly":  true,
-                         "tattooChancePercent":  25,
-                         "tattooEntry":  "OME_Womb",
-                         "tattooFadeHours":  72,
-                         "tattooMode":  1,
-                         "pregnancyConflictResolution":  "disableBoth",
+                         "fhuPollSeconds":  60,
                          "optionalPlugins":  [
                                                  "OStimNPCs",
                                                  "OSLAroused",
-                                                 "AddictionFramework",
-                                                 "SkoomaWhore",
-                                                 "SLHH",
-                                                 "Defeat",
-                                                 "SimpleSlavery",
-                                                 "SlaveTats",
-                                                 "FadeTattoos",
-                                                 "OninusLactis",
-                                                 "OMind",
+                                                                                              "OninusLactis",
                                                  "FMR",
-                                                 "OMania",
                                                  "UBE",
                                                  "SkyrimNet",
-                                                 "SunHelm"
-                                             ]
+                                                 "SunHelm",
+                                                 "FHU",
+    "UIHOLD"
+                                                                                          ]
                      },
     "persistence":  {
                         "immediateWrites":  false
                     },
+    "portraits":  {
+                      "renderWithMrf":  true,
+                      "resolution":  256
+                  },
     "hud":  {
                 "iWantWidgets":  true,
                 "widgetRelevanceMode":  1,
                 "widgetRelevancePercent":  25,
+                "showConversionBar":  true,
                 "widgetBarLabelMode":  0,
                 "widgetStyleMode":  1,
                 "widgetX":  1250,
@@ -136,3 +273,19 @@
                 "widgetScalePercent":  40
             }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --text: #f2f2f2;
+    --soft: #c9c9c9;
+    --muted: #8f8f8f;
+    --hair: rgba(255, 255, 255, .14);
+    --hair2: rgba(255, 255, 255, .32);
+    --accent: #d8c38f;
+    --gold: #e0a84e;
+    --goldhi: #f6dc9c;
+    --bad: #d9614f;
+    --shadow: 0 0 4px rgba(0, 0, 0, .95), 0 0 2px rgba(0, 0, 0, .95);
+    --silver: #d8dbe2;
+    --muted-old: rgba(216, 219, 226, .48);
+    --line: var(--hair2);
+  }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: transparent; pointer-events: none;
+  }
+  body {
+    font-family: "Jost", "Cinzel", "Marcellus SC", Georgia, "Times New Roman", serif;
+    color: var(--text); text-shadow: var(--shadow); user-select: none;
+  }
+  #hud {
+    position: fixed; left: 1250px; top: 45px;
+    display: flex; gap: 12px; align-items: flex-end;
+    transform: translate(-50%, -50%) scale(.6);
+    transform-origin: center center;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .75));
+  }
+  .slot {
+    position: relative; width: 58px; height: 66px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .slot::before {
+    content: ""; position: absolute; width: 42px; height: 42px;
+    border: 1px solid var(--line); transform: rotate(45deg);
+    background: linear-gradient(145deg, rgba(12, 15, 20, .55), rgba(5, 7, 10, .35));
+    box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .18);
+  }
+  .slot::after {
+    content: "◇"; position: absolute; top: -8px; left: 50%;
+    transform: translateX(-50%); color: var(--gold);
+    font-size: 8px; opacity: .8;
+  }
+  svg {
+    position: relative; z-index: 1; width: 38px; height: 46px;
+    overflow: visible;
+  }
+  .num {
+    position: absolute; z-index: 2; left: 50%; bottom: 1px;
+    transform: translateX(-50%);
+    font-size: 11px; letter-spacing: .04em; color: var(--silver);
+    text-shadow: 0 1px 2px #000, 0 0 3px #000;
+    white-space: nowrap;
+  }
+  .empty .num { color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="slot" id="milkSlot">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <clipPath id="milkClip">
+          <path d="M18 10h28v7l5 7v30a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5V24l5-7z"/>
+        </clipPath>
+      </defs>
+      <path d="M18 10h28v7l5 7v30a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5V24l5-7z"
+            fill="rgba(10,12,16,.55)" stroke="var(--line)" stroke-width="1.4"/>
+      <rect id="milkFill" x="0" y="60" width="64" height="0" fill="var(--gold)" opacity=".38" clip-path="url(#milkClip)"/>
+      <path d="M23 10V7h18v3" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+      <path d="M20 24h24" stroke="var(--muted)" stroke-width="1"/>
+    </svg>
+    <span class="num" id="milkNum"></span>
+  </div>
+
+  <div class="slot" id="conversionSlot">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <clipPath id="heartClip">
+          <path d="M32 58C14 43 6 32 6 21a13 13 0 0 1 26-6 13 13 0 0 1 26 6c0 11-8 22-26 37z"/>
+        </clipPath>
+      </defs>
+      <path d="M32 58C14 43 6 32 6 21a13 13 0 0 1 26-6 13 13 0 0 1 26 6c0 11-8 22-26 37z"
+            fill="rgba(10,12,16,.55)" stroke="var(--line)" stroke-width="1.4"/>
+      <rect id="conversionFill" x="0" y="60" width="64" height="0" fill="#c98b8b" opacity=".36" clip-path="url(#heartClip)"/>
+    </svg>
+    <span class="num" id="conversionNum"></span>
+  </div>
+
+  <div class="slot" id="semenSlot">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <clipPath id="dropClip">
+          <path d="M32 4C32 4 12 24 12 38a20 20 0 0 0 40 0C52 24 32 4 32 4z"/>
+        </clipPath>
+      </defs>
+      <path d="M32 4C32 4 12 24 12 38a20 20 0 0 0 40 0C52 24 32 4 32 4z"
+            fill="rgba(10,12,16,.55)" stroke="var(--line)" stroke-width="1.4"/>
+      <rect id="semenFill" x="0" y="60" width="64" height="0" fill="#a9bfd0" opacity=".36" clip-path="url(#dropClip)"/>
+      <path d="M24 38a8 8 0 0 0 8 8" fill="none" stroke="var(--muted)" stroke-width="1"/>
+    </svg>
+    <span class="num" id="semenNum"></span>
+  </div>
+</div>
+<script>
+  const hud = document.getElementById('hud');
+  const slots = {
+    milk: { fill: document.getElementById('milkFill'), num: document.getElementById('milkNum'), el: document.getElementById('milkSlot') },
+    conversion: { fill: document.getElementById('conversionFill'), num: document.getElementById('conversionNum'), el: document.getElementById('conversionSlot') },
+    semen: { fill: document.getElementById('semenFill'), num: document.getElementById('semenNum'), el: document.getElementById('semenSlot') }
+  };
+
+  function applyNumber(which, data, mode) {
+    const s = slots[which];
+    if (!s) return;
+    if (!mode) { s.num.textContent = ''; s.num.style.display = 'none'; return; }
+    s.num.style.display = 'block';
+    if (mode === 2) s.num.textContent = Math.round(data.units || 0) + ' u';
+    else if (mode === 3) s.num.textContent = (data.liters || 0).toFixed(1) + ' L';
+    else s.num.textContent = Math.round(data.percent || 0) + '%';
+  }
+
+  function setFill(which, state) {
+    const s = slots[which];
+    if (!s) return;
+    const pct = [0, 25, 50, 75, 100][Math.max(0, Math.min(4, state | 0))];
+    const h = 56 * pct / 100;
+    s.fill.setAttribute('y', String(60 - h));
+    s.fill.setAttribute('height', String(h));
+    s.el.classList.toggle('empty', pct === 0);
+  }
+
+  window.setHudVisible = function (v) {
+    hud.style.display = (v === '1' || v === 1 || v === true) ? 'flex' : 'none';
+  };
+
+  window.setHudState = function (json) {
+    try {
+      const s = JSON.parse(json || '{}');
+      hud.style.left = (s.x ?? 1250) + 'px';
+      hud.style.top = (s.y ?? 45) + 'px';
+      hud.style.transform = 'translate(-50%, -50%) scale(' + (s.scale ?? 0.6) + ')';
+      hud.style.display = s.visible === false ? 'none' : 'flex';
+      for (const k of ['milk', 'conversion', 'semen']) {
+        const d = s[k] || {};
+        const el = slots[k]?.el;
+        if (el) el.style.display = d.visible === false ? 'none' : '';
+        setFill(k, d.state || 0);
+        applyNumber(k, d, s.numberMode || 0);
+      }
+    } catch (e) {
+      // Never let a bad state break the HUD.
+    }
+  };
+</script>
+</body>
+</html>

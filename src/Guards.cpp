@@ -1,9 +1,8 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+﻿// SPDX-License-Identifier: GPL-3.0-or-later
 #include "OME/Guards.h"
 
 #include "OME/Config.h"
 #include "OME/Integrations.h"
-#include "OME/OMania.h"
 #include "OME/Locale.h"
 #include "OME/Notifications.h"
 #include "OME/Pregnancy.h"
@@ -77,7 +76,6 @@ namespace OME::Guards
         std::uint32_t ostimVersion_{ 0 };
         bool          skseOK_{ false };
         bool          ostimOK_{ false };
-        bool          oarOK_{ false };
         bool          espOK_{ false };
         bool          settingsOK_{ true };
     }
@@ -186,26 +184,16 @@ namespace OME::Guards
             }
         }
 
-        // OStim and Open Animation Replacer are hard requirements. OAR is a
-        // plain SKSE plugin with no queryable info API here, so probe the
-        // loaded module directly: this is MO2/VFS-proof (the DLL is in this
-        // process once SKSE has loaded it, wherever the file lives).
-        oarOK_ = GetModuleHandleW(L"OpenAnimationReplacer.dll") != nullptr;
-        if (!oarOK_) {
-            const auto detail = localized("guard.oar.missing");
-            SKSE::log::error("OME: {}", detail);
-            queueCritical(detail);
-        } else {
-            SKSE::log::info("OME: Open Animation Replacer detected at kDataLoaded");
-        }
-
+        // OStim remains a hard requirement for the OStim scene track. The
+        // outside-OStim animation matrix uses Pandora instead of OAR, so OAR
+        // is no longer required or probed here.
         if (!espOK_) {
             status_ = Status::Blocked;
             const auto detail = localized("guard.esp.missing");
             SKSE::log::error("OME: {}", detail);
             queueCritical(detail);
             SKSE::log::error("OME: {}", localized("guard.blocked"));
-        } else if (!skseOK_ || !ostimOK_ || !oarOK_) {
+        } else if (!skseOK_ || !ostimOK_) {
             status_ = Status::Blocked;
             SKSE::log::error("OME: {}", localized("guard.blocked"));
         }
@@ -213,8 +201,6 @@ namespace OME::Guards
         Integrations::Detect();
         Integrations::Reconcile();
         Pregnancy::Detect();  // read-only FMR faction lookup, main thread
-        OME::OMania::Detect();  // read-only OMania VM probe, main thread
-
         if (status_ != Status::Blocked) {
             if (!settingsOK_ || Integrations::HasDegradation()) {
                 status_ = Status::Degraded;
@@ -256,3 +242,4 @@ namespace OME::Guards
         return ostimVersion_;
     }
 }
+

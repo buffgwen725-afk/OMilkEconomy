@@ -1,0 +1,16 @@
+FormKey: 0035C5:OMilkEconomy.esp
+EditorID: OME_WithdrawalAbility
+Name:
+  TargetLanguage: English
+  Value: Milk Withdrawal
+Description:
+  TargetLanguage: English
+  Value: ''
+Flags:
+- ManualCostCalc
+- IgnoreResistance
+- NoAbsorbOrReflect
+Type: Ability
+Effects:
+- BaseEffect: 0035C4:OMilkEconomy.esp
+  Data: {}

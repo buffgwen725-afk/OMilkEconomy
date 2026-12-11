@@ -1,0 +1,7 @@
+{
+  "papyrus_event": "OMilkEconomy_OpenUI",
+  "menuName": "OMilk Economy",
+  "icon": "star",
+  "priority": 30,
+  "category": "top"
+}

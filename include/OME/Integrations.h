@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+﻿// SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 #include <array>
@@ -14,20 +14,13 @@ namespace OME::Integrations
     {
         OStimNPCs = 0,
         OSLAroused,
-        AddictionFramework,
-        SkoomaWhore,
-        SLHH,
-        Defeat,
-        SimpleSlavery,
-        SlaveTats,
-        FadeTattoos,
         OninusLactis,
-        OMind,
         FMR,
-        OMania,
         UBE,
         SkyrimNet,
         SunHelm,
+        FHU,
+        UIHOLD,
         Count
     };
 
@@ -46,40 +39,36 @@ namespace OME::Integrations
         // OSL Aroused. Do not leave SLO Aroused NG's compatibility stub
         // (OSLArousedNative.pex) overwriting OSL's real PEX.
         { ID::OSLAroused, "OSLAroused", "OSLAroused", "OSLAroused.esp" },
-        { ID::AddictionFramework, "AddictionFramework", "AddictionFramework", "AddictionFramework.esm" },
-        { ID::SkoomaWhore, "SkoomaWhore", "SkoomaWhoreReforged", "SkoomaWhoreReforged.esp" },
-        { ID::SLHH, "SLHH", "", "SexLabHorribleHarassment.esp" },
-        { ID::Defeat, "Defeat", "", "SexLabDefeat.esp" },
-        { ID::SimpleSlavery, "SimpleSlavery", "", "SimpleSlavery.esp" },
-        { ID::SlaveTats, "SlaveTats", "SlaveTatsNG", "" },
-        { ID::FadeTattoos, "FadeTattoos", "", "FadeTattoos.esp" },
         { ID::OninusLactis, "OninusLactis", "", "OninusLactis.esp" },
-        { ID::OMind, "OMind", "OMind", "OMind.esp" },
         { ID::FMR, "FMR", "", "Fertility Mode.esm" },
-        { ID::OMania, "OMania", "OMania", "OMania.esp" },
-        { ID::UBE, "UBE", "", "UBE_AllRace.esp" },
+        // Body-only UBE: the morph key/plugin is the RaceMenu slider plugin.
+        // UBE_AllRace.esp is the optional race/head-parts layer, not the body.
+        { ID::UBE, "UBE", "", "UBE_RaceMenuMorphs.esp" },
         { ID::SkyrimNet, "SkyrimNet", "SkyrimNet", "" },
         // Survival needs (planned: drinking milk/doses reduces SunHelm
         // thirst once its needs API is wired; detection-only for now).
-        { ID::SunHelm, "SunHelm", "", "SunHelmSurvival.esp" }
+        { ID::SunHelm, "SunHelm", "", "SunHelmSurvival.esp" },
+        // Fill Her Up OStim Edition retention boost.
+        { ID::FHU, "FHU", "", "sr_FillHerUp.esp" },
+        // Optional UI theme. UIHOLD is never required: without it the
+        // Magelight panel and the SMF settings menu keep their own look.
+        { ID::UIHOLD, "UIHOLD", "UIHOLD", "UIHOLD - Mod settings.esp" }
     } };
 
     // Fills the detected[] set. Main thread only, called on kDataLoaded.
     void Detect();
 
     // Reconciles detected[] with the declared list in settings.json. A missing
-    // declared integration disables only that block; FMR + OMania disables both
-    // (P252/P257). Main thread only, called after Detect().
+    // declared integration disables only that block. Main thread only, called
+    // after Detect().
     void Reconcile();
 
     [[nodiscard]] bool IsDetected(ID a_id) noexcept;
     [[nodiscard]] bool IsActive(ID a_id) noexcept;
-
-    // True when FMR and OMania were both detected (pregnancy conflict).
-    [[nodiscard]] bool HasPregnancyConflict() noexcept;
 
     // True when a declared optional was missing or a conflict disabled a block.
     [[nodiscard]] bool HasDegradation() noexcept;
 
     [[nodiscard]] std::size_t ActiveCount() noexcept;
 }
+

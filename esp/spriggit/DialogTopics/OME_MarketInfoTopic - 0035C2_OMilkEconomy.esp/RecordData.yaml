@@ -1,0 +1,9 @@
+FormKey: 0035C2:OMilkEconomy.esp
+EditorID: OME_MarketInfoTopic
+Name:
+  TargetLanguage: English
+  Value: "What's selling well around here?"
+Priority: 45
+Branch: 0035C1:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

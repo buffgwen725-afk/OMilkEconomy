@@ -1,0 +1,18 @@
+FormKey: 00360B:OMilkEconomy.esp
+EditorID: OME_Recipe_MilkSweetRoll
+Name:
+  TargetLanguage: English
+  Value: Milkmaid's Sweet Roll
+WorkbenchKeyword: 0A5CB3:Skyrim.esm
+CreatedObject: 003604:OMilkEconomy.esp
+CreatedObjectCount: 1
+Items:
+- Item:
+    Item: 003534:OMilkEconomy.esp
+    Count: 1
+- Item:
+    Item: 10394D:Skyrim.esm
+    Count: 1
+- Item:
+    Item: 04B0BA:Skyrim.esm
+    Count: 1

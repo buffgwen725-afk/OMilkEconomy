@@ -1,7 +1,10 @@
 ﻿// SPDX-License-Identifier: GPL-3.0-or-later
 #include "OME/OStim.h"
 
+#include "OME/Fhu.h"
+
 #include <RE/A/Actor.h>
+#include <RE/P/PlayerCharacter.h>
 #include <RE/B/BSFixedString.h>
 #include <RE/B/BSTSmartPointer.h>
 #include <RE/F/FunctionArguments.h>
@@ -13,14 +16,15 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace
 {
     struct ThreadState
     {
-        std::string lastScene;
-        bool sceneDosed{ false };
-        bool orgasmDosed{ false };
+        std::string                        lastScene;
+        bool                               sceneDosed{ false };
+        std::unordered_set<RE::FormID>     orgasmActors;
     };
 
     std::mutex g_mutex;
@@ -84,7 +88,7 @@ namespace OME::OStim
                 if (st.lastScene != scene) {
                     st.lastScene = scene;
                     st.sceneDosed = false;
-                    st.orgasmDosed = false;
+                    st.orgasmActors.clear();
                 }
                 if (!st.sceneDosed) {
                     st.sceneDosed = true;
@@ -101,6 +105,8 @@ namespace OME::OStim
             }
             dispatchToPapyrus("OnThreadEnd", tid, scene);
         } else if (name == "ostim_actor_orgasm" || name == "ostim_orgasm") {
+            auto* actor = a_event->sender ? a_event->sender->As<RE::Actor>() : nullptr;
+            const auto actorId = actor ? actor->GetFormID() : 0;
             bool shouldDispatch = false;
             {
                 std::lock_guard lock(g_mutex);
@@ -108,15 +114,28 @@ namespace OME::OStim
                 if (st.lastScene != scene && scene && *scene) {
                     st.lastScene = scene;
                     st.sceneDosed = false;
-                    st.orgasmDosed = false;
+                    st.orgasmActors.clear();
                 }
-                if (!st.orgasmDosed) {
-                    st.orgasmDosed = true;
+                // Dispatch once per actor in the scene. Extraction needs the
+                // penis owner's orgasm even when the partner climaxed first;
+                // the C++ dose cooldown still limits repeated doses.
+                if (st.orgasmActors.insert(actorId).second) {
                     shouldDispatch = true;
                 }
             }
             if (shouldDispatch) {
-                auto* actor = a_event->sender ? a_event->sender->As<RE::Actor>() : nullptr;
+                // Retention after an orgasm is the value that matters most;
+                // refresh it now instead of waiting for the regular cadence.
+                // Also refresh the player: in a scene the receiving partner's
+                // retained total can change even when the event sender is the
+                // other actor.
+                if (actor) {
+                    OME::Fhu::Refresh(actor);
+                }
+                if (auto* player = RE::PlayerCharacter::GetSingleton();
+                    player && player != actor) {
+                    OME::Fhu::Refresh(player);
+                }
                 dispatchActorEvent("OnOrgasm", tid, scene, actor);
             }
         }

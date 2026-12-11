@@ -1,0 +1,24 @@
+﻿* text=auto
+
+*.dll binary
+*.exe binary
+*.esp binary
+*.esm binary
+*.pex binary
+*.dds binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.zip binary
+*.bsa binary
+*.ba2 binary
+*.nif binary
+*.mesh binary
+*.osd binary
+*.osp binary
+*.hkx binary
+*.tri binary
+*.wav binary
+*.xwm binary
+*.fuz binary
+

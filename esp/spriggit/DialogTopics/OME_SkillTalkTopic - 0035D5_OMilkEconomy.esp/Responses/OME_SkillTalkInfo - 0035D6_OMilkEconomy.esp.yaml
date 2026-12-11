@@ -1,0 +1,35 @@
+FormKey: 0035D6:OMilkEconomy.esp
+EditorID: OME_SkillTalkInfo
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Buy low in Dawnstar, sell high in Solitude. The College pays for the strange stuff."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: GreaterThanOrEqualTo
+  Data:
+    MutagenObjectType: GetActorValueConditionData
+    ActorValue: Speech
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+  ComparisonValue: 50
+- MutagenObjectType: ConditionFloat
+  CompareOperator: LessThan
+  Data:
+    MutagenObjectType: GetActorValueConditionData
+    ActorValue: Speech
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+  ComparisonValue: 75
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 051596:Skyrim.esm
+  ComparisonValue: 1

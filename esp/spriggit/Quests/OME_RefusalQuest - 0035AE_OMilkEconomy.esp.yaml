@@ -1,0 +1,9 @@
+﻿FormKey: 0035AE:OMilkEconomy.esp
+EditorID: OME_RefusalQuest
+Name:
+  TargetLanguage: English
+  Value: OME Refusal
+Flags:
+- StartGameEnabled
+- 0x10
+Priority: 50

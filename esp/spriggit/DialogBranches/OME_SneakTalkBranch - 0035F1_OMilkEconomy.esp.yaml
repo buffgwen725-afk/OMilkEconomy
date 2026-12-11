@@ -1,0 +1,8 @@
+FormKey: 0035F1:OMilkEconomy.esp
+EditorID: OME_SneakTalkBranch
+FormVersion: 34
+Quest: 0035AE:OMilkEconomy.esp
+Category: Player
+Flags:
+- TopLevel
+StartingTopic: 0035F2:OMilkEconomy.esp

@@ -1,22 +1,47 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+﻿// SPDX-License-Identifier: GPL-3.0-or-later
 #include "OME/Lifecycle.h"
 
+#include "OME/Bloodline.h"
+#include "OME/Arousal.h"
 #include "OME/Driver.h"
 #include "OME/Events.h"
+#include "OME/Extraction.h"
+#include "OME/Features.h"
+#include "OME/Controller.h"
 #include "OME/Guards.h"
 #include "OME/Items.h"
+#include "OME/Management.h"
+#include "OME/MagelightUI.h"
+#include "OME/HoldMenu.h"
+#include "OME/Mcm.h"
 #include "OME/Notifications.h"
 #include "OME/Animation.h"
+#include "OME/AnimationBus.h"
+#include "OME/AnimationPlayback.h"
+#include "OME/Conversion.h"
+#include "OME/Factions.h"
+#include "OME/Fhu.h"
+#include "OME/Morphs.h"
 #include "OME/Descriptions.h"
+#include "OME/Dialogue.h"
 #include "OME/SettingsMenu.h"
 #include "OME/State.h"
+#include "OME/VanillaSkills.h"
 #include "OME/Widgets.h"
 
 #include <RE/B/BSTEvent.h>
 #include <RE/H/HUDMenu.h>
 #include <RE/M/MenuModeChangeEvent.h>
 #include <RE/M/MenuOpenCloseEvent.h>
+#include <RE/P/PlayerCharacter.h>
+#include <RE/S/ScriptEventSourceHolder.h>
+#include <RE/T/TESCellFullyLoadedEvent.h>
+#include <RE/T/TESObjectCELL.h>
 #include <RE/U/UI.h>
+#include <SKSE/API.h>
+
+#include <atomic>
+#include <chrono>
 
 namespace
 {
@@ -35,6 +60,64 @@ namespace
     bool g_atMainMenu = false;      // Main Menu currently open
     bool g_faderOpen = false;       // a fade is in progress
     bool g_animationRegistered = false;  // optional SunHelm drink animation
+    bool g_conversionPreloaded = false;  // ZaZAPCHorFd HKX warmed this process
+
+    // The first ZaZAPCHorFd play costs several seconds while the engine loads
+    // the clip. Play it once while the load fade is still up, then immediately
+    // return to idle, so the conversion itself starts without that hitch.
+    void preloadConversionAnimation()
+    {
+        if (g_conversionPreloaded) {
+            return;
+        }
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !player->Is3DLoaded()) {
+            SKSE::log::info("OME: conversion preload deferred (player 3D not loaded)");
+            return;
+        }
+        const bool dispatched = OME::AnimationBus::PreloadConversion();
+        if (dispatched) {
+            g_conversionPreloaded = true;
+        }
+        SKSE::log::info("OME: conversion animation preload dispatched (ok={})", dispatched);
+    }
+
+    // The cell is fully loaded before the loading screen closes. Preloading
+    // here keeps the ZaZ HKX cost inside the loading screen instead of the
+    // first in-game conversion.
+    class CellLoadSink final : public RE::BSTEventSink<RE::TESCellFullyLoadedEvent>
+    {
+    public:
+        RE::BSEventNotifyControl ProcessEvent(
+            const RE::TESCellFullyLoadedEvent* a_event,
+            RE::BSTEventSource<RE::TESCellFullyLoadedEvent>*) override
+        {
+            if (!a_event || !a_event->cell) {
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            if (!player || player->GetParentCell() != a_event->cell) {
+                return RE::BSEventNotifyControl::kContinue;
+            }
+            auto* ui = RE::UI::GetSingleton();
+            const bool loadingMenu = ui && ui->IsMenuOpen("Loading Menu");
+            SKSE::log::info(
+                "OME: player cell fully loaded {:08X} (3D={}, loadingMenu={})",
+                a_event->cell->GetFormID(), player->Is3DLoaded(), loadingMenu);
+            OME::Factions::OnCellLoaded();
+            OME::Driver::CatchUpCellActors();
+            // Prune per-actor caches that no longer have an OME state.
+            const auto actorIDs = OME::State::ActorIDs();
+            OME::Fhu::Prune(actorIDs);
+            OME::Morphs::Prune(actorIDs);
+            OME::Dialogue::PruneExpiredCooldowns(OME::State::CurrentGameTime());
+            preloadConversionAnimation();
+            return RE::BSEventNotifyControl::kContinue;
+        }
+    };
+
+    CellLoadSink g_cellLoadSink;
+    bool         g_cellLoadSinkRegistered = false;
 
     // Main thread, event context. Flush() itself defers when the HUD is not
     // up, so this is safe to call opportunistically.
@@ -42,6 +125,54 @@ namespace
     {
         if (g_sessionActive && !g_atMainMenu && !g_faderOpen) {
             OME::Notifications::Flush();
+        }
+    }
+
+    std::atomic<std::uint32_t> g_loadGeneration{ 0 };
+
+    // The Fader closes while the engine is still rebuilding the player's AV
+    // owner; reading skills there faults. Wait past the read barrier, then
+    // apply the saved bloodline buffs and let Magelight repaint. A task
+    // scheduled before a new load aborts instead of touching the new session.
+    void runGameplayRefresh(std::chrono::steady_clock::time_point a_next,
+        int a_retriesLeft, std::uint32_t a_generation)
+    {
+        if (a_generation != g_loadGeneration.load(std::memory_order_acquire)) {
+            return;
+        }
+        if (std::chrono::steady_clock::now() < a_next) {
+            if (const auto* tasks = SKSE::GetTaskInterface(); tasks) {
+                tasks->AddTask([a_next, a_retriesLeft, a_generation]() {
+                    runGameplayRefresh(a_next, a_retriesLeft, a_generation);
+                });
+            }
+            return;
+        }
+        if (OME::VanillaSkills::Refresh()) {
+            if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                OME::Bloodline::SyncPlayer(player);
+            }
+            OME::MagelightUI::Refresh();
+            return;
+        }
+        if (a_retriesLeft <= 0) {
+            SKSE::log::warn("OME: gameplay skill refresh gave up (AV owner not ready)");
+            return;
+        }
+        runGameplayRefresh(std::chrono::steady_clock::now() + std::chrono::seconds(1),
+            a_retriesLeft - 1, a_generation);
+    }
+
+    void scheduleGameplayRefresh()
+    {
+        const auto generation = g_loadGeneration.load(std::memory_order_acquire);
+        const auto first = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+        if (const auto* tasks = SKSE::GetTaskInterface(); tasks) {
+            tasks->AddTask([first, generation]() {
+                runGameplayRefresh(first, 10, generation);
+            });
+        } else {
+            runGameplayRefresh(first, 10, generation);
         }
     }
 
@@ -77,8 +208,45 @@ namespace
                     // saved scale (creation dispatches run before the async
                     // ids exist, so their setZoom was lost).
                     OME::Driver::AdvanceProduction();
+                    // A new game/load can invalidate iWant's old widget ids
+                    // without sending iWantWidgetsReset; recreate them here so
+                    // the HUD is present for the current character.
+                    OME::Widgets::Recreate();
                     OME::Widgets::UpdatePlayerStats();
                     OME::Widgets::ApplyScale();
+                    // kNewGame fires before character creation finishes; grant
+                    // powers and mirror Milk Maid/Pregnant factions once
+                    // gameplay is actually visible.
+                    OME::Factions::OnGameLoaded();
+                    OME::Morphs::Reset();
+                    if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                        if (const auto state = OME::State::Find(player->GetFormID()); state) {
+                            OME::Morphs::QueueApply(player, *state,
+                                OME::Factions::IsFuta(player));
+                        }
+                    }
+                    OME::Conversion::OnGameLoaded();
+                    OME::AnimationPlayback::OnGameLoaded();
+                    OME::Fhu::OnGameLoaded();
+                    preloadConversionAnimation();
+                    // Skill reads and the Magelight state push happen once the
+                    // player's AV owner is stable, a few frames after the fade.
+                    scheduleGameplayRefresh();
+                }
+            } else if (a_event->menuName == "Dialogue Menu") {
+                if (a_event->opening) {
+                    OME::VanillaSkills::Refresh();
+                    // Cache OSL arousal for the speaker so the consent check
+                    // can read it synchronously when the topic runs.
+                    if (auto* actor = OME::Factions::LastActivatedActor()) {
+                        OME::Arousal::RefreshArousal(actor);
+                    }
+                }
+            } else if (a_event->menuName == "Loading Menu") {
+                // Last safe moment before the fade-in: the cell and player 3D
+                // are ready, and the screen is still covered by the load.
+                if (!a_event->opening) {
+                    preloadConversionAnimation();
                 }
             } else if (a_event->menuName == "Main Menu") {
                 g_atMainMenu = a_event->opening;
@@ -87,8 +255,20 @@ namespace
                     // dose caches reset for the next one.
                     g_sessionActive = false;
                     g_newGamePending = false;
+                    g_conversionPreloaded = false;
+                    OME::VanillaSkills::Reset();
+                    OME::Management::Reset();
+                    OME::Extraction::Reset();
+                    OME::Controller::Reset();
                     OME::Driver::Reset();
                 }
+            }
+
+            // A closed menu is a safe gameplay boundary. Heartbeat() itself
+            // rejects fader/loading/main-menu/paused states, so this is a
+            // no-op while another menu is still open.
+            if (!a_event->opening && !g_atMainMenu) {
+                OME::Driver::Heartbeat();
             }
 
             return RE::BSEventNotifyControl::kContinue;
@@ -130,18 +310,53 @@ namespace OME::Lifecycle
         }
 
         switch (a_message->type) {
+        case SKSE::MessagingInterface::kPostLoad:
+            // FOMOD feature set: core-only installs have no secondary marker.
+            OME::Features::Initialize();
+            // All SKSE plugins are loaded now; register the remaining UI
+            // bridges before they broadcast at kPostPostLoad.
+            (void)OME::MagelightUI::Register();
+            OME::HoldMenu::Register();
+            break;
+        case SKSE::MessagingInterface::kPreLoadGame:
+            // Arm the ActorValue read barrier before the engine starts
+            // rebuilding the player from the save.
+            g_loadGeneration.fetch_add(1, std::memory_order_acq_rel);
+            OME::VanillaSkills::BeginLoadWindow();
+            break;
         case SKSE::MessagingInterface::kPostLoadGame:
             // A save finished loading; the fade-in is still ahead. The
             // fader-close event flushes notifications in gameplay.
+            g_loadGeneration.fetch_add(1, std::memory_order_acq_rel);
             g_sessionActive = true;
             g_newGamePending = false;
+            OME::VanillaSkills::BeginLoadWindow();
+            OME::Management::Reset();
+            OME::Extraction::Reset();
+            OME::Controller::Reset();
             OME::Descriptions::Sync();
+            OME::Factions::OnGameLoaded();
+                    OME::Morphs::Reset();
+            OME::Conversion::OnGameLoaded();
+            OME::AnimationPlayback::OnGameLoaded();
+            OME::Fhu::OnGameLoaded();
+            OME::AnimationBus::InitializeQuest();
+            preloadConversionAnimation();
             break;
         case SKSE::MessagingInterface::kNewGame:
             // Character creation is still menus: arm the pending flag and let
             // the first fader close (fade into gameplay) activate the session.
+            g_loadGeneration.fetch_add(1, std::memory_order_acq_rel);
             g_newGamePending = true;
+            OME::VanillaSkills::BeginLoadWindow();
+            OME::Management::Reset();
+            OME::Extraction::Reset();
+            OME::Controller::Reset();
             OME::Descriptions::Sync();
+            OME::Factions::OnGameLoaded();
+                    OME::Morphs::Reset();
+            OME::Conversion::OnGameLoaded();
+            OME::AnimationPlayback::OnGameLoaded();
             break;
         default:
             break;
@@ -155,6 +370,12 @@ namespace OME::Lifecycle
             } else {
                 SKSE::log::warn("OME: UI unavailable at kDataLoaded; menu sinks not installed");
             }
+            if (auto* holder = RE::ScriptEventSourceHolder::GetSingleton(); holder) {
+                holder->AddEventSink<RE::TESCellFullyLoadedEvent>(&g_cellLoadSink);
+                g_cellLoadSinkRegistered = true;
+            } else {
+                SKSE::log::warn("OME: cell-load sink unavailable; conversion preload may be late");
+            }
             // Settings menu (P140/P290): registered only when SKSE Menu
             // Framework is actually loaded; render callbacks run on SMF's
             // own path, never on the SKSE task queue.
@@ -164,12 +385,18 @@ namespace OME::Lifecycle
             OME::Widgets::Register();
             // Jar items + vanilla merchant sale hook (TESContainerChangedEvent).
             OME::Items::Register();
+            // Optional animation powers (spell-cast/dialogue sinks; no Papyrus).
+            OME::AnimationPlayback::Register();
+            OME::Factions::Register();
             // Optional Description Framework cards (English static INI, other
             // languages from locale.ini; safe no-op without the framework).
             OME::Descriptions::Sync();
         }
 
         Guards::OnMessage(a_message);
+        if (a_message->type == SKSE::MessagingInterface::kDataLoaded) {
+            OME::Mcm::StartIfAvailable();
+        }
         // Integrations are detected/reconciled inside Guards at kDataLoaded;
         // register the optional SunHelm drink animation only after that.
         if (a_message->type == SKSE::MessagingInterface::kDataLoaded && !g_animationRegistered) {
@@ -193,3 +420,5 @@ namespace OME::Lifecycle
         return true;
     }
 }
+
+

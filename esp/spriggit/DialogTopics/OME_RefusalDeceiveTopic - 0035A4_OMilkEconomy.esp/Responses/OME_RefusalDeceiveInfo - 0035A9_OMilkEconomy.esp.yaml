@@ -1,0 +1,39 @@
+FormKey: 0035A9:OMilkEconomy.esp
+EditorID: OME_RefusalDeceiveInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_RefusalDeceive
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_RefusalDeceive
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_RefusalDeceive
+      FragmentName: Fragment_0
+Flags:
+  Flags:
+  - Goodbye
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Did I? I don't recall giving you a single septim."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+    Faction: 0035AF:OMilkEconomy.esp
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 0035A0:OMilkEconomy.esp
+  ComparisonValue: 1

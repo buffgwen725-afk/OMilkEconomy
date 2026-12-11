@@ -6,15 +6,80 @@
 #include <RE/A/Actor.h>
 #include <RE/B/BSFixedString.h>
 #include <RE/I/IFunction.h>
+#include <RE/I/IStackCallbackFunctor.h>
 #include <RE/O/ObjectTypeInfo.h>
+#include <RE/T/TESForm.h>
 #include <RE/V/VirtualMachine.h>
 #include <SKSE/Logger.h>
 
 #include <cstring>
+#include <mutex>
+#include <unordered_map>
 #include <utility>
 
 namespace
 {
+    std::mutex                            g_arousalMutex;
+    std::unordered_map<RE::FormID, float> g_arousalCache;
+
+    class BoostCallback final : public RE::BSScript::IStackCallbackFunctor
+    {
+    public:
+        BoostCallback(RE::FormID a_actorID, float a_fraction) :
+            actorID_(a_actorID), fraction_(a_fraction) {}
+
+        void operator()(RE::BSScript::Variable a_result) override
+        {
+            const float current = a_result.IsFloat() ? a_result.GetFloat() : 0.0f;
+            if (current <= 0.0f || fraction_ <= 0.0f) {
+                return;
+            }
+            auto* form = RE::TESForm::LookupByID(actorID_);
+            auto* actor = form ? form->As<RE::Actor>() : nullptr;
+            auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+            if (!actor || !vm) {
+                return;
+            }
+            auto* actorArg = actor;
+            auto amount = current * fraction_;
+            auto* args = RE::MakeFunctionArguments<RE::Actor*, float>(
+                std::move(actorArg), std::move(amount));
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
+            if (!vm->DispatchStaticCall(RE::BSFixedString("OSLArousedNative"),
+                    RE::BSFixedString("ModifyArousal"), args, cb)) {
+                SKSE::log::debug("OME: OSL conversion arousal dispatch failed for {:08X}", actorID_);
+                return;
+            }
+            SKSE::log::info("OME: OSL conversion arousal {:.1f} -> +{:.1f} (50%) for {:08X}",
+                current, amount, actorID_);
+        }
+
+        void SetObject(const RE::BSTSmartPointer<RE::BSScript::Object>&) override {}
+
+    private:
+        RE::FormID actorID_;
+        float      fraction_;
+    };
+
+    class ArousalCacheCallback final : public RE::BSScript::IStackCallbackFunctor
+    {
+    public:
+        explicit ArousalCacheCallback(RE::FormID a_actorID) :
+            actorID_(a_actorID) {}
+
+        void operator()(RE::BSScript::Variable a_result) override
+        {
+            const float value = a_result.IsFloat() ? a_result.GetFloat() : -1.0f;
+            std::lock_guard lock(g_arousalMutex);
+            g_arousalCache[actorID_] = value;
+        }
+
+        void SetObject(const RE::BSTSmartPointer<RE::BSScript::Object>&) override {}
+
+    private:
+        RE::FormID actorID_;
+    };
+
     bool HasGlobalFunction(
         RE::BSScript::Internal::VirtualMachine* a_vm, const char* a_script, const char* a_function)
     {
@@ -92,5 +157,92 @@ namespace OME::Arousal
             return;
         }
         SKSE::log::info("OME: OSL arousal +{:.0f} for {:08X}", amount, a_actor->GetFormID());
+    }
+
+    void Add(RE::Actor* a_actor, float a_amount) noexcept
+    {
+        if (!a_actor || a_amount <= 0.0f || !Available()) {
+            return;
+        }
+        auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+        if (!vm) {
+            return;
+        }
+        if (!HasGlobalFunction(vm, "OSLArousedNative", "ModifyArousal")) {
+            return;
+        }
+        auto* actor = a_actor;
+        auto* args = RE::MakeFunctionArguments<RE::Actor*, float>(
+            std::move(actor), std::move(a_amount));
+        RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
+        if (!vm->DispatchStaticCall(RE::BSFixedString("OSLArousedNative"),
+                RE::BSFixedString("ModifyArousal"), args, callback)) {
+            return;
+        }
+        SKSE::log::debug("OME: OSL discomfort arousal +{:.2f} for {:08X}",
+            a_amount, a_actor->GetFormID());
+    }
+
+    void BoostPercent(RE::Actor* a_actor, float a_fraction) noexcept
+    {
+        if (!a_actor || a_fraction <= 0.0f || !Available()) {
+            return;
+        }
+        auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+        if (!vm) {
+            return;
+        }
+        if (!HasGlobalFunction(vm, "OSLArousedNative", "GetArousalNoSideEffects") ||
+            !HasGlobalFunction(vm, "OSLArousedNative", "ModifyArousal")) {
+            static bool warned = false;
+            if (!warned) {
+                warned = true;
+                SKSE::log::warn("OME: OSL Aroused API missing for conversion arousal boost");
+            }
+            return;
+        }
+        auto* actor = a_actor;
+        auto* args = RE::MakeFunctionArguments<RE::Actor*>(std::move(actor));
+        RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(
+            new BoostCallback(a_actor->GetFormID(), a_fraction));
+        if (!vm->DispatchStaticCall(RE::BSFixedString("OSLArousedNative"),
+                RE::BSFixedString("GetArousalNoSideEffects"), args, cb)) {
+            SKSE::log::debug("OME: OSL GetArousalNoSideEffects dispatch failed for {:08X}",
+                a_actor->GetFormID());
+        }
+    }
+
+    float CachedArousal(RE::Actor* a_actor) noexcept
+    {
+        if (!a_actor) {
+            return -1.0f;
+        }
+        std::lock_guard lock(g_arousalMutex);
+        const auto it = g_arousalCache.find(a_actor->GetFormID());
+        return it != g_arousalCache.end() ? it->second : -1.0f;
+    }
+
+    void RefreshArousal(RE::Actor* a_actor) noexcept
+    {
+        if (!a_actor || !Available()) {
+            return;
+        }
+        auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+        if (!vm) {
+            return;
+        }
+        if (!HasGlobalFunction(vm, "OSLArousedNative", "GetArousalNoSideEffects")) {
+            return;
+        }
+        auto* actor = a_actor;
+        auto* args = RE::MakeFunctionArguments<RE::Actor*>(std::move(actor));
+        RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(
+            new ArousalCacheCallback(a_actor->GetFormID()));
+        if (!vm->DispatchStaticCall(RE::BSFixedString("OSLArousedNative"),
+                RE::BSFixedString("GetArousalNoSideEffects"), args, cb)) {
+            SKSE::log::debug(
+                "OME: OSL arousal cache dispatch failed for {:08X}",
+                a_actor->GetFormID());
+        }
     }
 }

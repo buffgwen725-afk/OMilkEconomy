@@ -1,0 +1,9 @@
+FormKey: 00357B:OMilkEconomy.esp
+EditorID: OME_MilkTopic
+Name:
+  TargetLanguage: English
+  Value: Milk
+Priority: 10
+Branch: 00357F:OMilkEconomy.esp
+Quest: 003560:OMilkEconomy.esp
+SubtypeName: CUST

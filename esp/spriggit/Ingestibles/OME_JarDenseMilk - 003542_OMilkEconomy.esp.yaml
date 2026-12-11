@@ -1,0 +1,24 @@
+FormKey: 003542:OMilkEconomy.esp
+EditorID: OME_JarDenseMilk
+ObjectBounds:
+  First: -10, -10, 0
+  Second: 10, 10, 42
+Name:
+  TargetLanguage: English
+  Value: Jug of Dense Milk
+Keywords:
+- 0A0E56:Skyrim.esm
+Model:
+  File: _BYOH\Clutter\Food\MilkJug01.nif
+  Data: 0x020000000000000000000000
+PickUpSound: 0FC21F:Skyrim.esm
+Weight: 1
+Value: 12
+Flags:
+- NoAutoCalc
+- FoodItem
+ConsumeSound: 10E2EA:Skyrim.esm
+Effects:
+- BaseEffect: 0F33CB:Skyrim.esm
+  Data:
+    Magnitude: 15

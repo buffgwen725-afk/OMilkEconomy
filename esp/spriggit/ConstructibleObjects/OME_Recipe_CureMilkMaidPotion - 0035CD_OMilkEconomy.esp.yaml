@@ -1,0 +1,18 @@
+FormKey: 0035CD:OMilkEconomy.esp
+EditorID: OME_Recipe_CureMilkMaidPotion
+Name:
+  TargetLanguage: English
+  Value: Potion of Milk Maid's Release
+WorkbenchKeyword: 0A5CB3:Skyrim.esm
+CreatedObject: 0035CC:OMilkEconomy.esp
+CreatedObjectCount: 1
+Items:
+- Item:
+    Item: 003542:OMilkEconomy.esp
+    Count: 1
+- Item:
+    Item: 034CDF:Skyrim.esm
+    Count: 1
+- Item:
+    Item: 04B0BA:Skyrim.esm
+    Count: 1

@@ -1,0 +1,9 @@
+﻿FormKey: 0035A5:OMilkEconomy.esp
+EditorID: OME_RefusalInsightTopic
+Name:
+  TargetLanguage: English
+  Value: "You're holding back."
+Priority: 35
+Branch: 0035B0:OMilkEconomy.esp
+Quest: 0035AE:OMilkEconomy.esp
+SubtypeName: CUST

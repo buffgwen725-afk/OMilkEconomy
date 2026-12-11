@@ -1,0 +1,33 @@
+FormKey: 0035B2:OMilkEconomy.esp
+EditorID: OME_RefusalOptionsStartInfo
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "..."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+    Faction: 0035AF:OMilkEconomy.esp
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 0035A0:OMilkEconomy.esp
+  ComparisonValue: 1
+LinkTo:
+- 0035A1:OMilkEconomy.esp
+- 0035A2:OMilkEconomy.esp
+- 0035A3:OMilkEconomy.esp
+- 0035A4:OMilkEconomy.esp
+- 0035A5:OMilkEconomy.esp

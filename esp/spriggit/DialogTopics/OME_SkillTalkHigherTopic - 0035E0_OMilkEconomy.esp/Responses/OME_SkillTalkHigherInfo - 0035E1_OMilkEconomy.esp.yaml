@@ -1,0 +1,27 @@
+FormKey: 0035E1:OMilkEconomy.esp
+EditorID: OME_SkillTalkHigherInfo
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: "Solitude pays for milk this week. Dawnstar's glutted. Move it before the thaw."
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: GreaterThanOrEqualTo
+  Data:
+    MutagenObjectType: GetActorValueConditionData
+    ActorValue: Speech
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+  ComparisonValue: 75
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 051596:Skyrim.esm
+  ComparisonValue: 1

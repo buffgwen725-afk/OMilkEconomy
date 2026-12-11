@@ -1,0 +1,8 @@
+FormKey: 0035F4:OMilkEconomy.esp
+EditorID: OME_IllusionTalkBranch
+FormVersion: 34
+Quest: 0035AE:OMilkEconomy.esp
+Category: Player
+Flags:
+- TopLevel
+StartingTopic: 0035F5:OMilkEconomy.esp
