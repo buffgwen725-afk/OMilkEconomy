@@ -36,7 +36,7 @@ FOMOD feature sets:
   and no Magelight page is installed. Existing tree skill buffs are removed on
   load. You can switch to full features later by adding the optional component
   (page + marker).
-- UI text, the tree and Management use `locale.ini` (en/es included; other
+- UI text, the tree and Maids use `locale.ini` (en/es included; other
   languages fall back to English).
 - **TABHOLD / Tween Menu Overhaul (optional)**: the package ships
   `Interface/tweenoptions/OMilkEconomy.json`, so TABHOLD and TMO show an
@@ -111,14 +111,14 @@ Install via FOMOD zip or manually:
   one), because they can travel without a fixed AI route. Maids have no salary:
   their NPC milk/semen sales accrue the player's cut, which is 35% + 5% per
   quality tier + 0.3% per point of your best social skill, capped at 75%.
-  Collect it by talking again or from MCM > Management (Collect / Release;
+  Collect it by talking again or from Magelight > Maids (Collect / Release;
   followers also get Move here to use the player's current location; Release
   discards uncollected share). A failed recruit check triggers a 6-game-hour
   refusal cooldown; assignment does not fail.
 - Milk Maid traits (#6): permanent NPC Milk Maids roll **1-3 unique traits**
   on conversion from 52 weighted traits. They persist per save and modify
-  production, quality, the player's sale share and/or the OME morph layer; MCM
-  > Management, the trait catalog, `ShowMilkStatus` and the API expose them.
+  production, quality, the player's sale share and/or the OME morph layer;
+  Magelight > Maids/Codex, `ShowMilkStatus` and the API expose them.
   - Production/social: Abundant +25% production/+10% milk weight; Sweet +20%
     quality/+5 consent; Fragile -15% production/+30% quality/+10 milking
     chance; Charismatic +10 share/+5 consent; Volatile +40% production/-15%
@@ -177,7 +177,7 @@ Install via FOMOD zip or manually:
 - Player bloodline tree: **Magelight > OMilk Economy** (Magelight launcher via PageUp or the in-game launcher)
   detects Mortal/Vampire/Werewolf and the player's base race. Magelight is a
   hard requirement for tree access: without it the tree is not registered and
-  unlock calls are refused. MCM > Bloodline is status/debug only and has no
+  unlock calls are refused. The tree is only in Magelight; the MCM has no
   unlock buttons. Being a vampire, werewolf or mortal selects that tree
   automatically; the other paths stay inactive.
   - **Internal levels**: the Milk tree uses a per-actor **Milk Maid level** fed
@@ -318,11 +318,11 @@ Install via FOMOD zip or manually:
   Updating from a build with the old Pandora pack: run Pandora once so 0_Master drops the removed FNIS_OMilkEconomy behavior reference.
 - Checkbox (selected by default; installer choice): SkyPatcher distribution INI (inert without SkyPatcher)
 
-Settings menu (SKSE Menu Framework; F1 by default, configurable in `SKSEMenuFramework.ini`): runtime-optional; ten pages (General, Production, Economy, Market, Management, Bloodline, Traits, Integrations, Language, Debug). The Nordic pass increases item spacing, tints separators/headers gold and uses collapsible groups for advanced options (portraits/storage, production progression, addiction/dialogue, market tuning, trait origins). Market has the nine-city board and tuning; Traits has the active player traits plus the 52-trait catalog. Includes the HUD widgets controls. Without SMF everything still works from settings.json.
+Settings menu (SKSE Menu Framework; F1 by default, configurable in `SKSEMenuFramework.ini`): runtime-optional; six settings pages (General, Production, Economy, Integrations, Language, Debug). The Nordic pass increases item spacing, tints separators/headers gold and uses collapsible groups for advanced options. Market tuning lives under Economy; the city board, maids roster, bloodline tree and trait catalog are Magelight pages, not MCM pages. Includes the HUD widgets controls. Without SMF everything still works from settings.json.
 
 HUD widgets (Magelight HUD view; UIHOLD-aware): three icon states (milk jug, conversion heart, semen droplet) with five fill levels each, and an optional number over the icon (None default / Percent / Units / Liters). Moves/scales with the X/Y/Scale sliders; relevance gate (Always / Milk Maid [default] / fullness >= X% / sellable). No bars. The conversion icon is opt-in; it shows 0-100% of the consumption window/threshold used for Milk Maid conversion. The HUD is drawn by Magelight's click-through HUD view, so it works alongside UIHOLD. Defaults: icons at 1250/45, 40% scale, only when Milk Maid, no number.
 
-Magelight UI (runtime-optional, but **required for the bloodline tree**): the page is installed under `Magelight/OMilkEconomy/views/panel`. Open the Magelight launcher (PageUp by default), choose **OMilk Economy**. It uses a Nordic-style sidebar with five pages: **Overview** (player milk/seed/addiction/withdrawal, roster summary, market pulse and traits), **Maids** (managed and independent roster, search/filter, location, pending gold, traits, daily milk-sale quota Off/5/10/20 L, Collect/Release and Move here for followers), **Bloodline** (the milk/seed trees), **Market** (nine-city price/supply/demand board) and **Codex** (all 52 traits with rarity, origin and effects). Gamepad: LB/RB switch pages, D-pad moves focus, A activates, B closes the detail modal and Start refreshes. Meeting a quota pays a bonus into pending gold at the next day rollover. Without Magelight the page is not registered and tree unlocks are refused; MCM > Bloodline only shows status/debug data.
+Magelight UI (runtime-optional, but **required for the bloodline tree**): the page is installed under `Magelight/OMilkEconomy/views/panel`. Open the Magelight launcher (PageUp by default), choose **OMilk Economy**. It uses a Nordic-style sidebar with five pages: **Overview** (player milk/seed/addiction/withdrawal, roster summary, market pulse and traits), **Maids** (managed and independent roster, search/filter, location, pending gold, traits, daily milk-sale quota Off/5/10/20 L, Collect/Release and Move here for followers), **Bloodline** (the milk/seed trees), **Market** (nine-city price/supply/demand board) and **Codex** (all 52 traits with rarity, origin and effects). Gamepad: LB/RB switch pages, D-pad moves focus, A activates, B closes the detail modal and Start refreshes. Meeting a quota pays a bonus into pending gold at the next day rollover. Without Magelight the page is not registered and tree unlocks are refused; the MCM keeps only general settings.
 
 UIHOLD (optional, runtime-detected): when **UIHOLD - UI Overhaul** is loaded, the Magelight panel and HUD switch to the Hold look. The HUD renderer follows `UIHOLD.ini` (`bHud`, `iScreenHost`): Magelight or Prisma, integrated with UIHOLD's design. UIHOLD's own SKSE Menu Framework style can theme the SMF settings menu when selected in its options. **UIHOLD - Mod settings** can edit a core subset from `MCM/Config/OMilkEconomy/config.json` (General, Production, Quality, Economy, HUD, Extraction and Integrations); values are bridged through `MCM/Settings/OMilkEconomy.ini` into `settings.json` on load and written back on save. OME ships a SkyUI/MCM Helper-style MCM quest (`OME_MCMQuest` with `OME_MCM.pex`) that is started only when **MCM Helper** or **UIHOLD - Mod settings** is loaded, so the page appears in their settings list. Without either framework the quest is not started and the SMF menu remains the settings UI; neither UIHOLD nor MCM Helper is required.
 

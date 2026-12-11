@@ -25,7 +25,7 @@ namespace OME
             std::string language{ "en" };
             bool        debugEnabled{ false };
             bool        logToFile{ true };
-            std::vector<std::string> pageOrder{ "general", "production", "economy", "market", "management", "bloodline", "traits", "integrations", "language", "debug" };
+            std::vector<std::string> pageOrder{ "general", "production", "economy", "integrations", "language", "debug" };
         } general;
 
         struct Production

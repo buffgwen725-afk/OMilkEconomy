@@ -69,10 +69,6 @@ namespace
     std::string g_pageGeneral;
     std::string g_pageProduction;
     std::string g_pageEconomy;
-    std::string g_pageMarket;
-    std::string g_pageManagement;
-    std::string g_pageBloodline;
-    std::string g_pageTraits;
     std::string g_pageIntegrations;
     std::string g_pageLanguage;
     std::string g_pageDebug;
@@ -722,156 +718,8 @@ namespace
             }
             ImGuiMCP::Unindent();
         }
-        saveFooter();
-    }
 
-    void __stdcall renderTraits()
-    {
-        PageStyle style;
-        auto* player = RE::PlayerCharacter::GetSingleton();
-
-        ImGuiMCP::SeparatorText("Player traits");
-        if (!OME::Features::SecondaryEnabled()) {
-            ImGuiMCP::TextWrapped(
-                "Traits, bloodline and management are disabled in this "
-                "Core-only install. Enable the secondary-features marker to "
-                "use the 52-trait catalog.");
-        } else {
-            const auto info = player ?
-                                  OME::State::InspectTraits(
-                                      player->GetFormID()) :
-                                  OME::State::TraitInfo{};
-            ImGuiMCP::Text("Active traits: %d",
-                OME::Traits::Count(info.traits));
-            ImGuiMCP::TextWrapped("%s",
-                OME::Traits::Summary(info.traits).empty() ?
-                    "None yet. Convert a Milk Maid or max a bloodline capstone." :
-                    OME::Traits::Summary(info.traits).c_str());
-            if (ImGuiMCP::CollapsingHeader("Active trait details")) {
-                ImGuiMCP::Indent();
-                const auto details = OME::Traits::Details(info.traits);
-                ImGuiMCP::TextWrapped("%s",
-                    details.empty() ? "No active traits." : details.c_str());
-                ImGuiMCP::Unindent();
-            }
-            if (player && ImGuiMCP::Button("Grant next 64-bit trait (debug)")) {
-                const auto result = grantExpansionTrait(player);
-                std::snprintf(g_debugStatus, sizeof(g_debugStatus), "%s",
-                    result.c_str());
-            }
-            if (g_debugStatus[0] != '\0') {
-                ImGuiMCP::TextWrapped("%s", g_debugStatus);
-            }
-        }
-
-        ImGuiMCP::SeparatorText("Trait catalog");
-        ImGuiMCP::TextWrapped(
-            "Permanent Milk Maids roll 1-3 traits on conversion. Maxing a "
-            "bloodline capstone grants its linked trait: Overflow -> Resilient, "
-            "Dense Promise -> Milky, Merchant's Favor -> Silver Tongue. Genetic "
-            "and mutation traits only scale the OME morph layer.");
-
-        const auto traitLine = [](const OME::Traits::Info& a_trait) {
-            ImGuiMCP::Text("%s (%s, %s)", a_trait.name,
-                OME::Traits::RarityName(a_trait.rarity).data(),
-                OME::Traits::OriginName(a_trait.origin).data());
-            ImGuiMCP::TextWrapped("  %s", a_trait.description);
-        };
-
-        if (ImGuiMCP::CollapsingHeader("64-bit expansion (22 traits)",
-                ImGuiMCP::ImGuiTreeNodeFlags_DefaultOpen)) {
-            ImGuiMCP::Indent();
-            for (const auto& trait : OME::Traits::All()) {
-                if (trait.bit >= (std::uint64_t{ 1 } << 30)) {
-                    traitLine(trait);
-                }
-            }
-            ImGuiMCP::Unindent();
-        }
-
-        constexpr std::array<OME::Traits::Origin, 6> kOrigins{
-            OME::Traits::Origin::Production,
-            OME::Traits::Origin::Social,
-            OME::Traits::Origin::Genetic,
-            OME::Traits::Origin::Mutation,
-            OME::Traits::Origin::Racial,
-            OME::Traits::Origin::Bloodline
-        };
-        for (const auto origin : kOrigins) {
-            if (!ImGuiMCP::CollapsingHeader(
-                    OME::Traits::OriginName(origin).data())) {
-                continue;
-            }
-            ImGuiMCP::Indent();
-            for (const auto& trait : OME::Traits::All()) {
-                if (trait.origin == origin &&
-                    trait.bit < (std::uint64_t{ 1 } << 30)) {
-                    traitLine(trait);
-                }
-            }
-            ImGuiMCP::Unindent();
-        }
-        saveFooter();
-    }
-
-    void __stdcall renderMarket()
-    {
-        PageStyle style;
-        auto& economy = OME::Config::Mutable().economy;
-        auto* player = RE::PlayerCharacter::GetSingleton();
-        const auto now = OME::State::CurrentGameTime();
-        const auto city = OME::Market::FromLocation(
-            player ? OME::Management::LocationName(player) : "Unknown");
-
-        ImGuiMCP::SeparatorText("Current market");
-        ImGuiMCP::Text(
-            "%s | price x%.2f | supply -%.0f%% | milk demand %+.0f%% | seed demand %+.0f%%",
-            OME::Market::CityName(city),
-            OME::Market::PriceMultiplier(city),
-            (std::max)(0.0,
-                (1.0 - OME::Market::SaturationMultiplier(city, now)) * 100.0),
-            OME::Market::DemandTrend(city, true, now),
-            OME::Market::DemandTrend(city, false, now));
-        ImGuiMCP::TextWrapped(
-            "City wealth, recent sales and the seven-day demand wave all feed "
-            "the final price. Selling a lot in one hold lowers its price until "
-            "the supply recovers.");
-        if (ImGuiMCP::Button("Reset market saturation")) {
-            OME::State::ResetMarket();
-            std::snprintf(g_debugStatus, sizeof(g_debugStatus),
-                "Market saturation reset");
-        }
-
-        ImGuiMCP::SeparatorText("Nine holds");
-        if (ImGuiMCP::CollapsingHeader("City board",
-                ImGuiMCP::ImGuiTreeNodeFlags_DefaultOpen)) {
-            ImGuiMCP::Indent();
-            constexpr std::array<OME::Market::City, 9> kCities{
-                OME::Market::City::Whiterun,
-                OME::Market::City::Solitude,
-                OME::Market::City::Windhelm,
-                OME::Market::City::Riften,
-                OME::Market::City::Markarth,
-                OME::Market::City::Falkreath,
-                OME::Market::City::Dawnstar,
-                OME::Market::City::Winterhold,
-                OME::Market::City::Morthal
-            };
-            for (const auto cityEntry : kCities) {
-                const double supply = (std::max)(0.0,
-                    (1.0 - OME::Market::SaturationMultiplier(cityEntry, now)) *
-                        100.0);
-                ImGuiMCP::Text(
-                    "%-11s  x%.2f  supply -%3.0f%%  milk %+4.0f%%  seed %+4.0f%%",
-                    OME::Market::CityName(cityEntry),
-                    OME::Market::PriceMultiplier(cityEntry), supply,
-                    OME::Market::DemandTrend(cityEntry, true, now),
-                    OME::Market::DemandTrend(cityEntry, false, now));
-            }
-            ImGuiMCP::Unindent();
-        }
-
-        ImGuiMCP::SeparatorText("Market saturation");
+        ImGuiMCP::SeparatorText("Market tuning");
         markDirty(ImGuiMCPComponents::ToggleButton(
             "Enable recent-sale saturation", &economy.marketSaturationEnabled));
         sliderDouble("Price penalty per liter sold",
@@ -880,6 +728,11 @@ namespace
             &economy.marketSaturationMaxPenaltyPercent, 0.0f, 100.0f, "%.0f");
         sliderDouble("Recovery hours",
             &economy.marketSaturationRecoveryHours, 1.0f, 720.0f, "%.0f");
+        if (ImGuiMCP::Button("Reset market saturation")) {
+            OME::State::ResetMarket();
+            std::snprintf(g_debugStatus, sizeof(g_debugStatus),
+                "Market saturation reset");
+        }
 
         if (ImGuiMCP::CollapsingHeader("Advanced market tuning")) {
             ImGuiMCP::Indent();
@@ -940,267 +793,6 @@ namespace
             ImGuiMCP::Unindent();
         }
         saveFooter();
-    }
-
-    void __stdcall renderManagement()
-    {
-        PageStyle style;
-        ImGuiMCP::SeparatorText("Managed Milk Maids");
-        auto* player = RE::PlayerCharacter::GetSingleton();
-        if (player) {
-            const auto city = OME::Market::FromLocation(
-                OME::Management::LocationName(player));
-            const auto now = OME::State::CurrentGameTime();
-            ImGuiMCP::Text(
-                "Market: %s | price x%.2f | supply -%.0f%% | milk demand %+.0f%% | seed demand %+.0f%%",
-                OME::Market::CityName(city),
-                OME::Market::PriceMultiplier(city),
-                (1.0 - OME::Market::SaturationMultiplier(city, now)) * 100.0,
-                OME::Market::DemandTrend(city, true, now),
-                OME::Market::DemandTrend(city, false, now));
-        }
-
-        const auto entries = OME::Management::ListManaged();
-        if (entries.empty()) {
-            ImGuiMCP::TextWrapped(
-                "No managed Milk Maids. Use the Manage dialogue option on a Milk Maid to recruit her.");
-        } else {
-            for (const auto& entry : entries) {
-                auto* actor = RE::TESForm::LookupByID<RE::Actor>(entry.formID);
-                const char* rawName = actor ? actor->GetDisplayFullName() : nullptr;
-                const char* name = rawName && *rawName ? rawName : "Unknown NPC";
-                const char* location = entry.location.empty() ?
-                                           "Unassigned" :
-                                           entry.location.c_str();
-                ImGuiMCP::PushID(static_cast<int>(entry.formID));
-                ImGuiMCP::Text("%s | %s%s | %d gold pending", name, location,
-                    entry.follower ? " (follower)" : "",
-                    static_cast<int>(entry.pendingGold));
-                ImGuiMCP::Text("Contract: %s | refusal %d%%",
-                    entry.contractType == 1 ? "Slavery" : "Standard",
-                    static_cast<int>(entry.refusalChance * 100.0 + 0.5));
-                ImGuiMCP::Text("Sales skill: %d | morale: %d%%",
-                    entry.vendorSkill,
-                    static_cast<int>(std::lround(entry.morale)));
-                if (actor) {
-                    const double withdrawal = OME::Withdrawal::Percent(actor);
-                    if (withdrawal > 0.0) {
-                        ImGuiMCP::Text(
-                            "Withdrawal: %.0f%% | purchase chance -%.0f pts",
-                            withdrawal, OME::Withdrawal::PenaltyPercent(actor));
-                    }
-                    const double consent = OME::Consent::ChanceModifier(actor);
-                    if (consent > 0.5 || consent < -0.5) {
-                        ImGuiMCP::Text("Consent modifier: %+.0f pts", consent);
-                    }
-                }
-                const auto city = OME::Market::FromLocation(
-                    entry.location.empty() ? "Unknown" : entry.location);
-                const auto cityNow = OME::State::CurrentGameTime();
-                ImGuiMCP::Text(
-                    "Market: %s | price x%.2f | supply -%.0f%% | milk %+.0f%% | seed %+.0f%%",
-                    OME::Market::CityName(city),
-                    OME::Market::PriceMultiplier(city),
-                    (1.0 - OME::Market::SaturationMultiplier(city, cityNow)) * 100.0,
-                    OME::Market::DemandTrend(city, true, cityNow),
-                    OME::Market::DemandTrend(city, false, cityNow));
-                if (entry.quotaLiters > 0) {
-                    ImGuiMCP::Text("Quota: %.1f / %d L sold today",
-                        entry.quotaSold, entry.quotaLiters);
-                } else {
-                    ImGuiMCP::Text("Quota: off");
-                }
-                const auto traitText = OME::Traits::RaritySummary(entry.traits);
-                if (!traitText.empty()) {
-                    ImGuiMCP::Text("Traits: %s", traitText.c_str());
-                    const auto traitDetails = OME::Traits::Details(entry.traits);
-                    if (!traitDetails.empty()) {
-                        ImGuiMCP::Indent();
-                        ImGuiMCP::TextWrapped("%s", traitDetails.c_str());
-                        ImGuiMCP::Unindent();
-                    }
-                }
-                ImGuiMCP::BeginDisabled(actor == nullptr);
-                if (ImGuiMCP::Button("Collect")) {
-                    const auto outcome = OME::Management::TryCollect(actor);
-                    SKSE::log::info(
-                        "OME: MCM collected {} gold from {:08X} (result {})",
-                        outcome.gold, entry.formID,
-                        static_cast<int>(outcome.result));
-                }
-                ImGuiMCP::EndDisabled();
-                ImGuiMCP::SameLine();
-                if (ImGuiMCP::Button("Release")) {
-                    OME::Management::Release(entry.formID);
-                }
-                ImGuiMCP::SameLine();
-                if (ImGuiMCP::Button("Terms")) {
-                    (void)OME::Management::CycleContract(entry.formID);
-                }
-                ImGuiMCP::SameLine();
-                if (ImGuiMCP::Button("Post here")) {
-                    (void)OME::Management::AssignHere(entry.formID);
-                }
-                ImGuiMCP::PopID();
-            }
-        }
-
-        ImGuiMCP::SeparatorText("Trait genetics");
-        ImGuiMCP::TextWrapped(
-            "Each permanent Milk Maid rolls 1-3 unique traits from 52. Genetic "
-            "and mutation traits scale only the OME morph contribution, so they "
-            "stack with RaceMenu presets. Futa Bloom stays latent unless the "
-            "maid wears futa anatomy. Maxing a bloodline capstone grants its "
-            "linked trait (Overflow: Resilient, Dense: Milky, Favor: Silver Tongue).");
-        if (ImGuiMCP::CollapsingHeader("Trait catalog")) {
-            for (const auto& trait : OME::Traits::All()) {
-                ImGuiMCP::TextWrapped("- %s (%s, %s): %s",
-                    trait.name,
-                    OME::Traits::RarityName(trait.rarity).data(),
-                    OME::Traits::OriginName(trait.origin).data(),
-                    trait.description);
-            }
-        }
-
-        ImGuiMCP::SeparatorText("Share");
-        ImGuiMCP::TextWrapped(
-            "Maids keep the rest of each sale; you accrue your cut. A slavery contract raises your cut but also the chance she refuses to hand it over.");
-        ImGuiMCP::TextWrapped(
-            "Cut = 35% + 5% per quality tier + 0.3% per best social skill point; Charismatic adds +10 points, capped at 75%. Slavery adds +20 points, capped at 90%.");
-        ImGuiMCP::TextWrapped(
-            "Collect from the maid or this page. A refusal leaves the money with her; talk to her about your cut. OK means she keeps the money and is more likely to refuse next time.");
-        if (const int best = OME::Management::BestManagementSkill(); best >= 0) {
-            ImGuiMCP::Text("Best social skill: %d", best);
-        }
-        ImGuiMCP::TextWrapped(
-            "Post here sets the contract venue to the player's current location; the NPC's AI route is not moved.");
-        ImGuiMCP::TextWrapped(
-            "Release discards any uncollected share; Collect first.");
-        ImGuiMCP::TextWrapped(
-            "Recruit: Persuasion 75, or 50 if converted by deception. Honest/forced keep 75.");
-        ImGuiMCP::TextWrapped(
-            "Only an actual Milk Maid can be recruited.");
-    }
-
-    void __stdcall renderBloodline()
-    {
-        PageStyle style;
-        auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!player) {
-            ImGuiMCP::Text("No player loaded.");
-            return;
-        }
-
-        OME::Bloodline::SyncPlayer(player);
-        const auto kind = OME::Bloodline::DetectKind(player);
-        const auto race = OME::Bloodline::DetectRace(player);
-        const auto sex = OME::Bloodline::DetectSex(player);
-        const auto nodes = OME::Bloodline::PlayerNodes();
-        const auto maleNodes = OME::Bloodline::PlayerMaleNodes();
-        const int  points = OME::Bloodline::PlayerPoints();
-        const int  semenPoints = OME::Bloodline::PlayerSemenPoints();
-        const auto fullState = OME::State::Find(player->GetFormID());
-        const auto femaleRanks = OME::Bloodline::EffectiveRanks(nodes,
-            fullState ? fullState->bloodlineRanks : 0,
-            OME::Bloodline::NodeSex::Female);
-        const auto maleRanks = OME::Bloodline::EffectiveRanks(maleNodes,
-            fullState ? fullState->bloodlineMaleRanks : 0,
-            OME::Bloodline::NodeSex::Male);
-        const int  femaleEarned = OME::Bloodline::EffectiveEarned(nodes, points,
-            fullState ? fullState->bloodlineEarned : 0,
-            OME::Bloodline::NodeSex::Female);
-        const int  maleEarned = OME::Bloodline::EffectiveEarned(maleNodes,
-            semenPoints, fullState ? fullState->bloodlineSemenEarned : 0,
-            OME::Bloodline::NodeSex::Male);
-        const bool magelight = OME::Magelight::IsRegistered();
-
-        ImGuiMCP::SeparatorText("Current bloodline");
-        ImGuiMCP::Text("Bloodline: %s | Race: %s | Sex: %s",
-            OME::Bloodline::KindLabel(kind).c_str(),
-            OME::Bloodline::RaceName(race),
-            OME::Bloodline::SexLabel(sex).c_str());
-        ImGuiMCP::Text("Milk Maid level: %d | points: %d | next %.1f L | progress %.1f L",
-            femaleEarned, points, OME::Bloodline::NextMilkPointCost(femaleEarned),
-            OME::Bloodline::PlayerProgress());
-        ImGuiMCP::Text("Seed level: %d | points: %d | next %.1f L | progress %.1f L",
-            maleEarned, semenPoints, OME::Bloodline::NextSemenPointCost(maleEarned),
-            OME::Bloodline::PlayerSemenProgress());
-        ImGuiMCP::Text("Magelight tree page: %s",
-            magelight ? "registered" : "NOT AVAILABLE");
-        ImGuiMCP::TextWrapped(
-            "The bloodline tree is a gameplay UI, not a settings page. It is "
-            "only available through Magelight (launcher entry or F11). This "
-            "MCM page is status/debug data only and cannot unlock nodes.");
-        if (!magelight) {
-            ImGuiMCP::TextWrapped(
-                "Magelight UI is required to access the trees. Install/load "
-                "Magelight and enable its OMilk Economy page.");
-        }
-
-        ImGuiMCP::SeparatorText("Tree state (debug)");
-        for (int tree = 0; tree < 2; ++tree) {
-            const auto nodeSex = tree == 0 ?
-                                     OME::Bloodline::NodeSex::Female :
-                                     OME::Bloodline::NodeSex::Male;
-            const auto mask = tree == 0 ? nodes : maleNodes;
-            const auto rankPack = tree == 0 ? femaleRanks : maleRanks;
-            const char* treeName = tree == 0 ? "Milk" : "Seed";
-            for (int row = 1; row <= 6; ++row) {
-                bool any = false;
-                for (const auto& node : OME::Bloodline::Nodes()) {
-                    if (node.kind != kind || node.sex != nodeSex ||
-                        node.row != row) {
-                        continue;
-                    }
-                    if (!any) {
-                        ImGuiMCP::SeparatorText(
-                            std::format("{} â€” Row {}", treeName, row).c_str());
-                        any = true;
-                    }
-                    const int nodeRank = OME::Bloodline::RankOfNode(
-                        node, rankPack);
-                    const bool unlocked = nodeRank > 0;
-                    const bool hasPrereq = node.prerequisite == OME::Bloodline::kNone ||
-                                           (mask & node.prerequisite) != 0;
-                    const int gateLevel = node.requiredLevel > 0 ?
-                                              (std::max)(1, node.requiredLevel / 4) :
-                                              0;
-                    const int currentLevel =
-                        node.sex == OME::Bloodline::NodeSex::Male ?
-                            maleEarned :
-                            femaleEarned;
-                    const bool levelOk = gateLevel <= 0 ||
-                                         currentLevel >= gateLevel;
-                    const auto localizedName = OME::Bloodline::NodeName(node);
-                    const auto localizedEffect =
-                        OME::Bloodline::NodeEffectText(node, nodeRank);
-                    ImGuiMCP::Text("%s [Rank %d/%d]", localizedName.c_str(),
-                        nodeRank, node.maxRank);
-                    ImGuiMCP::Indent();
-                    ImGuiMCP::TextWrapped("%s",
-                        OME::Bloodline::NodeDescription(node).c_str());
-                    ImGuiMCP::Text("Current: %s", localizedEffect.c_str());
-                    if (gateLevel > 0) {
-                        ImGuiMCP::Text("Requires Milk Maid level %d (current %d)",
-                            gateLevel, currentLevel);
-                    } else {
-                        ImGuiMCP::Text("No level requirement");
-                    }
-                    ImGuiMCP::Text("Prerequisite: %s | Level gate: %s | Cost: %d",
-                        hasPrereq ? "ok" : "pending",
-                        levelOk ? "ok" : "pending",
-                        node.cost);
-                    ImGuiMCP::Unindent();
-                }
-            }
-        }
-
-        ImGuiMCP::SeparatorText("NPC bloodline and race traits");
-        ImGuiMCP::TextWrapped(
-            "NPC Milk Maids can roll vampire/werewolf bloodline traits (one is "
-            "guaranteed) and one matching racial trait with a probability, not "
-            "as a forced trait. Reroll initial/rule maids to generate the new "
-            "pool on an existing save.");
     }
 
     void __stdcall renderIntegrations()
@@ -1625,16 +1217,6 @@ namespace OME::SettingsMenu
         g_pageGeneral = OME::Locale::Get("menu.general");
         g_pageProduction = OME::Locale::Get("menu.production");
         g_pageEconomy = OME::Locale::Get("menu.economy");
-        g_pageMarket = OME::Locale::Get("menu.market");
-        if (g_pageMarket.empty() || g_pageMarket == "menu.market") {
-            g_pageMarket = "Market";
-        }
-        g_pageManagement = OME::Locale::Get("menu.management");
-        g_pageBloodline = OME::Locale::Get("menu.bloodline");
-        g_pageTraits = OME::Locale::Get("menu.traits");
-        if (g_pageTraits.empty() || g_pageTraits == "menu.traits") {
-            g_pageTraits = "Traits";
-        }
         g_pageIntegrations = OME::Locale::Get("menu.integrations");
         g_pageLanguage = OME::Locale::Get("menu.language");
         g_pageDebug = OME::Locale::Get("menu.debug");
@@ -1643,12 +1225,6 @@ namespace OME::SettingsMenu
         AddSectionItem(g_pageGeneral, renderGeneral);
         AddSectionItem(g_pageProduction, renderProduction);
         AddSectionItem(g_pageEconomy, renderEconomy);
-        AddSectionItem(g_pageMarket, renderMarket);
-        if (OME::Features::SecondaryEnabled()) {
-            AddSectionItem(g_pageManagement, renderManagement);
-            AddSectionItem(g_pageBloodline, renderBloodline);
-        }
-        AddSectionItem(g_pageTraits, renderTraits);
         AddSectionItem(g_pageIntegrations, renderIntegrations);
         AddSectionItem(g_pageLanguage, renderLanguage);
         AddSectionItem(g_pageDebug, renderDebug);
