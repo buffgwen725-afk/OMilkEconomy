@@ -292,8 +292,9 @@ namespace
                 }
             }
 
-            // Generic SunHelm-style HUD gating. MenuOpenCloseEvent is emitted by
-            // Skyrim Souls RE unpaused menus too, unlike menu-mode-only logic.
+            // Generic SunHelm-style HUD gating. MenuOpenCloseEvent is emitted
+            // even for menus that do not pause the game, unlike menu-mode-only
+            // logic. No menu mod is required for this path.
             if (a_event->menuName != RE::HUDMenu::MENU_NAME) {
                 if (a_event->opening) {
                     OME::Widgets::SetEnabled(false);
@@ -340,7 +341,7 @@ namespace
                 flushNotificationsIfInGameplay();
             }
             // The HUD hide/show is handled by the generic MenuOpenCloseEvent
-            // path below, which also covers Skyrim Souls RE unpaused menus.
+            // path below, which also covers menus that do not pause the game.
 
             return RE::BSEventNotifyControl::kContinue;
         }

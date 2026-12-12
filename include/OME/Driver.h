@@ -32,6 +32,13 @@ namespace OME::Driver
     // normal game-time delta gate. Never schedules a task chain.
     void Heartbeat();
 
+    // True when any engine menu that should suppress the HUD/heartbeat is
+    // open, including menus that do not pause the game. a_ignore lets a close
+    // handler skip the menu that is currently closing. No menu mod is
+    // required or detected.
+    [[nodiscard]] bool IsBlockingMenuOpen(
+        std::string_view a_ignore = {}) noexcept;
+
     // Cell-entry catch-up: advances the player and the new cell's NPCs using
     // their persisted lastProductionAt. Large NPC gaps are queued and spread
     // over later ticks.

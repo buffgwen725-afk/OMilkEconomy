@@ -69,9 +69,11 @@ namespace
 
     std::atomic<bool> g_heartbeatRegistered{ false };
 
-    // Skyrim Souls RE (and similar unpaused-menu mods) leaves GameIsPaused()
-    // false while menus are open. Never run production inside these menus;
-    // instead the menu-close handler catches up with the accumulated game time.
+    // Menu names that suppress the HUD and the production heartbeat. These are
+    // plain RE::UI string checks: no menu mod is required, detected or
+    // referenced at runtime. Some menu mods leave GameIsPaused() false while a
+    // menu is open, so production must not run inside these menus; the
+    // menu-close handler catches up with the accumulated game time instead.
     constexpr std::array kBlockingMenus{
         std::string_view{ "BarterMenu" },
         std::string_view{ "Book Menu" },
@@ -113,17 +115,7 @@ namespace
         if (!ui || ui->GameIsPaused()) {
             return false;
         }
-        if (ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME) ||
-            ui->IsMenuOpen(RE::FaderMenu::MENU_NAME) ||
-            ui->IsMenuOpen(RE::MainMenu::MENU_NAME)) {
-            return false;
-        }
-        for (const auto name : kBlockingMenus) {
-            if (ui->IsMenuOpen(name)) {
-                return false;
-            }
-        }
-        return true;
+        return !OME::Driver::IsBlockingMenuOpen();
     }
 
     // Event-driven heartbeat: no self-rescheduling task chain. Input and menu
@@ -534,6 +526,32 @@ namespace OME::Driver
     TickStats GetTickStats() noexcept
     {
         return g_tickStats;
+    }
+
+    bool IsBlockingMenuOpen(std::string_view a_ignore) noexcept
+    {
+        auto* ui = RE::UI::GetSingleton();
+        if (!ui) {
+            return false;
+        }
+        if (a_ignore != RE::LoadingMenu::MENU_NAME &&
+            ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME)) {
+            return true;
+        }
+        if (a_ignore != RE::FaderMenu::MENU_NAME &&
+            ui->IsMenuOpen(RE::FaderMenu::MENU_NAME)) {
+            return true;
+        }
+        if (a_ignore != RE::MainMenu::MENU_NAME &&
+            ui->IsMenuOpen(RE::MainMenu::MENU_NAME)) {
+            return true;
+        }
+        for (const auto name : kBlockingMenus) {
+            if (name != a_ignore && ui->IsMenuOpen(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     void Heartbeat()

@@ -289,8 +289,8 @@ namespace
         }
         show = show || hasSemen;
         // The menu event normally hides the HUD before the next refresh. The
-        // explicit menu check is a safety net for unpaused menus (Skyrim Souls)
-        // and for refreshes that race the menu-open event.
+        // explicit menu check is a safety net for menus that do not pause the
+        // game and for refreshes that race the menu-open event.
         const bool menuOpen = OME::Driver::IsBlockingMenuOpen();
         j["visible"] = show &&
                        g_hudVisible.load(std::memory_order_acquire) &&
