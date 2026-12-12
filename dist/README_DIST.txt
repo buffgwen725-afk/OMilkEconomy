@@ -38,7 +38,8 @@ FOMOD feature sets:
   integrations. The skill trees, traits and management actions are disabled,
   and no Magelight page is installed. Existing tree skill buffs are removed on
   load. You can switch to full features later by adding the optional component
-  (page + marker).
+  (page + marker). OStim is still required for Core only; the core guards keep
+  the plugin inactive without it.
 - UI text, the tree and Maids use `locale.ini` (en/es included; other
   languages fall back to English).
 - **TABHOLD / Tween Menu Overhaul (optional)**: the package ships

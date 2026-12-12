@@ -1,6 +1,6 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
   <moduleName>OMilkEconomy</moduleName>
-  <!-- OStim is a HARD REQUIREMENT for the OStim scene track and for Drink/Milk Other; it is verified at install time through OStim.esp. There is no custom animation graph: Milk Self and conversion use native ZaZ events, and Drink/Milk Other use OStim scenes directly. -->
+  <!-- OStim is a HARD REQUIREMENT for every feature set, including Core only: the core guards keep the plugin inactive without it. It is verified at install time through OStim.esp. There is no custom animation graph: Milk Self and conversion use native ZaZ events, and Drink/Milk Other use OStim scenes directly. -->
   <moduleDependencies operator="And">
     <fileDependency file="OStim.esp" state="Active" />
   </moduleDependencies>
