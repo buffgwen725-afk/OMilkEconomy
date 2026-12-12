@@ -106,6 +106,10 @@
   .badge.yield { border-color:#3f6b3f; color:var(--yield); }
   .badge.quality { border-color:#3d5b6b; color:var(--quality); }
   .badge.commerce { border-color:#7a6134; color:var(--commerce); } .badge.extraction { border-color:#6b4a7a; color:var(--extraction); }
+  .badge.negotiation { border-color:#3f6b3f; color:var(--yield); }
+  .badge.logistics { border-color:#3d5b6b; color:var(--quality); }
+  .badge.reputation { border-color:#7a6134; color:var(--commerce); }
+  .badge.welfare { border-color:#6b4a7a; color:var(--extraction); }
   .detail-panel { width:296px; flex:0 0 296px; background:var(--panel);
     border:1px solid var(--border); border-radius:8px; padding:11px 12px;
     overflow:auto; }
@@ -551,14 +555,14 @@
         <div class="brand-sigil">M</div>
         <div>
           <div class="brand-title">OMilk Economy</div>
-          <div class="brand-sub" id="subtitle">Bloodline tree</div>
+          <div class="brand-sub" id="subtitle">Skill trees</div>
         </div>
       </div>
       <div class="side-rule"></div>
       <nav class="side-nav">
         <button id="tabOverview" class="active"><span class="nav-glyph">◈</span><span class="nav-text">Overview</span></button>
         <button id="tabManagement"><span class="nav-glyph">◉</span><span class="nav-text">Maids</span></button>
-        <button id="tabBloodline"><span class="nav-glyph">✦</span><span class="nav-text">Bloodline</span></button>
+        <button id="tabBloodline"><span class="nav-glyph">✦</span><span class="nav-text">Skill Trees</span></button>
         <button id="tabMarket"><span class="nav-glyph">◍</span><span class="nav-text">Market</span></button>
         <button id="tabCodex"><span class="nav-glyph">❖</span><span class="nav-text">Codex</span></button>
       </nav>
@@ -647,7 +651,6 @@
           <div class="summary-chips" id="maidSummary"></div>
           <div class="hint" id="managementHint" style="margin-bottom:8px"></div>
           <div class="hint" id="marketHint" style="margin-bottom:8px"></div>
-          <div class="card" id="managementTreePanel" style="margin-bottom:8px"></div>
           <div class="toolbar">
             <button id="filterAll" class="active">All maids</button>
             <button id="filterManaged">Managed only</button>
@@ -673,6 +676,7 @@
             <div class="trees" id="treeTabs" hidden>
               <button id="treeMilk" class="tree-tab active">Milk tree</button>
               <button id="treeSeed" class="tree-tab">Seed tree</button>
+              <button id="treeManagement" class="tree-tab">Management tree</button>
             </div>
             <div class="hint" id="hint"></div>
           </section>
@@ -853,7 +857,8 @@
       state.traits = Array.isArray(data.traits) ? data.traits : [];
       rebuildTraitIndex();
       if (!state.trees[state.tree]) {
-        state.tree = state.trees.female ? 'female' : (state.trees.male ? 'male' : 'female');
+        state.tree = state.trees.female ? 'female' :
+          (state.trees.male ? 'male' : 'management');
       }
       applyLabels();
       $('syncState').textContent = 'Live';
@@ -890,10 +895,10 @@
       const el = document.querySelector('#' + id + ' .nav-text');
       if (el) el.textContent = U(key, fallback);
     };
-    $('subtitle').textContent = U('subtitle', 'Bloodline tree');
+    $('subtitle').textContent = U('subtitle', 'Skill trees');
     setNav('tabOverview', 'tabOverview', 'Overview');
     setNav('tabManagement', 'tabMaids', 'Maids');
-    setNav('tabBloodline', 'tabBloodline', 'Bloodline');
+    setNav('tabBloodline', 'tabBloodline', 'Skill Trees');
     setNav('tabMarket', 'tabMarket', 'Market');
     setNav('tabCodex', 'tabCodex', 'Codex');
     $('refresh').textContent = U('refresh', 'Refresh');
@@ -905,6 +910,7 @@
     $('lblPoints').textContent = U('pointsLabel', 'Points');
     $('treeMilk').textContent = U('milkTree', 'Milk tree');
     $('treeSeed').textContent = U('seedTree', 'Seed tree');
+    $('treeManagement').textContent = U('managementTree', 'Management tree');
     $('hint').textContent = U('hint', '');
     $('managementHint').textContent = U('managementHint', '');
     $('filterAll').textContent = U('filterAll', 'All maids');
@@ -1463,7 +1469,8 @@
     const pages = {
       overview: ['pageOverviewTitle', 'Overview', 'pageOverviewSub', 'Your ledger'],
       management: ['pageMaidsTitle', 'Maids', 'pageMaidsSub', 'Roster, contracts and quotas'],
-      bloodline: ['pageBloodlineTitle', 'Bloodline', 'pageBloodlineSub', 'Milk and seed trees'],
+      bloodline: ['pageBloodlineTitle', 'Skill Trees', 'pageBloodlineSub',
+        'Milk, seed and management trees'],
       market: ['pageMarketTitle', 'Market', 'pageMarketSub', 'City demand and prices'],
       codex: ['pageCodexTitle', 'Codex', 'pageCodexSub', 'Traits and passives']
     };
@@ -1485,35 +1492,36 @@
   }
 
   function branchClass(branch) {
-    return branch === 1 ? 'yield' : branch === 2 ? 'quality' : branch === 3 ? 'commerce' : branch === 4 ? 'extraction' : 'root';
+    if (branch === 1) return 'yield';
+    if (branch === 2) return 'quality';
+    if (branch === 3) return 'commerce';
+    if (branch === 4) return 'extraction';
+    if (branch === 5) return 'negotiation';
+    if (branch === 6) return 'logistics';
+    if (branch === 7) return 'reputation';
+    if (branch === 8) return 'welfare';
+    return 'root';
   }
   function branchColor(branch) {
-    return branch === 1 ? 'var(--yield)' : branch === 2 ? 'var(--quality)' :
-      branch === 3 ? 'var(--commerce)' : branch === 4 ? 'var(--extraction)' : 'var(--accent)';
-  }
-  function branchBase(branch) {
-    return branch === 1 ? 1 : branch === 2 ? 6 : branch === 3 ? 11 :
-      branch === 4 ? 16 : 0;
-  }
-  function branchIndex(node) {
-    const branch = Number(node.branch) || 0;
-    if (branch === 0) return 0;
-    const slot = Number(node.slot) || 0;
-    return Math.max(0, Math.min(4, slot - branchBase(branch)));
+    if (branch === 1 || branch === 5) return 'var(--yield)';
+    if (branch === 2 || branch === 6) return 'var(--quality)';
+    if (branch === 3 || branch === 7) return 'var(--commerce)';
+    if (branch === 4 || branch === 8) return 'var(--extraction)';
+    return 'var(--accent)';
   }
   function nodePosition(node) {
     const branch = Number(node.branch) || 0;
     const row = Number(node.row) || 1;
-    const index = branchIndex(node);
+    const fork = Number(node.fork) || 0;
     let x = 50;
-    if (branch === 1) x = 12;
-    if (branch === 2) x = 37;
-    if (branch === 3) x = 63;
-    if (branch === 4) x = 88;
-    // Row 4 is a two-way fork: both children start from the same row-3 node
+    if (branch === 1 || branch === 5) x = 12;
+    if (branch === 2 || branch === 6) x = 37;
+    if (branch === 3 || branch === 7) x = 63;
+    if (branch === 4 || branch === 8) x = 88;
+    // Row 3 is a two-way fork: both children start from the same row-2 node
     // and sit left/right of the branch spine.
-    if (index === 2) x -= 6.5;
-    if (index === 3) x += 6.5;
+    if (fork < 0) x -= 6.5;
+    if (fork > 0) x += 6.5;
     const y = branch === 0 ? 91 : 76 - (row - 2) * 16;
     return { x, y };
   }
@@ -1529,9 +1537,9 @@
   }
   function nodeCard(node, onSelect) {
     const card = document.createElement('div');
-    const index = branchIndex(node);
+    const fork = Number(node.fork) || 0;
     card.className = 'tree-node ' + branchClass(Number(node.branch)) +
-      (index === 2 || index === 3 ? ' fork' : '') +
+      (fork ? ' fork' : '') +
       (node.rank > 0 ? ' unlocked' : '') +
       (node.canAllocate || node.canUnlock || node.canUpgrade ? ' available' : '') +
       (node.rank > 0 ? '' : ' locked');
@@ -1577,7 +1585,7 @@
     const cost = document.createElement('span');
     cost.textContent = node.rank > 0 ?
       (node.rank >= node.maxRank ? U('maxed', 'Maxed') :
-        format(U('upgradeCost', 'Upgrade 1 point'))) :
+        format(U('upgradeCostN', 'Upgrade {0} point(s)'), node.nextCost)) :
       format(U('cost', 'Cost {0} point(s)'), node.cost);
     foot.appendChild(cost);
 
@@ -1634,12 +1642,15 @@
         svg.appendChild(line);
       }
     }
-    const labels = [
-      [12, U('branchYield', 'Yield')],
-      [37, U('branchQuality', 'Quality')],
-      [63, U('branchCommerce', 'Commerce')],
-      [88, U('branchExtraction', 'Extraction')]
-    ];
+    const labels = [];
+    const seenBranches = new Set();
+    for (const node of tree.nodes) {
+      const branch = Number(node.branch) || 0;
+      if (branch === 0 || seenBranches.has(branch)) continue;
+      seenBranches.add(branch);
+      const pos = nodePosition(node);
+      labels.push([pos.x, node.branchName || '']);
+    }
     for (const [x, text] of labels) {
       const label = document.createElement('div');
       label.className = 'branch-label';
@@ -1799,7 +1810,10 @@
       U('maxRank', 'Maximum rank reached');
     const gate = document.createElement('div');
     gate.className = 'effect';
-    if (node.npcGrowth) {
+    if (node.managementTree) {
+      gate.textContent = U('managementTreeHint',
+        'Spend management points earned from completed contracts.');
+    } else if (node.npcGrowth) {
       gate.textContent = U('npcGrowth', 'NPC growth: level gates are ignored; independent maids allocate automatically.');
     } else if (Number(node.requiredLevel) > 0) {
       gate.textContent = format(U('requires', 'Requires Milk Maid level {0} — current {1}'),
@@ -1811,7 +1825,7 @@
     cost.className = 'pill ' + (node.unlocked ? 'gold' : '');
     cost.textContent = (Number(node.rank) || 0) > 0 ?
       ((Number(node.rank) || 0) >= (Number(node.maxRank) || 5) ? U('maxed', 'Maxed') :
-        format(U('upgradeCost', 'Upgrade 1 point'))) :
+        format(U('upgradeCostN', 'Upgrade {0} point(s)'), node.nextCost)) :
       format(U('cost', 'Cost {0} point(s)'), node.cost);
     const actions = document.createElement('div');
     actions.className = 'actions';
@@ -1828,9 +1842,12 @@
     if (!btn.disabled) {
       const info = document.createElement('span');
       info.className = 'pill ok';
-      info.textContent = (options.npc ?
+      const pointLabel = options.npc ?
         U('npcPoints', 'NPC points') :
-        U('pointsLabel', 'Points')) + ': ' + (Number(tree.points) || 0);
+        (node.managementTree ?
+          U('managementPoints', 'Management points') :
+          U('pointsLabel', 'Points'));
+      info.textContent = pointLabel + ': ' + (Number(tree.points) || 0);
       actions.appendChild(info);
     }
     panel.append(title, meta, pipsRow, desc, traitLine, now, next, gate, cost,
@@ -1849,36 +1866,54 @@
     $('kind').textContent = state.bloodline;
     $('race').textContent = state.race;
     $('sex').textContent = state.sex;
-    $('masteryLabel').textContent = state.tree === 'male' ?
-      U('seedMastery', 'Seed Mastery') : U('milkMastery', 'Milk Mastery');
+    $('lblLevel').textContent = state.tree === 'management' ?
+      U('managementEarnedLabel', 'Earned') :
+      U('levelLabel', 'Milk Maid level');
+    $('masteryLabel').textContent = state.tree === 'management' ?
+      U('managementMastery', 'Management Mastery') :
+      (state.tree === 'male' ?
+        U('seedMastery', 'Seed Mastery') : U('milkMastery', 'Milk Mastery'));
     $('rank').textContent = (Number(tree.unlocked) || 0) + '/' +
       (Number(tree.maxRank) || 16) + ' ' + U('nodes', 'nodes') + ' · ' +
       (Number(tree.totalRanks) || 0) + '/' +
       (Number(tree.maxTotalRanks) || 0) + ' ' + U('ranks', 'ranks');
     $('points').textContent = points;
     $('level').textContent = Number(tree.level || tree.earned || 0);
-    $('progressText').textContent = progress.toFixed(1) + ' / ' +
-      progressMax.toFixed(1) + ' L';
-    $('progress').style.width = Math.max(0, Math.min(100,
-      progress / progressMax * 100)) + '%';
+    if (state.tree === 'management') {
+      $('progressText').textContent = format(
+        U('managementEarned', 'Earned {0} points'),
+        Number(tree.earned) || 0);
+      $('progress').style.width = '100%';
+    } else {
+      $('progressText').textContent = progress.toFixed(1) + ' / ' +
+        progressMax.toFixed(1) + ' L';
+      $('progress').style.width = Math.max(0, Math.min(100,
+        progress / progressMax * 100)) + '%';
+    }
 
-    const dual = state.showFemale && state.showMale;
-    $('treeTabs').hidden = !dual;
+    $('treeTabs').hidden = !(state.trees.female || state.trees.male ||
+      state.trees.management);
+    $('treeMilk').hidden = !state.trees.female;
+    $('treeSeed').hidden = !state.trees.male;
+    $('treeManagement').hidden = !state.trees.management;
     $('treeMilk').classList.toggle('active', state.tree === 'female');
     $('treeSeed').classList.toggle('active', state.tree === 'male');
+    $('treeManagement').classList.toggle('active',
+      state.tree === 'management');
 
     const onSelect = (node) => {
       state.selectedNodeId = node.id;
       render();
     };
-    renderTree($('treeCanvas'), tree, { onSelect, panKey: 'bloodline-' + state.tree });
+    renderTree($('treeCanvas'), tree, { onSelect, panKey: 'skill-' + state.tree });
     let selected = tree.nodes.find((n) => n.id === state.selectedNodeId);
     if (!selected) {
       selected = tree.nodes.find((n) => n.unlocked) || tree.nodes[0];
     }
     renderNodeDetail($('nodeDetail'), tree, selected, {
       npc: false,
-      onAction: (node) => send('unlock', node.id)
+      onAction: (node) => state.tree === 'management' ?
+        send('manage', 'treeunlock:' + node.id) : send('unlock', node.id)
     });
   }
 
@@ -1909,56 +1944,7 @@
     return parts.join(' · ');
   }
 
-  function renderManagementTree() {
-    const panel = $('managementTreePanel');
-    if (!panel) return;
-    const mt = state.managementTree || {};
-    const skills = Array.isArray(mt.skills) ? mt.skills : [];
-    panel.innerHTML = '';
-    const head = document.createElement('div');
-    head.className = 'row';
-    head.style.marginBottom = '7px';
-    const title = document.createElement('b');
-    title.textContent = U('managementTree', 'Management skill tree');
-    const points = document.createElement('span');
-    points.className = 'muted';
-    points.textContent = format(U('managementPoints', 'points {0} · earned {1}'),
-      Number(mt.points) || 0, Number(mt.earned) || 0);
-    head.append(title, points);
-    panel.appendChild(head);
-    if (!skills.length) return;
-    const grid = document.createElement('div');
-    grid.style.display = 'grid';
-    grid.style.gridTemplateColumns = 'repeat(auto-fill,minmax(220px,1fr))';
-    grid.style.gap = '7px';
-    for (const skill of skills) {
-      const card = document.createElement('div');
-      card.style.border = '1px solid var(--border)';
-      card.style.background = 'rgba(8,10,14,.35)';
-      card.style.padding = '7px 8px';
-      const name = document.createElement('div');
-      name.style.color = 'var(--gold)';
-      name.textContent = (skill.name || '') + '  ' +
-        (Number(skill.rank) || 0) + '/' + (Number(skill.maxRank) || 3);
-      const desc = document.createElement('div');
-      desc.className = 'muted';
-      desc.style.fontSize = '10px';
-      desc.textContent = format(U('managementNodeDesc', '{0} · +{1} per rank · cost {2}'),
-        skill.description || '', Number(skill.perRank) || 0, Number(skill.cost) || 1);
-      const btn = document.createElement('button');
-      btn.textContent = (Number(skill.rank) || 0) === 0 ? U('unlock', 'Unlock') : '+';
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        send('manage', 'treeunlock:' + (Number(skill.id) || 0));
-      });
-      card.append(name, desc, btn);
-      grid.appendChild(card);
-    }
-    panel.appendChild(grid);
-  }
-
   function renderManagement() {
-    renderManagementTree();
     const grid = $('maids');
     grid.textContent = '';
     const all = state.management || [];
@@ -2267,6 +2253,7 @@
   $('overviewCodexLink').addEventListener('click', () => showTab('codex'));
   $('treeMilk').addEventListener('click', () => showTree('female'));
   $('treeSeed').addEventListener('click', () => showTree('male'));
+  $('treeManagement').addEventListener('click', () => showTree('management'));
   $('refresh').addEventListener('click', () => send('refresh'));
   $('close').addEventListener('click', () => send('close'));
   $('filterAll').addEventListener('click', () => { state.filter = 'all'; renderManagement(); });

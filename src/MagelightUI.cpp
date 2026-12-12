@@ -674,6 +674,16 @@ namespace
                 entry["row"] = node.row;
                 entry["slot"] = node.slot;
                 entry["branch"] = node.branch;
+                int branchIndex = 0;
+                if (node.branch != 0) {
+                    const int base = node.branch == 1 ? 1 :
+                                     node.branch == 2 ? 6 :
+                                     node.branch == 3 ? 11 : 16;
+                    branchIndex = (std::clamp)(
+                        static_cast<int>(node.slot) - base, 0, 4);
+                }
+                entry["fork"] = branchIndex == 2 ? -1 :
+                                branchIndex == 3 ? 1 : 0;
                 entry["branchName"] = text.branchName;
                 entry["rank"] = nodeRank;
                 entry["maxRank"] = node.maxRank;
@@ -704,6 +714,141 @@ namespace
             tree["unlocked"] = unlockedNodes;
             tree["rank"] = unlockedNodes;
             tree["maxRank"] = OME::Bloodline::kSlotsPerTree;
+            tree["totalRanks"] = totalRanks;
+            tree["maxTotalRanks"] = maxTotalRanks;
+            tree["nodes"] = std::move(nodeJson);
+            return tree;
+        };
+
+        const auto managementBranchName = [&](std::uint8_t a_branch) {
+            switch (static_cast<OME::Management::TreeBranch>(a_branch)) {
+            case OME::Management::TreeBranch::Negotiation:
+                return label("management.branch.negotiation", "Negotiation");
+            case OME::Management::TreeBranch::Logistics:
+                return label("management.branch.logistics", "Logistics");
+            case OME::Management::TreeBranch::Reputation:
+                return label("management.branch.reputation", "Reputation");
+            case OME::Management::TreeBranch::Welfare:
+                return label("management.branch.welfare", "Welfare");
+            default:
+                return label("management.branch.root", "Root");
+            }
+        };
+        const auto managementEffectText =
+            [](const OME::Management::TreeSkillInfo& a_skill, int a_rank) {
+                if (a_rank <= 0) {
+                    return std::string{};
+                }
+                const double value =
+                    static_cast<double>(a_skill.perRank) * a_rank;
+                switch (a_skill.effect) {
+                case OME::Management::TreeEffect::RefusalReduction:
+                    return std::format("{:+.2f}% refusal chance",
+                        value * 100.0);
+                case OME::Management::TreeEffect::ShareBonus:
+                    return std::format("{:+.2f}% player share",
+                        value * 100.0);
+                case OME::Management::TreeEffect::QuotaBonus:
+                    return std::format("{:+.2f}% quota reward",
+                        value * 100.0);
+                case OME::Management::TreeEffect::PurchaseChance:
+                    return std::format("{:+.2f} purchase chance points",
+                        value);
+                }
+                return std::string{};
+            };
+        const auto buildManagementTree = [&]() {
+            const auto skills = OME::Management::TreeSkills();
+            const int points = OME::Management::ManagementPoints();
+            const int earned = OME::Management::ManagementEarned();
+            std::uint32_t mask = 0;
+            for (const auto& skill : skills) {
+                if (OME::Management::TreeRank(skill.slot) > 0) {
+                    mask |= skill.bit;
+                }
+            }
+            nlohmann::json tree;
+            tree["points"] = points;
+            tree["earned"] = earned;
+            tree["progress"] = 0.0;
+            tree["progressMax"] = 1.0;
+            tree["level"] = earned;
+            tree["maxNodes"] = skills.size();
+            tree["npc"] = false;
+            tree["managed"] = false;
+            tree["kind"] = "management";
+            int unlockedNodes = 0;
+            int totalRanks = 0;
+            int maxTotalRanks = 0;
+            auto nodeJson = nlohmann::json::array();
+            for (std::size_t i = 0; i < skills.size(); ++i) {
+                const auto& skill = skills[i];
+                const int rank = OME::Management::TreeRank(skill.slot);
+                const bool unlocked = rank > 0;
+                const bool prereq = skill.prerequisite == 0 ||
+                    (mask & skill.prerequisite) == skill.prerequisite;
+                const bool canUnlock = !unlocked && prereq &&
+                    points >= skill.cost;
+                const bool canUpgrade = unlocked &&
+                    rank < skill.maxRank && points >= skill.cost;
+                if (unlocked) {
+                    ++unlockedNodes;
+                }
+                totalRanks += rank;
+                maxTotalRanks += skill.maxRank;
+
+                std::uint32_t parentID = UINT32_MAX;
+                auto parents = nlohmann::json::array();
+                if (skill.prerequisite != 0) {
+                    for (std::size_t p = 0; p < skills.size(); ++p) {
+                        if ((skill.prerequisite & skills[p].bit) != 0) {
+                            if (parentID == UINT32_MAX) {
+                                parentID = static_cast<std::uint32_t>(p);
+                            }
+                            parents.push_back(
+                                static_cast<std::uint32_t>(p));
+                        }
+                    }
+                }
+
+                nlohmann::json entry;
+                entry["id"] = static_cast<std::uint32_t>(i);
+                entry["parentId"] = parentID;
+                entry["parents"] = std::move(parents);
+                entry["name"] = skill.name ? skill.name : "";
+                entry["description"] =
+                    skill.description ? skill.description : "";
+                entry["cost"] = skill.cost;
+                entry["row"] = skill.row;
+                entry["slot"] = skill.slot;
+                entry["branch"] = skill.branch == 0 ?
+                    0 : static_cast<std::uint8_t>(skill.branch + 4);
+                entry["branchName"] =
+                    managementBranchName(skill.branch);
+                entry["fork"] = static_cast<int>(skill.fork);
+                entry["rank"] = rank;
+                entry["maxRank"] = skill.maxRank;
+                entry["unlocked"] = unlocked;
+                entry["prereq"] = prereq;
+                entry["skillOk"] = true;
+                entry["levelOk"] = true;
+                entry["requiredLevel"] = 0;
+                entry["skillValue"] = earned;
+                entry["level"] = 0;
+                entry["npcGrowth"] = false;
+                entry["managementTree"] = true;
+                entry["canUnlock"] = canUnlock;
+                entry["canUpgrade"] = canUpgrade;
+                entry["canAllocate"] = canUnlock || canUpgrade;
+                entry["nextCost"] = skill.cost;
+                entry["effect"] = managementEffectText(skill, rank);
+                entry["nextEffect"] = rank < skill.maxRank ?
+                    managementEffectText(skill, rank + 1) : std::string{};
+                nodeJson.push_back(std::move(entry));
+            }
+            tree["unlocked"] = unlockedNodes;
+            tree["rank"] = unlockedNodes;
+            tree["maxRank"] = skills.size();
             tree["totalRanks"] = totalRanks;
             tree["maxTotalRanks"] = maxTotalRanks;
             tree["nodes"] = std::move(nodeJson);
@@ -848,10 +993,12 @@ namespace
                 state.exists ? state.maleRanks : 0,
                 malePoints, maleProgress, maleEarned, false, false, player);
         }
+        auto managementTree = buildManagementTree();
+        trees["management"] = managementTree;
         json["ui"] = {
             { "lang", OME::Locale::Language() },
-            { "subtitle", label("bloodline.ui.subtitle", "Bloodline tree") },
-            { "tabBloodline", label("bloodline.ui.tabBloodline", "Bloodline") },
+            { "subtitle", label("bloodline.ui.subtitle", "Skill trees") },
+            { "tabBloodline", label("bloodline.ui.tabBloodline", "Skill Trees") },
             { "tabManagement", label("bloodline.ui.tabManagement", "Management") },
             { "refresh", label("bloodline.ui.refresh", "Refresh") },
             { "close", label("bloodline.ui.close", "Close") },
@@ -865,13 +1012,22 @@ namespace
             { "pointsLabel", label("bloodline.ui.points", "Points") },
             { "milkTree", label("bloodline.ui.milkTree", "Milk tree") },
             { "seedTree", label("bloodline.ui.seedTree", "Seed tree") },
+            { "managementTree", label("bloodline.ui.managementTree",
+                "Management tree") },
+            { "managementMastery", label("bloodline.ui.managementMastery",
+                "Management Mastery") },
+            { "managementTreeHint", label("bloodline.ui.managementTreeHint",
+                "Spend management points earned from completed contracts.") },
+            { "managementPoints", label("bloodline.ui.managementPoints",
+                "Management points") },
             { "hint", label("bloodline.ui.hint",
                 "Each Milk Maid level gives one point. Each tree has one root "
                 "and four branches: two shared skills, a two-way fork and a "
                 "capstone that needs both forks. Some fork skills also grant "
                 "a trait. Rank 5 capstones ignore slowdown, guarantee dense "
-                "fluid, guarantee sales or maximize extraction. Changing "
-                "path refunds the spent points.") },
+                "fluid, guarantee sales or maximize extraction. The "
+                "Management tab spends points earned from contracts. "
+                "Changing path refunds the spent points.") },
             { "branchRoot", label("bloodline.branch.root", "Root") },
             { "branchYield", label("bloodline.branch.yield", "Yield") },
             { "branchQuality", label("bloodline.branch.quality", "Quality") },
@@ -895,6 +1051,12 @@ namespace
             { "cost", label("bloodline.ui.cost", "Cost {0} point(s)") },
             { "upgradeCost", label("bloodline.ui.upgradeCost",
                 "Upgrade 1 point") },
+            { "upgradeCostN", label("bloodline.ui.upgradeCostN",
+                "Upgrade {0} point(s)") },
+            { "managementEarned", label("bloodline.ui.managementEarned",
+                "Earned {0} points") },
+            { "managementEarnedLabel", label(
+                "bloodline.ui.managementEarnedLabel", "Earned") },
             { "maxed", label("bloodline.effect.max", "Maxed") },
             { "unlock", label("bloodline.ui.unlock", "Unlock") },
             { "upgrade", label("bloodline.ui.upgrade", "Upgrade") },
@@ -961,6 +1123,7 @@ namespace
             { "closeDetail", label("bloodline.ui.closeDetail", "Close detail") }
         };
         json["trees"] = std::move(trees);
+        json["managementTree"] = std::move(managementTree);
 
         auto management = nlohmann::json::array();
         for (const auto& entry : OME::Management::ListAllMaids()) {
@@ -1048,27 +1211,6 @@ namespace
         }
         json["management"] = std::move(management);
 
-        auto managementTree = nlohmann::json::object();
-        managementTree["points"] = OME::Management::ManagementPoints();
-        managementTree["earned"] = OME::Management::ManagementEarned();
-        auto treeSkills = nlohmann::json::array();
-        for (const auto& skill : OME::Management::TreeSkills()) {
-            auto entry = nlohmann::json::object();
-            entry["id"] = static_cast<std::uint32_t>(
-                &skill - OME::Management::TreeSkills().data());
-            entry["name"] = skill.name ? skill.name : "";
-            entry["description"] = skill.description ? skill.description : "";
-            entry["rank"] = OME::Management::TreeRank(skill.slot);
-            entry["maxRank"] = skill.maxRank;
-            entry["cost"] = skill.cost;
-            entry["slot"] = skill.slot;
-            entry["branch"] = skill.branch;
-            entry["effect"] = static_cast<int>(skill.effect);
-            entry["perRank"] = skill.perRank;
-            treeSkills.push_back(std::move(entry));
-        }
-        managementTree["skills"] = std::move(treeSkills);
-        json["managementTree"] = std::move(managementTree);
         json["portraitsPending"] = OME::Portraits::HasPending();
 
         const auto text = json.dump();

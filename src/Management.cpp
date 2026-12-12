@@ -51,42 +51,63 @@ namespace
     constexpr double kRoleShareBonus = 0.05;
     constexpr double kRoleQuotaBonus = 1.25;
 
-    constexpr std::array<OME::Management::TreeSkillInfo, 10> kTreeSkills{ {
-        { 1u << 0, 0, "Manager's Seal", "Purchase chance", 1, 1,
-            OME::Management::TreeEffect::PurchaseChance, 2.0f, 0,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Root) },
-        { 1u << 1, 1u << 0, "Soft Words", "Refusal chance", 1, 3,
-            OME::Management::TreeEffect::RefusalReduction, 0.03f, 1,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation) },
-        { 1u << 2, 1u << 1, "Fair Split", "Player share", 2, 3,
-            OME::Management::TreeEffect::ShareBonus, 0.01f, 2,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation) },
-        { 1u << 3, 1u << 2, "Hard Bargain", "Player share", 3, 3,
-            OME::Management::TreeEffect::ShareBonus, 0.02f, 3,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation) },
-        { 1u << 4, 1u << 0, "Route Planning", "Quota reward", 1, 3,
-            OME::Management::TreeEffect::QuotaBonus, 0.05f, 4,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics) },
-        { 1u << 5, 1u << 4, "Bulk Contracts", "Quota reward", 2, 3,
-            OME::Management::TreeEffect::QuotaBonus, 0.10f, 5,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics) },
-        { 1u << 6, 1u << 5, "Fast Ledger", "Quota reward", 3, 3,
-            OME::Management::TreeEffect::QuotaBonus, 0.15f, 6,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics) },
-        { 1u << 7, 1u << 0, "Local Contacts", "Purchase chance", 1, 3,
-            OME::Management::TreeEffect::PurchaseChance, 2.0f, 7,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation) },
-        { 1u << 8, 1u << 7, "Merchant Favor", "Purchase chance", 2, 3,
-            OME::Management::TreeEffect::PurchaseChance, 3.0f, 8,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation) },
-        { 1u << 9, 1u << 8, "Renowned", "Purchase chance", 3, 3,
-            OME::Management::TreeEffect::PurchaseChance, 4.0f, 9,
-            static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation) }
-    } };
+    constexpr std::array<OME::Management::TreeSkillInfo, 17> kTreeSkills{ {
+    { 1u << 0, 0, "Manager's Seal", "Purchase chance", 1, 1,
+        OME::Management::TreeEffect::PurchaseChance, 2.0f, 0,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Root), 1, 0 },
+    { 1u << 1, 1u << 0, "Soft Words", "Refusal chance", 1, 3,
+        OME::Management::TreeEffect::RefusalReduction, 0.03f, 1,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation), 2, 0 },
+    { 1u << 2, 1u << 1, "Fair Split", "Player share", 2, 3,
+        OME::Management::TreeEffect::ShareBonus, 0.01f, 2,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation), 3, -1 },
+    { 1u << 3, 1u << 1, "Hard Bargain", "Player share", 2, 3,
+        OME::Management::TreeEffect::ShareBonus, 0.02f, 3,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation), 3, 1 },
+    { 1u << 10, (1u << 2) | (1u << 3), "Silver Tongue", "Player share", 3, 3,
+        OME::Management::TreeEffect::ShareBonus, 0.03f, 10,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation), 4, 0 },
+    { 1u << 4, 1u << 0, "Route Planning", "Quota reward", 1, 3,
+        OME::Management::TreeEffect::QuotaBonus, 0.05f, 4,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics), 2, 0 },
+    { 1u << 5, 1u << 4, "Bulk Contracts", "Quota reward", 2, 3,
+        OME::Management::TreeEffect::QuotaBonus, 0.10f, 5,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics), 3, -1 },
+    { 1u << 6, 1u << 4, "Fast Ledger", "Quota reward", 2, 3,
+        OME::Management::TreeEffect::QuotaBonus, 0.15f, 6,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics), 3, 1 },
+    { 1u << 11, (1u << 5) | (1u << 6), "Supply Master", "Quota reward", 3, 3,
+        OME::Management::TreeEffect::QuotaBonus, 0.20f, 11,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics), 4, 0 },
+    { 1u << 7, 1u << 0, "Local Contacts", "Purchase chance", 1, 3,
+        OME::Management::TreeEffect::PurchaseChance, 2.0f, 7,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation), 2, 0 },
+    { 1u << 8, 1u << 7, "Merchant Favor", "Purchase chance", 2, 3,
+        OME::Management::TreeEffect::PurchaseChance, 3.0f, 8,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation), 3, -1 },
+    { 1u << 9, 1u << 7, "Renowned", "Purchase chance", 2, 3,
+        OME::Management::TreeEffect::PurchaseChance, 4.0f, 9,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation), 3, 1 },
+    { 1u << 12, (1u << 8) | (1u << 9), "Golden Name", "Purchase chance", 3, 3,
+        OME::Management::TreeEffect::PurchaseChance, 5.0f, 12,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation), 4, 0 },
+    { 1u << 13, 1u << 0, "Fair Treatment", "Refusal chance", 1, 3,
+        OME::Management::TreeEffect::RefusalReduction, 0.02f, 13,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 2, 0 },
+    { 1u << 14, 1u << 13, "Good Morale", "Player share", 2, 3,
+        OME::Management::TreeEffect::ShareBonus, 0.01f, 14,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 3, -1 },
+    { 1u << 15, 1u << 13, "Loyalty", "Quota reward", 2, 3,
+        OME::Management::TreeEffect::QuotaBonus, 0.05f, 15,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 3, 1 },
+    { 1u << 16, (1u << 14) | (1u << 15), "Household", "Refusal chance", 3, 3,
+        OME::Management::TreeEffect::RefusalReduction, 0.05f, 16,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 4, 0 }
+} };
 
     [[nodiscard]] constexpr int treeRankSlot(int a_slot)
     {
-        return (std::clamp)(a_slot, 0, 9) * 3;
+        return (std::clamp)(a_slot, 0, 20) * 3;
     }
 
     struct TreeTotals
@@ -541,7 +562,7 @@ namespace OME::Management
     int TreeRank(std::uint32_t a_slot)
     {
         const auto* state = playerState();
-        if (!state || a_slot > 9) {
+        if (!state || a_slot >= kTreeSkills.size()) {
             return 0;
         }
         return static_cast<int>(
@@ -563,7 +584,8 @@ namespace OME::Management
             [&](OME::State::ActorState& a_state) {
                 if ((a_state.managementNodes & skill.bit) == 0) {
                     if (skill.prerequisite != 0 &&
-                        (a_state.managementNodes & skill.prerequisite) == 0) {
+                        (a_state.managementNodes & skill.prerequisite) !=
+                            skill.prerequisite) {
                         return;
                     }
                     if (a_state.managementPoints < skill.cost) {

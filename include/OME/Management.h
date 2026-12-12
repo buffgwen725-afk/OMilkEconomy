@@ -42,7 +42,8 @@ namespace OME::Management
         Root = 0,
         Negotiation = 1,
         Logistics = 2,
-        Reputation = 3
+        Reputation = 3,
+        Welfare = 4
     };
 
     enum class TreeEffect : std::uint8_t
@@ -65,6 +66,10 @@ namespace OME::Management
         float         perRank{ 0.0f };
         std::uint8_t  slot{ 0 };
         std::uint8_t  branch{ 0 };
+        // Visual row and fork lane: row 1 root, 2 shared, 3 forks, 4 capstone;
+        // fork -1 = left path, +1 = right path, 0 = spine/capstone.
+        std::uint8_t  row{ 1 };
+        std::int8_t   fork{ 0 };
     };
 
     [[nodiscard]] std::span<const TreeSkillInfo> TreeSkills();
