@@ -142,8 +142,6 @@ Bool Function DialogueMilkingCheck(Actor akTarget, Bool abPlayerIsSource) Global
 ; Rolls the sale check and, on success, performs the private sale.
 Bool Function DialogueSellMilk(Actor akBuyer, Form akJar, Int aiCount = 1) Global Native
 Bool Function DialogueSellBestMilk(Actor akBuyer) Global Native
-; Rents a room from the innkeeper: charges RoomCost and assigns a bed.
-Bool Function DialogueRentRoom(Actor akInnkeeper) Global Native
 ; Starts the OStim milking scene after a successful DialogueMilkingCheck.
 Bool Function DialogueStartMilking(Actor akTarget, Bool abPlayerIsSource) Global Native
 ; Light consent readback/test hooks.
