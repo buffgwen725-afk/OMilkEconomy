@@ -136,6 +136,12 @@ namespace
             SKSE::log::debug("OME: SetActorStateDebug stored {:08X} fullness={}", actorID,
                 stored->fullnessUnits);
         }
+        if (a_isMilkMaid) {
+            // Keep the debug path consistent with a real conversion: mirror the
+            // Milk Maid factions and roll the first 1-3 traits (including the
+            // player, who otherwise would stay traitless).
+            OME::Factions::SyncActor(a_actor);
+        }
         OME::Widgets::Refresh();
         return true;
     }
