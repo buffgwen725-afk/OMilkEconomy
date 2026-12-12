@@ -277,7 +277,7 @@ namespace OME::NpcSales
 
         // Only active, loaded actors in the player's current cell. Collect once
         // so the seller loop and buyer search do not rescan ProcessLists per
-        // seller (O(nÂ²) iterator overhead in crowded cells).
+        // seller (O(n²) iterator overhead in crowded cells).
         std::vector<RE::Actor*> candidates;
         candidates.reserve(64);
         lists->ForAllActors([&](RE::Actor* a_actor) {

@@ -2,7 +2,7 @@
 // OMilkEconomy settings menu on SKSE Menu Framework (SMF).
 //
 // P140/P290: SMF is runtime-optional, uses the stable API header (LGPL-2.1,
-// header-only, resolved dynamically from SKSEMenuFramework.dll at runtime â€”
+// header-only, resolved dynamically from SKSEMenuFramework.dll at runtime —
 // no link dependency) and never replaces settings.json as the source of
 // truth. The render callbacks run on SMF's render path with the game frozen
 // (SMF default), never on the SKSE task queue, so they cannot wedge menu
