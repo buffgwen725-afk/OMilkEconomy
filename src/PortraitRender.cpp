@@ -81,7 +81,7 @@ namespace
     // Bump when the rendering pipeline changes (lights, framing, MRF, seam
     // handling, outfit capture). Stored signatures no longer match and the
     // portrait regenerates once while the old PNG stays visible.
-    constexpr std::uint32_t kPortraitRenderVersion = 21;
+    constexpr std::uint32_t kPortraitRenderVersion = 22;
 
     struct RigLight
     {
@@ -187,6 +187,10 @@ namespace
     using BodyWeightFn = void(__stdcall*)(float);
     using FaceMorphSourceFn = bool(__stdcall*)(
         MeshRenderingFrameworkAPI::Internal::IMesh*, RE::Actor*);
+    using FaceTintPixelsFn = bool(__stdcall*)(
+        MeshRenderingFrameworkAPI::Internal::IMesh*, std::uint32_t,
+        std::uint32_t, std::uint32_t, const void*, std::uint32_t,
+        std::uint32_t);
 
     struct Api
     {
@@ -222,6 +226,7 @@ namespace
         ShapesVisibleMatchingFn shapesVisibleMatching{};
         BodyWeightFn setBodyWeight{};
         FaceMorphSourceFn faceMorphSource{};
+        FaceTintPixelsFn faceTintPixels{};
     };
 
     Api               g_api;
@@ -673,6 +678,8 @@ namespace
         api.setBodyWeight = Proc<BodyWeightFn>("MRF_SetBodyWeight");
         api.faceMorphSource =
             Proc<FaceMorphSourceFn>("IMesh_SetFaceMorphSource");
+        api.faceTintPixels =
+            Proc<FaceTintPixelsFn>("IMesh_SetFaceTintPixels");
 
         using ExtensionFn = std::uint32_t (*)();
         if (const auto extension = Proc<ExtensionFn>("MRF_GetExtensionLevel")) {
@@ -862,6 +869,21 @@ namespace
             return;
         }
         const auto& capture = a_job.capture;
+
+        // The live FaceGen tint mask (skin tone, lip colour, makeup, warpaint)
+        // read back on the game thread. MRF renders on its own D3D device, so
+        // the game's tint texture can only reach the portrait as pixels.
+        if (g_api.faceTintPixels && capture.faceTint) {
+            const auto& tint = *capture.faceTint;
+            const bool applied = g_api.faceTintPixels(a_mesh, tint.format,
+                tint.width, tint.height, tint.pixels.data(), tint.rowPitch,
+                tint.rowCount);
+            SKSE::log::info(
+                "OME: portrait {:08X} live face tint {}x{} format {} "
+                "({} bytes) applied={}",
+                a_job.formID, tint.width, tint.height, tint.format,
+                tint.pixels.size(), applied);
+        }
 
         if (g_api.shapeAlias) {
             for (const auto& alias : capture.aliases) {

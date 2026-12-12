@@ -45,6 +45,19 @@ namespace LiveOutfit {
         std::string texturePath;  // the texture the shape loads, to find it if the shape was renamed
     };
 
+    // The actor's live FaceGen tint texture (skin tone, lip colour, makeup,
+    // warpaint), read back from the face material. The player's tint texture
+    // is composed at runtime by RaceMenu from the selected tint masks, so it
+    // has no FaceTint DDS on disk and must come from the GPU.
+    struct FaceTintPixels {
+        std::uint32_t format = 0;    // DXGI_FORMAT
+        std::uint32_t width = 0;
+        std::uint32_t height = 0;
+        std::uint32_t rowPitch = 0;
+        std::uint32_t rowCount = 0;  // block rows for compressed formats
+        std::vector<std::uint8_t> pixels;
+    };
+
     // One hair shape's live colour (each hair layer carries its own).
     struct ShapeTint {
         std::string nifPath;
@@ -92,6 +105,9 @@ namespace LiveOutfit {
         std::vector<ShapeTextures> textures;
         std::vector<HiddenShape> hidden;
         std::vector<LiveTexture> liveTextures;
+        // Live FaceGen tint mask (makeup, lipstick, warpaint) for heads the
+        // game builds at runtime (the player, NPCs with no FaceGen NIF).
+        std::optional<FaceTintPixels> faceTint;
         std::optional<RE::NiColor> skinTint;  // live FaceGen-RGB-tint material colour (body skin)
         std::optional<RE::NiColor> hairTint;  // live hair-tint material colour (a representative one)
         std::vector<ShapeTint> hairTints;     // every drawn hair shape's own live colour

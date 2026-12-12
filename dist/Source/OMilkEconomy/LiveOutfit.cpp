@@ -6,6 +6,8 @@
 
 #include "OME/PortraitSettings.h"
 
+#include <RE/B/BSLightingShaderMaterialFacegen.h>
+#include <RE/R/Renderer.h>
 #include <RE/Skyrim.h>
 #include <SKSE/SKSE.h>
 
@@ -184,6 +186,127 @@ namespace {
         return material ? static_cast<RE::BSLightingShaderMaterialBase*>(material) : nullptr;
     }
 
+    bool BlockCompressed(REX::W32::DXGI_FORMAT format) {
+        using Format = REX::W32::DXGI_FORMAT;
+        switch (format) {
+        case Format::DXGI_FORMAT_BC1_TYPELESS:
+        case Format::DXGI_FORMAT_BC1_UNORM:
+        case Format::DXGI_FORMAT_BC1_UNORM_SRGB:
+        case Format::DXGI_FORMAT_BC2_TYPELESS:
+        case Format::DXGI_FORMAT_BC2_UNORM:
+        case Format::DXGI_FORMAT_BC2_UNORM_SRGB:
+        case Format::DXGI_FORMAT_BC3_TYPELESS:
+        case Format::DXGI_FORMAT_BC3_UNORM:
+        case Format::DXGI_FORMAT_BC3_UNORM_SRGB:
+        case Format::DXGI_FORMAT_BC4_TYPELESS:
+        case Format::DXGI_FORMAT_BC4_UNORM:
+        case Format::DXGI_FORMAT_BC4_SNORM:
+        case Format::DXGI_FORMAT_BC5_TYPELESS:
+        case Format::DXGI_FORMAT_BC5_UNORM:
+        case Format::DXGI_FORMAT_BC5_SNORM:
+        case Format::DXGI_FORMAT_BC6H_TYPELESS:
+        case Format::DXGI_FORMAT_BC6H_UF16:
+        case Format::DXGI_FORMAT_BC6H_SF16:
+        case Format::DXGI_FORMAT_BC7_TYPELESS:
+        case Format::DXGI_FORMAT_BC7_UNORM:
+        case Format::DXGI_FORMAT_BC7_UNORM_SRGB:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    // Mip 0 of a live texture, copied to a staging texture and mapped. The
+    // portrait renderer uses its own D3D device, so game textures can only
+    // reach it as pixels. Called on the game thread, once per portrait build.
+    bool ReadTexturePixels(RE::NiSourceTexture* texture, LiveOutfit::FaceTintPixels& out) {
+        RE::BSGraphics::Texture* rendererTexture = texture ? texture->rendererTexture : nullptr;
+        if (!rendererTexture || !rendererTexture->texture) {
+            return false;
+        }
+        REX::W32::ID3D11Texture2D* source = nullptr;
+        if (FAILED(rendererTexture->texture->QueryInterface(
+                REX::W32::IID_ID3D11Texture2D,
+                reinterpret_cast<void**>(&source))) ||
+            !source) {
+            return false;
+        }
+        auto* device = RE::BSGraphics::Renderer::GetDevice();
+        auto* rendererData = RE::BSGraphics::Renderer::GetRendererDataSingleton();
+        auto* context = rendererData ? rendererData->context : nullptr;
+        if (!device || !context) {
+            source->Release();
+            return false;
+        }
+        REX::W32::D3D11_TEXTURE2D_DESC description{};
+        source->GetDesc(&description);
+        if (!description.width || !description.height ||
+            description.arraySize != 1 || description.sampleDesc.count != 1) {
+            source->Release();
+            return false;
+        }
+        REX::W32::D3D11_TEXTURE2D_DESC stagingDescription = description;
+        stagingDescription.mipLevels = 1;
+        stagingDescription.arraySize = 1;
+        stagingDescription.usage = REX::W32::D3D11_USAGE_STAGING;
+        stagingDescription.bindFlags = 0;
+        stagingDescription.cpuAccessFlags = REX::W32::D3D11_CPU_ACCESS_READ;
+        stagingDescription.miscFlags = 0;
+        stagingDescription.sampleDesc.count = 1;
+        stagingDescription.sampleDesc.quality = 0;
+        REX::W32::ID3D11Texture2D* staging = nullptr;
+        HRESULT result = device->CreateTexture2D(
+            &stagingDescription, nullptr, &staging);
+        if (SUCCEEDED(result) && staging) {
+            context->CopySubresourceRegion(staging, 0, 0, 0, 0, source, 0,
+                nullptr);
+            REX::W32::D3D11_MAPPED_SUBRESOURCE mapped{};
+            result = context->Map(staging, 0, REX::W32::D3D11_MAP_READ, 0,
+                &mapped);
+            if (SUCCEEDED(result)) {
+                const std::uint32_t rows =
+                    BlockCompressed(description.format)
+                        ? (description.height + 3) / 4
+                        : description.height;
+                const std::size_t bytes =
+                    static_cast<std::size_t>(mapped.rowPitch) * rows;
+                out.format = static_cast<std::uint32_t>(description.format);
+                out.width = description.width;
+                out.height = description.height;
+                out.rowPitch = mapped.rowPitch;
+                out.rowCount = rows;
+                const auto* sourceBytes =
+                    static_cast<const std::uint8_t*>(mapped.data);
+                out.pixels.assign(sourceBytes, sourceBytes + bytes);
+                context->Unmap(staging, 0);
+            }
+            staging->Release();
+        }
+        source->Release();
+        return !out.pixels.empty();
+    }
+
+    // Does the FaceGen head have a baked FaceTint DDS next to it? MRF loads
+    // that itself; the runtime texture is only needed when there is none.
+    bool HasFaceTintFile(const std::string& faceGenHead) {
+        if (faceGenHead.empty()) {
+            return false;
+        }
+        std::string lower = Lower(faceGenHead);
+        std::ranges::replace(lower, '/', '\\');
+        constexpr std::string_view marker = "facegendata\\facegeom\\";
+        const std::size_t position = lower.find(marker);
+        if (position == std::string::npos) {
+            return false;
+        }
+        std::string suffix = lower.substr(position + marker.size());
+        if (suffix.ends_with(".nif")) {
+            suffix.resize(suffix.size() - 4);
+        }
+        return TextureExists(
+            "actors\\character\\FaceGenData\\FaceTint\\" + suffix + ".dds");
+    }
+
     // Would the game draw this shape? Culled shapes, shapes with no shader
     // (collision data) and fully transparent materials are not drawn.
     bool DrawnLive(RE::BSGeometry* geometry) {
@@ -275,6 +398,48 @@ namespace {
             for (RE::NiPointer<RE::NiAVObject>& child : node->GetChildren()) {
                 ForEachGeometry(child.get(), visit, culled);
             }
+        }
+    }
+
+    // The face material's runtime tint mask: skin tone, lip colour, makeup,
+    // warpaint. RaceMenu composes it from the selected tint masks, so it is
+    // what the game actually draws.
+    void ReadFaceTint(RE::Actor* actor, LiveOutfit::Capture& out) {
+        if (!actor) {
+            return;
+        }
+        RE::NiSourceTexture* tint = nullptr;
+        ForEachGeometry(actor->GetFaceNodeSkinned(),
+            [&](RE::BSGeometry* geometry, bool /*visible*/) {
+                if (tint) {
+                    return;
+                }
+                RE::BSShaderMaterial* material = RawMaterialOf(geometry);
+                if (!material || material->GetFeature() !=
+                                     RE::BSShaderMaterial::Feature::kFaceGen) {
+                    return;
+                }
+                auto* faceGen =
+                    static_cast<RE::BSLightingShaderMaterialFacegen*>(material);
+                tint = faceGen->tintTexture.get();
+            });
+        if (!tint) {
+            logger::debug(
+                "OME: live face tint {:08X}: no FaceGen tint texture",
+                actor->GetFormID());
+            return;
+        }
+        LiveOutfit::FaceTintPixels pixels;
+        if (ReadTexturePixels(tint, pixels)) {
+            logger::debug(
+                "OME: live face tint {:08X}: {}x{} format {}, {} bytes",
+                actor->GetFormID(), pixels.width, pixels.height,
+                pixels.format, pixels.pixels.size());
+            out.faceTint = std::move(pixels);
+        } else {
+            logger::debug(
+                "OME: live face tint {:08X}: readback failed",
+                actor->GetFormID());
         }
     }
 
@@ -499,13 +664,15 @@ namespace {
 }
 
 namespace {
-    // Every shown RaceMenu overlay on the actor's third-person 3D (NiOverride
-    // attaches them next to the skin they copy, wherever that is).
+    // Every RaceMenu overlay on the actor's third-person 3D (NiOverride
+    // attaches them next to the skin they copy, wherever that is). Capture
+    // them even when the live body is culled (first-person view): the portrait
+    // still needs the makeup and tattoos.
     void ReadOverlays(RE::Actor* actor, LiveOutfit::Capture& out) {
         RE::NiAVObject* root = actor ? actor->Get3D(false) : nullptr;
-        ForEachGeometry(root, [&](RE::BSGeometry* geometry, bool visible) {
+        ForEachGeometry(root, [&](RE::BSGeometry* geometry, bool /*visible*/) {
             const char* name = geometry->name.c_str();
-            if (!IsOverlayName(name) || !visible || !DrawnLive(geometry)) {
+            if (!IsOverlayName(name)) {
                 return;
             }
             const std::string diffuse = LiveTexturePaths(geometry)[0];
@@ -970,6 +1137,12 @@ bool LiveOutfit::Read(RE::Actor* actor, bool withTextures, Capture& out, const F
     }
     if (Settings::Get().raceMenuOverlays) {
         ReadOverlays(actor, out);
+    }
+    // The player's head (and NPCs with no FaceGen NIF) is built at runtime:
+    // its makeup, lipstick and warpaint live only in the live FaceGen tint
+    // texture. NPCs with a FaceGen NIF keep the baked FaceTint DDS instead.
+    if (!HasFaceTintFile(out.faceGenHead)) {
+        ReadFaceTint(actor, out);
     }
     return !out.nifPaths.empty();
 }
