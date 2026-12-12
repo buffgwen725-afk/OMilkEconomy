@@ -129,7 +129,7 @@ int main()
                         bool found = false;
                         for (const auto& other : nodes) {
                             if (other.kind == kind && other.sex == sex &&
-                                other.bit == bit && other.row < node.row) {
+                                other.bit == bit && other.row <= node.row) {
                                 found = true;
                                 break;
                             }
@@ -146,9 +146,8 @@ int main()
             check(count == 25, "twenty-five nodes per path/sex");
             check(rowCount[1] == 1, "one root node");
             check(rowCount[2] == 4 && rowCount[3] == 4 &&
-                      rowCount[4] == 8 && rowCount[5] == 4 &&
-                      rowCount[6] == 4,
-                "branch rows include four optional offshoots");
+                      rowCount[4] == 12 && rowCount[5] == 4,
+                "branch rows: forks and offshoots share row 4");
             for (const int base : { 1, 6, 11, 16 }) {
                 const auto* forkA = findNode(kind, sex, base + 2);
                 const auto* forkB = findNode(kind, sex, base + 3);

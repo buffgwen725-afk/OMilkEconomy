@@ -219,7 +219,7 @@ namespace OME::Bloodline::Data
                 const int slot = 21 + i;
                 nodes[index++] = makeNode(1u << slot, a_kind,
                     leafNames[i], "", 3, 1u << forkBSlots[i],
-                    nullptr, -1, 6, 0, a_sex, 1, 0.0f, 0.0f, 0.0f,
+                    nullptr, -1, 4, 0, a_sex, 1, 0.0f, 0.0f, 0.0f,
                     static_cast<std::uint8_t>(slot),
                     static_cast<std::uint8_t>(1 + i),
                     Passive::None, 0.0f);

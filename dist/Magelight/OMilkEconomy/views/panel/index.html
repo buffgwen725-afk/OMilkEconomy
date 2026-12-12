@@ -63,7 +63,7 @@
     touch-action:none; }
   .tree-viewport.dragging { cursor:grabbing; }
   .tree-viewport:focus { outline:none; }
-  .tree-world { position:absolute; left:0; top:0; width:260%; height:135%;
+  .tree-world { position:absolute; left:0; top:0; width:320%; height:135%;
     transform-origin:0 0; will-change:transform; }
   .tree-canvas svg.connectors { position:absolute; inset:0; width:100%; height:100%;
     overflow:visible; pointer-events:none; }
@@ -1514,14 +1514,19 @@
     const row = Number(node.row) || 1;
     const fork = Number(node.fork) || 0;
     let x = 50;
-    if (branch === 1 || branch === 5) x = 8;
-    if (branch === 2 || branch === 6) x = 30;
-    if (branch === 3 || branch === 7) x = 52;
-    if (branch === 4 || branch === 8) x = 74;
+    if (branch === 1 || branch === 5) x = 6;
+    if (branch === 2 || branch === 6) x = 32;
+    if (branch === 3 || branch === 7) x = 58;
+    if (branch === 4 || branch === 8) x = 84;
     // Fork -1/+1 are the two capstone paths; fork 2 is an optional branch
-    // offshoot that does not connect to the capstone.
-    if (fork) x += fork * 6.5;
-    const y = branch === 0 ? 91 : 76 - (row - 2) * 16;
+    // offshoot that does not connect to the capstone. The capstone is the
+    // highest node in each branch; the offshoot sits on the fork row.
+    if (fork === 2) {
+      x += 12.5;
+    } else if (fork) {
+      x += fork * 4.5;
+    }
+    const y = branch === 0 ? 92 : 80 - (row - 2) * 20;
     return { x, y };
   }
   function pips(rank, maxRank) {
