@@ -499,13 +499,15 @@ namespace {
 }
 
 namespace {
-    // Every shown RaceMenu overlay on the actor's third-person 3D (NiOverride
-    // attaches them next to the skin they copy, wherever that is).
+    // Every RaceMenu overlay on the actor's third-person 3D (NiOverride
+    // attaches them next to the skin they copy, wherever that is). Capture
+    // them even when the live body is culled (first-person view): the portrait
+    // still needs the makeup and tattoos.
     void ReadOverlays(RE::Actor* actor, LiveOutfit::Capture& out) {
         RE::NiAVObject* root = actor ? actor->Get3D(false) : nullptr;
-        ForEachGeometry(root, [&](RE::BSGeometry* geometry, bool visible) {
+        ForEachGeometry(root, [&](RE::BSGeometry* geometry, bool /*visible*/) {
             const char* name = geometry->name.c_str();
-            if (!IsOverlayName(name) || !visible || !DrawnLive(geometry)) {
+            if (!IsOverlayName(name)) {
                 return;
             }
             const std::string diffuse = LiveTexturePaths(geometry)[0];

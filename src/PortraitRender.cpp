@@ -19,6 +19,8 @@
 
 #include <RE/A/Actor.h>
 #include <RE/B/BGSColorForm.h>
+#include <RE/B/BSFaceGenAnimationData.h>
+#include <RE/B/BSFaceGenNiNode.h>
 #include <RE/P/ProcessLists.h>
 #include <RE/T/TESDataHandler.h>
 #include <RE/B/BGSHeadPart.h>
@@ -2064,9 +2066,28 @@ namespace OME::PortraitRender
                 if (g_api.faceMorphSource) {
                     if (auto* actor =
                             RE::TESForm::LookupByID<RE::Actor>(prepared->formID)) {
+                        auto* faceData = actor->GetFaceGenAnimationData();
+                        auto* faceNode = actor->GetFaceNodeSkinned();
+                        std::uint32_t activeExpression = 0;
+                        bool neutralized = false;
+                        if (faceData) {
+                            activeExpression = faceData->GetActiveExpression();
+                            faceData->ClearExpressionOverride();
+                            faceData->Reset(0.0f, true, false, false, false);
+                            if (faceNode) {
+                                faceNode->UpdateBaseMorphs();
+                            }
+                            neutralized = true;
+                        }
                         (void)g_api.faceMorphSource(mesh, actor);
+                        if (neutralized && faceData &&
+                            activeExpression != 0) {
+                            faceData->SetExpressionOverride(
+                                activeExpression, 1.0f);
+                        }
                         SKSE::log::debug(
-                            "OME: portrait {:08X} face morph source applied",
+                            "OME: portrait {:08X} face morph source applied "
+                            "(neutral expression)",
                             prepared->formID);
                     }
                 }
