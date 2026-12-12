@@ -165,7 +165,8 @@ namespace
         };
         if (has("pubic") || has("pubhair") || has("cover") ||
             has("underwear") || has("no_futa") || has("no futanari") ||
-            has("nofuta")) {
+            has("nofuta") || has("tng_tnt") || has("tng_trs") ||
+            has("no genital") || has("nogenital") || has("no_genital")) {
             return false;
         }
         // GetActorAddon returns the active TNG addon for the actor. For a
