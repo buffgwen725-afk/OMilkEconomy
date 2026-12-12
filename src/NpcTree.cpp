@@ -24,9 +24,9 @@
 
 namespace
 {
-    constexpr std::array<int, 24> kSlotCost{ {
+    constexpr std::array<int, 28> kSlotCost{ {
         1, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3,
-        1, 2, 2, 2, 3, 2, 2, 3
+        1, 2, 2, 2, 3, 2, 2, 3, 3, 3, 3, 3
     } };
 
     struct TreeRefs

@@ -764,12 +764,9 @@ namespace
             const auto skills = OME::Management::TreeSkills();
             const int points = OME::Management::ManagementPoints();
             const int earned = OME::Management::ManagementEarned();
-            std::uint32_t mask = 0;
-            for (const auto& skill : skills) {
-                if (OME::Management::TreeRank(skill.slot) > 0) {
-                    mask |= skill.bit;
-                }
-            }
+            const std::uint32_t nodes = OME::Management::TreeNodes();
+            const std::uint64_t ranks = OME::Management::TreeRanks();
+            const std::uint32_t mask = nodes;
             nlohmann::json tree;
             tree["points"] = points;
             tree["earned"] = earned;
@@ -786,7 +783,8 @@ namespace
             auto nodeJson = nlohmann::json::array();
             for (std::size_t i = 0; i < skills.size(); ++i) {
                 const auto& skill = skills[i];
-                const int rank = OME::Management::TreeRank(skill.slot);
+                const int rank = OME::Management::TreeRankOf(
+                    skill, nodes, ranks);
                 const bool unlocked = rank > 0;
                 const bool prereq = skill.prerequisite == 0 ||
                     (mask & skill.prerequisite) == skill.prerequisite;

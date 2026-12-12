@@ -51,7 +51,7 @@ namespace
     constexpr double kRoleShareBonus = 0.05;
     constexpr double kRoleQuotaBonus = 1.25;
 
-    constexpr std::array<OME::Management::TreeSkillInfo, 20> kTreeSkills{ {
+    constexpr std::array<OME::Management::TreeSkillInfo, 24> kTreeSkills{ {
     { 1u << 0, 0, "Manager's Seal", "Purchase chance", 1, 1,
         OME::Management::TreeEffect::PurchaseChance, 2.0f, 0,
         static_cast<std::uint8_t>(OME::Management::TreeBranch::Root), 1, 0 },
@@ -111,12 +111,24 @@ namespace
         static_cast<std::uint8_t>(OME::Management::TreeBranch::Patronage), 3, 0 },
     { 1u << 19, 1u << 18, "Silent Partner", "Quota reward", 3, 1,
         OME::Management::TreeEffect::QuotaBonus, 0.03f, 19,
-        static_cast<std::uint8_t>(OME::Management::TreeBranch::Patronage), 4, 0 }
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Patronage), 4, 0 },
+    { 1u << 20, 1u << 10, "Master Negotiator", "Player share", 3, 1,
+        OME::Management::TreeEffect::ShareBonus, 0.04f, 20,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation), 5, 0 },
+    { 1u << 21, 1u << 11, "Caravan Master", "Quota reward", 3, 1,
+        OME::Management::TreeEffect::QuotaBonus, 0.25f, 21,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics), 5, 0 },
+    { 1u << 22, 1u << 12, "Living Legend", "Purchase chance", 3, 1,
+        OME::Management::TreeEffect::PurchaseChance, 6.0f, 22,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation), 5, 0 },
+    { 1u << 23, 1u << 16, "Beloved Patron", "Refusal chance", 3, 1,
+        OME::Management::TreeEffect::RefusalReduction, 0.06f, 23,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 5, 0 }
 } };
 
     [[nodiscard]] constexpr int treeRankSlot(int a_slot)
     {
-        return (std::clamp)(a_slot, 0, 20) * 3;
+        return (std::clamp)(a_slot, 0, 19) * 3;
     }
 
     struct TreeTotals
@@ -519,8 +531,8 @@ namespace OME::Management
                 if ((state->managementNodes & skill.bit) == 0) {
                     continue;
                 }
-                const int rank = static_cast<int>(
-                    (state->managementRanks >> treeRankSlot(skill.slot)) & 0x7u);
+                const int rank = OME::Management::TreeRankOf(
+                    skill, state->managementNodes, state->managementRanks);
                 if (rank <= 0) {
                     continue;
                 }
@@ -571,11 +583,33 @@ namespace OME::Management
     int TreeRank(std::uint32_t a_slot)
     {
         const auto* state = playerState();
-        if (!state || a_slot >= kTreeSkills.size()) {
+        if (!state || a_slot >= OME::Management::kRankedTreeSlots) {
             return 0;
         }
         return static_cast<int>(
             (state->managementRanks >> treeRankSlot(static_cast<int>(a_slot))) & 0x7u);
+    }
+
+    int TreeRankOf(const TreeSkillInfo& a_skill, std::uint32_t a_nodes,
+        std::uint64_t a_ranks)
+    {
+        if (a_skill.slot >= OME::Management::kRankedTreeSlots) {
+            return (a_nodes & a_skill.bit) != 0 ? 1 : 0;
+        }
+        return static_cast<int>(
+            (a_ranks >> treeRankSlot(a_skill.slot)) & 0x7u);
+    }
+
+    std::uint32_t TreeNodes()
+    {
+        const auto* state = playerState();
+        return state ? state->managementNodes : 0;
+    }
+
+    std::uint64_t TreeRanks()
+    {
+        const auto* state = playerState();
+        return state ? state->managementRanks : 0;
     }
 
     bool UnlockTreeSkill(std::uint32_t a_id)
@@ -602,24 +636,30 @@ namespace OME::Management
                     }
                     a_state.managementPoints -= skill.cost;
                     a_state.managementNodes |= skill.bit;
-                    const int shift = treeRankSlot(skill.slot);
-                    a_state.managementRanks =
-                        (a_state.managementRanks & ~(std::uint64_t{ 7 } << shift)) |
-                        (std::uint64_t{ 1 } << shift);
+                    if (skill.slot < OME::Management::kRankedTreeSlots) {
+                        const int shift = treeRankSlot(skill.slot);
+                        a_state.managementRanks =
+                            (a_state.managementRanks &
+                                ~(std::uint64_t{ 7 } << shift)) |
+                            (std::uint64_t{ 1 } << shift);
+                    }
                     unlocked = true;
                     return;
                 }
-                const int shift = treeRankSlot(skill.slot);
-                const int rank = static_cast<int>(
-                    (a_state.managementRanks >> shift) & 0x7u);
+                const int rank = OME::Management::TreeRankOf(
+                    skill, a_state.managementNodes, a_state.managementRanks);
                 if (rank >= skill.maxRank ||
                     a_state.managementPoints < skill.cost) {
                     return;
                 }
                 a_state.managementPoints -= skill.cost;
-                a_state.managementRanks =
-                    (a_state.managementRanks & ~(std::uint64_t{ 7 } << shift)) |
-                    (static_cast<std::uint64_t>(rank + 1) << shift);
+                if (skill.slot < OME::Management::kRankedTreeSlots) {
+                    const int shift = treeRankSlot(skill.slot);
+                    a_state.managementRanks =
+                        (a_state.managementRanks &
+                            ~(std::uint64_t{ 7 } << shift)) |
+                        (static_cast<std::uint64_t>(rank + 1) << shift);
+                }
                 unlocked = true;
             });
         return unlocked;

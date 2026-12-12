@@ -137,9 +137,9 @@ namespace
 
     // Node costs are identical across paths; this lets refunds use slot bits
     // without knowing which path the mask was earned on.
-    constexpr std::array<int, 24> kSlotCost{ {
+    constexpr std::array<int, 28> kSlotCost{ {
         1, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3,
-        1, 2, 2, 2, 3, 2, 2, 3
+        1, 2, 2, 2, 3, 2, 2, 3, 3, 3, 3, 3
     } };
 
     [[nodiscard]] std::uint64_t ranksFromMask(std::uint32_t a_mask,
@@ -276,6 +276,14 @@ namespace OME::Bloodline
             return Traits::kLacadict;
         case 23:
             return Traits::kNotorious;
+        case 24:
+            return Traits::kMilkbound;
+        case 25:
+            return Traits::kSweet;
+        case 26:
+            return Traits::kSilverTongue;
+        case 27:
+            return Traits::kEnduring;
         default:
             return Traits::kNone;
         }

@@ -89,7 +89,7 @@ namespace OME::Bloodline
     // bits. This is how the tree grows without a second rank word.
     using Node = std::uint32_t;
     inline constexpr Node kNone = 0;
-    inline constexpr int  kSlotsPerTree = 24;
+    inline constexpr int  kSlotsPerTree = 28;
     inline constexpr int  kRankedSlots = 21;
     inline constexpr int  kRankBits = 3;
     inline constexpr std::uint64_t kRankMask = (std::uint64_t{ 1 } << 63) - 1;

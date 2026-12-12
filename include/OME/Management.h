@@ -73,10 +73,18 @@ namespace OME::Management
         std::int8_t   fork{ 0 };
     };
 
+    // Slots 0-19 use the 3-bit rank pack (60 bits); slots 20+ are optional
+    // single-rank leaves whose rank is derived from the node mask.
+    inline constexpr int kRankedTreeSlots = 20;
+
     [[nodiscard]] std::span<const TreeSkillInfo> TreeSkills();
     [[nodiscard]] int  ManagementPoints();
     [[nodiscard]] int  ManagementEarned();
     [[nodiscard]] int  TreeRank(std::uint32_t a_slot);
+    [[nodiscard]] int  TreeRankOf(const TreeSkillInfo& a_skill,
+        std::uint32_t a_nodes, std::uint64_t a_ranks);
+    [[nodiscard]] std::uint32_t TreeNodes();
+    [[nodiscard]] std::uint64_t TreeRanks();
     [[nodiscard]] bool UnlockTreeSkill(std::uint32_t a_id);
     [[nodiscard]] double TreeRefusalReduction();
     [[nodiscard]] double TreeShareBonus();
