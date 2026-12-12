@@ -1047,7 +1047,13 @@ namespace OME::Factions
         const auto now = std::chrono::steady_clock::now();
         auto& entry = g_futaCache[actorID % kFutaCacheSize];
         if (entry.id == actorID && now < entry.until) {
-            return entry.value;
+            if (entry.value) {
+                return true;
+            }
+            // The TNG callback can land between two cache fills; do not let
+            // the short false cache hide the addon until the next expiry.
+            return a_actor == RE::PlayerCharacter::GetSingleton() &&
+                   g_tngPlayerAddon.load(std::memory_order_acquire);
         }
 
         auto* pelvis = a_actor->GetWornArmor(
