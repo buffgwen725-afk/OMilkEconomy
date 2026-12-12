@@ -1,6 +1,7 @@
 ﻿// SPDX-License-Identifier: GPL-3.0-or-later
-// Standalone data test for the 126-node tree: one root, four branches
-// with two shared rows, a two-way fork and a capstone.
+// Standalone data test for the 144-node tree: one root, four branches
+// with two shared rows, a two-way fork and a capstone, plus a three-node
+// single-rank Forbidden dead-end branch.
 // Does not link the game.
 #include "OME/BloodlineNodes.h"
 
@@ -47,7 +48,7 @@ int main()
 {
     using namespace OME::Bloodline;
     const auto& nodes = Data::Nodes;
-    check(nodes.size() == 126, "node count is 126");
+    check(nodes.size() == 144, "node count is 144");
     std::cout << "Nodes: " << nodes.size() << '\n';
 
     const auto findNode = [&](Kind a_kind, NodeSex a_sex, int a_slot) {
@@ -62,9 +63,9 @@ int main()
 
     for (const auto kind : { Kind::Mortal, Kind::Vampire, Kind::Werewolf }) {
         for (const auto sex : { NodeSex::Female, NodeSex::Male }) {
-            std::array<int, 21> slotCount{};
+            std::array<int, 24> slotCount{};
             std::array<int, 7>  rowCount{};
-            std::array<int, 5>  branchCount{};
+            std::array<int, 10> branchCount{};
             std::set<std::uint32_t> bits;
             int count = 0;
             int maxRanks = 0;
@@ -73,7 +74,7 @@ int main()
                     continue;
                 }
                 ++count;
-                check(node.slot < 21, "slot is 0-20");
+                check(node.slot < 24, "slot is 0-23");
                 ++slotCount[node.slot];
                 ++rowCount[node.row];
                 ++branchCount[node.branch];
@@ -91,8 +92,9 @@ int main()
                 check(node.productionPerRank != 0.0f ||
                           node.qualityPerRank != 0.0f ||
                           node.sharePerRank != 0.0f ||
-                          node.passive != Passive::None,
-                    "node has at least one effect");
+                          node.passive != Passive::None ||
+                          node.slot >= 21,
+                    "node has at least one effect or is a trait node");
                 check(node.requiredLevel == 0 || node.requiredLevel == 20 ||
                           node.requiredLevel == 40 || node.requiredLevel == 60 ||
                           node.requiredLevel == 80 || node.requiredLevel == 100,
@@ -111,9 +113,12 @@ int main()
                 } else if (node.slot >= 11 && node.slot <= 15) {
                     check(node.branch == static_cast<std::uint8_t>(Branch::Commerce),
                         "slot 11-15 is commerce");
-                } else {
+                } else if (node.slot <= 20) {
                     check(node.branch == static_cast<std::uint8_t>(Branch::Extraction),
                         "slot 16-20 is extraction");
+                } else {
+                    check(node.branch == static_cast<std::uint8_t>(Branch::Forbidden),
+                        "slot 21-23 is the Forbidden branch");
                 }
                 if (node.prerequisite != kNone) {
                     auto bits = node.prerequisite;
@@ -137,11 +142,11 @@ int main()
                         "branch node has a prerequisite");
                 }
             }
-            check(count == 21, "twenty-one nodes per path/sex");
+            check(count == 24, "twenty-four nodes per path/sex");
             check(rowCount[1] == 1, "one root node");
-            check(rowCount[2] == 4 && rowCount[3] == 4 &&
-                      rowCount[4] == 8 && rowCount[5] == 4,
-                "branch rows: 4 shared, 8 forks, 4 capstones");
+            check(rowCount[2] == 5 && rowCount[3] == 5 &&
+                      rowCount[4] == 9 && rowCount[5] == 4,
+                "branch rows include the Forbidden dead-end nodes");
             for (const int base : { 1, 6, 11, 16 }) {
                 const auto* forkA = findNode(kind, sex, base + 2);
                 const auto* forkB = findNode(kind, sex, base + 3);
@@ -161,7 +166,9 @@ int main()
                 "five commerce nodes");
             check(branchCount[static_cast<int>(Branch::Extraction)] == 5,
                 "five extraction nodes");
-            for (int slot = 0; slot < 21; ++slot) {
+            check(branchCount[static_cast<int>(Branch::Forbidden)] == 3,
+                "three Forbidden dead-end nodes");
+            for (int slot = 0; slot < 24; ++slot) {
                 check(slotCount[slot] == 1,
                     "each slot appears exactly once");
             }

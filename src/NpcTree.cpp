@@ -24,9 +24,9 @@
 
 namespace
 {
-    constexpr std::array<int, 21> kSlotCost{ {
-        1, 1, 2, 2, 3, 3, 1, 2, 2, 3, 3, 1, 2, 2, 3, 3,
-        1, 2, 2, 3, 3
+    constexpr std::array<int, 24> kSlotCost{ {
+        1, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3,
+        1, 2, 2, 2, 3, 2, 2, 3
     } };
 
     struct TreeRefs
@@ -116,9 +116,9 @@ namespace
     }
 
     [[nodiscard]] int nodeRank(const OME::Bloodline::NodeInfo& a_node,
-        std::uint64_t a_ranks)
+        std::uint32_t a_mask, std::uint64_t a_ranks)
     {
-        return OME::Bloodline::RankOfNode(a_node, a_ranks);
+        return OME::Bloodline::RankOfNode(a_node, a_mask, a_ranks);
     }
 
     [[nodiscard]] bool canTake(const OME::Bloodline::NodeInfo& a_node,
@@ -129,7 +129,7 @@ namespace
             a_node.sex != a_sex) {
             return false;
         }
-        const int rank = nodeRank(a_node, a_ranks);
+        const int rank = nodeRank(a_node, a_mask, a_ranks);
         if (rank > 0) {
             return rank < a_node.maxRank && a_points >= 1;
         }
@@ -183,7 +183,7 @@ namespace
                 *tree.ranks, *tree.points)) {
             return false;
         }
-        const int rank = nodeRank(node, *tree.ranks);
+        const int rank = nodeRank(node, *tree.nodes, *tree.ranks);
         if (rank == 0) {
             *tree.points -= node.cost;
             *tree.nodes |= node.bit;
@@ -194,10 +194,12 @@ namespace
             *tree.points -= 1;
         }
         const int nextRank = rank + 1;
-        const int bitShift = node.slot * 3;
-        *tree.ranks = (*tree.ranks &
-                          ~(std::uint64_t{ 7 } << bitShift)) |
-                      (static_cast<std::uint64_t>(nextRank) << bitShift);
+        if (node.slot < OME::Bloodline::kRankedSlots) {
+            const int bitShift = node.slot * 3;
+            *tree.ranks = (*tree.ranks &
+                              ~(std::uint64_t{ 7 } << bitShift)) |
+                          (static_cast<std::uint64_t>(nextRank) << bitShift);
+        }
         if (nextRank >= node.maxRank) {
             a_state.traits |= OME::Traits::PassiveTraitBit(node.passive);
         }
@@ -349,7 +351,7 @@ namespace
                 node.sex != a_sex) {
                 continue;
             }
-            const int rank = nodeRank(node, ranks);
+            const int rank = nodeRank(node, nodes, ranks);
             if (rank <= 0) {
                 continue;
             }

@@ -51,7 +51,7 @@ namespace
     constexpr double kRoleShareBonus = 0.05;
     constexpr double kRoleQuotaBonus = 1.25;
 
-    constexpr std::array<OME::Management::TreeSkillInfo, 17> kTreeSkills{ {
+    constexpr std::array<OME::Management::TreeSkillInfo, 20> kTreeSkills{ {
     { 1u << 0, 0, "Manager's Seal", "Purchase chance", 1, 1,
         OME::Management::TreeEffect::PurchaseChance, 2.0f, 0,
         static_cast<std::uint8_t>(OME::Management::TreeBranch::Root), 1, 0 },
@@ -102,7 +102,16 @@ namespace
         static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 3, 1 },
     { 1u << 16, (1u << 14) | (1u << 15), "Household", "Refusal chance", 3, 3,
         OME::Management::TreeEffect::RefusalReduction, 0.05f, 16,
-        static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 4, 0 }
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 4, 0 },
+    { 1u << 17, 1u << 0, "Patron's Eye", "Purchase chance", 2, 1,
+        OME::Management::TreeEffect::PurchaseChance, 1.0f, 17,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Patronage), 2, 0 },
+    { 1u << 18, 1u << 17, "Guild Ties", "Player share", 2, 1,
+        OME::Management::TreeEffect::ShareBonus, 0.01f, 18,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Patronage), 3, 0 },
+    { 1u << 19, 1u << 18, "Silent Partner", "Quota reward", 3, 1,
+        OME::Management::TreeEffect::QuotaBonus, 0.03f, 19,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Patronage), 4, 0 }
 } };
 
     [[nodiscard]] constexpr int treeRankSlot(int a_slot)

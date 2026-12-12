@@ -254,7 +254,7 @@ namespace OME::VanillaSkills
             const auto ranks = node.sex == Bloodline::NodeSex::Male ?
                                    a_maleRanks :
                                    a_femaleRanks;
-            const int rank = Bloodline::RankOfNode(node, ranks);
+            const int rank = Bloodline::RankOfNode(node, 0, ranks);
             if (rank > 0) {
                 add(FromActorValue(node.skillActorValue),
                     5 + (std::min)(rank, 5) - 1);

@@ -129,21 +129,24 @@ namespace
 
     [[nodiscard]] constexpr int rankOfRaw(std::uint64_t a_ranks, int a_slot)
     {
+        if (a_slot < 0 || a_slot >= OME::Bloodline::kRankedSlots) {
+            return 0;
+        }
         return static_cast<int>((a_ranks >> rankSlot(a_slot)) & 0x7u);
     }
 
     // Node costs are identical across paths; this lets refunds use slot bits
     // without knowing which path the mask was earned on.
-    constexpr std::array<int, 21> kSlotCost{ {
+    constexpr std::array<int, 24> kSlotCost{ {
         1, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3,
-        1, 2, 2, 2, 3
+        1, 2, 2, 2, 3, 2, 2, 3
     } };
 
     [[nodiscard]] std::uint64_t ranksFromMask(std::uint32_t a_mask,
         OME::Bloodline::NodeSex)
     {
         std::uint64_t ranks = 0;
-        for (int slot = 0; slot < OME::Bloodline::kSlotsPerTree; ++slot) {
+        for (int slot = 0; slot < OME::Bloodline::kRankedSlots; ++slot) {
             if ((a_mask & (1u << slot)) != 0) {
                 ranks |= std::uint64_t{ 1 } << rankSlot(slot);
             }
@@ -267,6 +270,12 @@ namespace OME::Bloodline
             return Traits::kRenowned;
         case 19:
             return Traits::kFreeflow;
+        case 21:
+            return Traits::kVolatile;
+        case 22:
+            return Traits::kLacadict;
+        case 23:
+            return Traits::kNotorious;
         default:
             return Traits::kNone;
         }
@@ -561,6 +570,19 @@ namespace OME::Bloodline
         default:
             break;
         }
+        if (a_rank > 0) {
+            if (const auto trait = TraitForNode(a_node)) {
+                for (const auto& info : Traits::All()) {
+                    if (info.bit == trait) {
+                        append(formatTemplate(
+                            localized("bloodline.effect.trait",
+                                "Grants trait: {0}"),
+                            { info.name }));
+                        break;
+                    }
+                }
+            }
+        }
         return out.empty() ? localized("bloodline.effect.none", "Not learned") :
                              out;
     }
@@ -615,6 +637,8 @@ namespace OME::Bloodline
             return localized("bloodline.branch.commerce", "Commerce");
         case Branch::Extraction:
             return localized("bloodline.branch.extraction", "Extraction");
+        case Branch::Forbidden:
+            return localized("bloodline.branch.forbidden", "Forbidden");
         default:
             return localized("bloodline.branch.root", "Root");
         }
@@ -825,8 +849,12 @@ namespace OME::Bloodline
         return rankOfRaw(a_ranks, a_slot);
     }
 
-    int RankOfNode(const NodeInfo& a_node, std::uint64_t a_ranks)
+    int RankOfNode(const NodeInfo& a_node, Node a_mask,
+        std::uint64_t a_ranks)
     {
+        if (a_node.slot >= kRankedSlots) {
+            return (a_mask & a_node.bit) != 0 ? 1 : 0;
+        }
         return rankOfRaw(a_ranks, a_node.slot);
     }
 
@@ -1005,7 +1033,9 @@ namespace OME::Bloodline
             }
 
             const int slot = rankSlot(info.slot);
-            int rank = rankOfRaw(ranks, info.slot);
+            int rank = info.slot >= kRankedSlots ?
+                           ((mask & info.bit) != 0 ? 1 : 0) :
+                           rankOfRaw(ranks, info.slot);
             if (rank == 0) {
                 if (info.prerequisite != kNone &&
                     (mask & info.prerequisite) != info.prerequisite) {
@@ -1035,8 +1065,10 @@ namespace OME::Bloodline
                 points -= 1;
                 ++rank;
             }
-            ranks = (ranks & ~(std::uint64_t{ 7 } << slot)) |
-                    (static_cast<std::uint64_t>(rank) << slot);
+            if (info.slot < kRankedSlots) {
+                ranks = (ranks & ~(std::uint64_t{ 7 } << slot)) |
+                        (static_cast<std::uint64_t>(rank) << slot);
+            }
             if (rank >= info.maxRank) {
                 a_state.traits |=
                     OME::Traits::PassiveTraitBit(info.passive);

@@ -43,7 +43,8 @@ namespace OME::Management
         Negotiation = 1,
         Logistics = 2,
         Reputation = 3,
-        Welfare = 4
+        Welfare = 4,
+        Patronage = 5
     };
 
     enum class TreeEffect : std::uint8_t

@@ -614,7 +614,7 @@ namespace
                     continue;
                 }
                 const int nodeRank = OME::Bloodline::RankOfNode(
-                    node, effectiveRanks);
+                    node, a_mask, effectiveRanks);
                 const bool unlocked = nodeRank > 0;
                 const bool prereq = node.prerequisite == OME::Bloodline::kNone ||
                                     (a_mask & node.prerequisite) ==
@@ -678,7 +678,8 @@ namespace
                 if (node.branch != 0) {
                     const int base = node.branch == 1 ? 1 :
                                      node.branch == 2 ? 6 :
-                                     node.branch == 3 ? 11 : 16;
+                                     node.branch == 3 ? 11 :
+                                     node.branch == 4 ? 16 : 21;
                     branchIndex = (std::clamp)(
                         static_cast<int>(node.slot) - base, 0, 4);
                 }
@@ -730,6 +731,8 @@ namespace
                 return label("management.branch.reputation", "Reputation");
             case OME::Management::TreeBranch::Welfare:
                 return label("management.branch.welfare", "Welfare");
+            case OME::Management::TreeBranch::Patronage:
+                return label("management.branch.patronage", "Patronage");
             default:
                 return label("management.branch.root", "Root");
             }
@@ -822,7 +825,10 @@ namespace
                 entry["row"] = skill.row;
                 entry["slot"] = skill.slot;
                 entry["branch"] = skill.branch == 0 ?
-                    0 : static_cast<std::uint8_t>(skill.branch + 4);
+                    0 :
+                    (skill.branch == static_cast<std::uint8_t>(
+                         OME::Management::TreeBranch::Patronage) ?
+                         10 : static_cast<std::uint8_t>(skill.branch + 4));
                 entry["branchName"] =
                     managementBranchName(skill.branch);
                 entry["fork"] = static_cast<int>(skill.fork);

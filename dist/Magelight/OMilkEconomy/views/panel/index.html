@@ -63,7 +63,7 @@
     touch-action:none; }
   .tree-viewport.dragging { cursor:grabbing; }
   .tree-viewport:focus { outline:none; }
-  .tree-world { position:absolute; left:0; top:0; width:220%; height:135%;
+  .tree-world { position:absolute; left:0; top:0; width:260%; height:135%;
     transform-origin:0 0; will-change:transform; }
   .tree-canvas svg.connectors { position:absolute; inset:0; width:100%; height:100%;
     overflow:visible; pointer-events:none; }
@@ -79,8 +79,9 @@
     display:flex; flex-direction:column; gap:2px; user-select:none;
     transition:border-color .12s, box-shadow .12s, opacity .12s; }
   .tree-node.root { width:184px; }
-  .tree-node.fork { width:128px; }
+  .tree-node.fork { width:110px; }
   .tree-node.fork .node-name { font-size:11px; }
+  .tree-node.forbidden, .tree-node.patronage { width:110px; }
   .tree-node:hover { border-color:var(--accent); }
   .tree-node.selected { box-shadow:0 0 0 2px var(--accent), 0 0 18px rgba(224,146,90,.25); }
   .tree-node.unlocked { border-color:#4f6d45; }
@@ -110,6 +111,8 @@
   .badge.logistics { border-color:#3d5b6b; color:var(--quality); }
   .badge.reputation { border-color:#7a6134; color:var(--commerce); }
   .badge.welfare { border-color:#6b4a7a; color:var(--extraction); }
+  .badge.forbidden { border-color:#7a3434; color:var(--bad); }
+  .badge.patronage { border-color:#7a3434; color:var(--bad); }
   .detail-panel { width:296px; flex:0 0 296px; background:var(--panel);
     border:1px solid var(--border); border-radius:8px; padding:11px 12px;
     overflow:auto; }
@@ -192,7 +195,8 @@
     .maid-grid { grid-template-columns:1fr; }
     .tree-node { width:148px; }
     .tree-node.root { width:164px; }
-    .tree-node.fork { width:104px; }
+    .tree-node.fork { width:96px; }
+    .tree-node.forbidden, .tree-node.patronage { width:96px; }
   }
 
   /* ---- Nordic UI layer ------------------------------------------------ */
@@ -1500,6 +1504,8 @@
     if (branch === 6) return 'logistics';
     if (branch === 7) return 'reputation';
     if (branch === 8) return 'welfare';
+    if (branch === 9) return 'forbidden';
+    if (branch === 10) return 'patronage';
     return 'root';
   }
   function branchColor(branch) {
@@ -1507,6 +1513,7 @@
     if (branch === 2 || branch === 6) return 'var(--quality)';
     if (branch === 3 || branch === 7) return 'var(--commerce)';
     if (branch === 4 || branch === 8) return 'var(--extraction)';
+    if (branch === 9 || branch === 10) return 'var(--bad)';
     return 'var(--accent)';
   }
   function nodePosition(node) {
@@ -1514,10 +1521,11 @@
     const row = Number(node.row) || 1;
     const fork = Number(node.fork) || 0;
     let x = 50;
-    if (branch === 1 || branch === 5) x = 12;
-    if (branch === 2 || branch === 6) x = 37;
-    if (branch === 3 || branch === 7) x = 63;
-    if (branch === 4 || branch === 8) x = 88;
+    if (branch === 1 || branch === 5) x = 8;
+    if (branch === 2 || branch === 6) x = 30;
+    if (branch === 3 || branch === 7) x = 52;
+    if (branch === 4 || branch === 8) x = 74;
+    if (branch === 9 || branch === 10) x = 95;
     // Row 3 is a two-way fork: both children start from the same row-2 node
     // and sit left/right of the branch spine.
     if (fork < 0) x -= 6.5;
@@ -1671,7 +1679,7 @@
 
     const key = options.panKey || 'default';
     let zoom = state.treeZoom[key] || 1;
-    const clampZoom = (z) => Math.max(0.4, Math.min(2.2, z));
+    const clampZoom = (z) => Math.max(0.3, Math.min(2.2, z));
     const clampPan = (x, y) => {
       const scaledW = world.offsetWidth * zoom;
       const scaledH = world.offsetHeight * zoom;
