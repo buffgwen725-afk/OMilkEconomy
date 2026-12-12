@@ -19,17 +19,23 @@ Conditions:
     RunOnType: Reference
     Reference: 000014:Skyrim.esm
   ComparisonValue: 1
-
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: HasKeywordConditionData
+    Keyword: 013794:Skyrim.esm
+    RunOnType: Subject
+  ComparisonValue: 1
 - MutagenObjectType: ConditionFloat
   CompareOperator: EqualTo
   Data:
     MutagenObjectType: IsChildConditionData
     RunOnType: Subject
-  ComparisonValue: 0
+  ComparisonValue: 0
 LinkTo:
 - 003580:OMilkEconomy.esp
 - 003596:OMilkEconomy.esp
 - 003590:OMilkEconomy.esp
 - 003591:OMilkEconomy.esp
 - 003592:OMilkEconomy.esp
-
+
