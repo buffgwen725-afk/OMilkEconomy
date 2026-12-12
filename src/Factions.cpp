@@ -22,6 +22,7 @@
 #include "OME/Pregnancy.h"
 #include "OME/State.h"
 #include "OME/Traits.h"
+#include "OME/Widgets.h"
 
 #include <RE/A/Actor.h>
 #include <RE/B/BGSBipedObjectForm.h>
@@ -38,10 +39,12 @@
 #include <RE/T/TESForm.h>
 #include <RE/T/TESNPC.h>
 #include <RE/T/TESObjectARMO.h>
+#include <RE/V/VirtualMachine.h>
 #include <SKSE/Logger.h>
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <chrono>
 #include <format>
@@ -104,6 +107,145 @@ namespace
     RE::BGSKeyword*    g_tngFemaleAddonKeyword{ nullptr };
     RE::TESFaction*    g_sosSchlongifiedFaction{ nullptr };
     bool               g_anatomyLookupDone{ false };
+
+    // TNG can keep a female addon selected while the visible slot-52 cover is
+    // equipped. In that state the worn-armor scan cannot see the addon, so ask
+    // TNG's own Papyrus API for the actor's current addon. This is a soft
+    // integration: no TNG plugin is required and the query is only attempted
+    // when TNG's keywords resolved.
+    std::atomic<bool> g_tngPlayerAddon{ false };
+    std::atomic<bool> g_tngQueryPending{ false };
+    std::chrono::steady_clock::time_point g_tngLastQuery{};
+
+    bool HasTngAddonFunction(RE::BSScript::Internal::VirtualMachine* a_vm)
+    {
+        if (!a_vm) {
+            return false;
+        }
+        RE::BSTSmartPointer<RE::BSScript::ObjectTypeInfo> type;
+        if (!a_vm->GetScriptObjectType1(
+                RE::BSFixedString("TNG_PapyrusUtil"), type) ||
+            !type) {
+            return false;
+        }
+        const auto  count = type->GetNumGlobalFuncs();
+        const auto* funcs = type->GetGlobalFuncIter();
+        for (std::uint32_t i = 0; i < count; ++i) {
+            if (funcs[i].func) {
+                const auto& name = funcs[i].func->GetName();
+                if (name.c_str() &&
+                    std::strcmp(name.c_str(), "GetActorAddon") == 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    bool LooksLikeFutaAddon(const RE::TESObjectARMO* a_armor)
+    {
+        if (!a_armor) {
+            return false;
+        }
+        std::string text;
+        if (const char* name = a_armor->GetName(); name && *name) {
+            text = name;
+        }
+        if (const char* editor = a_armor->GetFormEditorID();
+            editor && *editor) {
+            if (!text.empty()) {
+                text += ' ';
+            }
+            text += editor;
+        }
+        std::transform(text.begin(), text.end(), text.begin(),
+            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        const auto has = [&text](std::string_view a_needle) {
+            return text.find(a_needle) != std::string::npos;
+        };
+        if (has("pubic") || has("pubhair") || has("cover") ||
+            has("underwear") || has("no_futa") || has("no futanari") ||
+            has("nofuta")) {
+            return false;
+        }
+        // GetActorAddon returns the active TNG addon for the actor. For a
+        // female that is a penis addon; custom addons may have no marker in
+        // their name, so a non-excluded addon counts as futa.
+        return true;
+    }
+
+    class TngAddonCallback final : public RE::BSScript::IStackCallbackFunctor
+    {
+    public:
+        void operator()(RE::BSScript::Variable a_result) override
+        {
+            bool has = false;
+            if (a_result.IsObject()) {
+                auto* armor = a_result.Unpack<RE::TESObjectARMO*>();
+                if (armor) {
+                    SKSE::log::debug(
+                        "OME: TNG player addon armor {} ({:08X})",
+                        armor->GetName() ? armor->GetName() : "",
+                        armor->GetFormID());
+                }
+                has = LooksLikeFutaAddon(armor);
+            } else {
+                SKSE::log::debug("OME: TNG player addon none");
+            }
+            const bool changed =
+                g_tngPlayerAddon.exchange(has, std::memory_order_acq_rel);
+            g_tngQueryPending.store(false, std::memory_order_release);
+            if (changed) {
+                SKSE::log::info("OME: TNG player addon {}",
+                    has ? "detected" : "cleared");
+                if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+                    invalidateFutaCache(player->GetFormID());
+                }
+                OME::Widgets::Refresh();
+            }
+        }
+
+        void SetObject(
+            const RE::BSTSmartPointer<RE::BSScript::Object>&) override
+        {
+        }
+    };
+
+    void QueryTngPlayerAddon(RE::Actor* a_actor)
+    {
+        if (!a_actor || a_actor != RE::PlayerCharacter::GetSingleton()) {
+            return;
+        }
+        if (!g_tngPenisKeyword && !g_tngFemaleAddonKeyword) {
+            return;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (g_tngQueryPending.load(std::memory_order_acquire)) {
+            if (now - g_tngLastQuery < std::chrono::seconds(10)) {
+                return;
+            }
+            g_tngQueryPending.store(false, std::memory_order_release);
+        }
+        if (g_tngLastQuery.time_since_epoch().count() != 0 &&
+            now - g_tngLastQuery < std::chrono::seconds(15)) {
+            return;
+        }
+        g_tngLastQuery = now;
+        auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+        if (!vm || !HasTngAddonFunction(vm)) {
+            return;
+        }
+        g_tngQueryPending.store(true, std::memory_order_release);
+        auto* actor = a_actor;
+        auto* args = RE::MakeFunctionArguments<RE::Actor*>(std::move(actor));
+        RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback(
+            new TngAddonCallback());
+        if (!vm->DispatchStaticCall(RE::BSFixedString("TNG_PapyrusUtil"),
+                RE::BSFixedString("GetActorAddon"), args, callback)) {
+            g_tngQueryPending.store(false, std::memory_order_release);
+            SKSE::log::debug("OME: TNG GetActorAddon dispatch failed");
+        }
+    }
 
     bool Resolve()
     {
@@ -977,6 +1119,18 @@ namespace OME::Factions
                                 has("genital") || has("penis") || has("futa") ||
                                 has("sos_addon") || has("sos addon");
             value = !excluded && marker;
+        }
+
+        // TNG keeps the selected addon in its own state while the visible
+        // slot-52 cover is equipped. Ask TNG's Papyrus API once the worn-armor
+        // scan fails; the answer is cached and the HUD is refreshed when it
+        // changes. No TNG install is required for this path.
+        if (!value && a_actor == RE::PlayerCharacter::GetSingleton()) {
+            if (g_tngPlayerAddon.load(std::memory_order_acquire)) {
+                value = true;
+            } else {
+                QueryTngPlayerAddon(a_actor);
+            }
         }
 
         entry.id = actorID;

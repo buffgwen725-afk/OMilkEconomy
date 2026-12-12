@@ -167,7 +167,7 @@
     border-color:rgba(215,180,106,.45); }
   .trait-tooltip .trait-name { font-size:14px; }
   .trait-tooltip .trait-tags { margin:3px 0 6px; }
-  .trait-tooltip .trait-desc { font-size:12px; line-height:1.45; }
+  .trait-tooltip .trait-desc { font-size:12px; line-height:1.45; white-space:pre-line; }
   .trait-chip { cursor:help; }
   .trait-chip:hover { border-color:var(--gold); color:#fff; }
   .trait-link { cursor:help; border-bottom:1px dotted rgba(216,181,106,.4); }
@@ -862,6 +862,27 @@
     }
     return chip;
   }
+  function makeInfoChip(text, cls, info) {
+    const chip = makeChip(text, cls);
+    if (info) {
+      chip.classList.add('trait-chip');
+      chip.dataset.info = JSON.stringify(info);
+      chip.setAttribute('aria-label', text + ': ' + (info.description || ''));
+    }
+    return chip;
+  }
+  function racialTraits(race) {
+    return (state.traits || []).filter(
+      (t) => t.origin === 'Racial' && t.race === race);
+  }
+  function bloodlineTraits(kind) {
+    return (state.traits || []).filter(
+      (t) => t.origin === 'Bloodline' && t.bloodline === kind);
+  }
+  function traitLines(list) {
+    return (list || []).map(
+      (t) => (t.name || '?') + ': ' + (t.description || '')).join('\n');
+  }
   function makeTraitName(name) {
     const span = document.createElement('span');
     span.textContent = name;
@@ -886,23 +907,21 @@
       container.appendChild(makeTraitName(name));
     });
   }
-  function showTraitTooltip(anchor, name) {
-    const trait = traitFor(name);
-    if (!trait) return;
+  function showCard(anchor, titleText, tagsText, description, expansion) {
     const tip = $('traitTooltip');
     tip.style.visibility = 'hidden';
     tip.textContent = '';
     const card = document.createElement('div');
-    card.className = 'trait-card' + (trait.expansion ? ' expansion' : '');
+    card.className = 'trait-card' + (expansion ? ' expansion' : '');
     const title = document.createElement('div');
     title.className = 'trait-name';
-    title.textContent = trait.name || name;
+    title.textContent = titleText || '';
     const tags = document.createElement('div');
     tags.className = 'trait-tags';
-    tags.textContent = [trait.rarity, trait.origin].filter(Boolean).join(' · ');
+    tags.textContent = tagsText || '';
     const desc = document.createElement('div');
     desc.className = 'trait-desc';
-    desc.textContent = trait.description || '';
+    desc.textContent = description || '';
     card.append(title, tags, desc);
     tip.appendChild(card);
     tip.classList.add('open');
@@ -919,6 +938,17 @@
     tip.style.top = top + 'px';
     tip.style.visibility = 'visible';
   }
+  function showTraitTooltip(anchor, name) {
+    const trait = traitFor(name);
+    if (!trait) return;
+    showCard(anchor, trait.name || name,
+      [trait.rarity, trait.origin].filter(Boolean).join(' · '),
+      trait.description || '', trait.expansion);
+  }
+  function showInfoTooltip(anchor, info) {
+    if (!info) return;
+    showCard(anchor, info.title, info.tags, info.description, false);
+  }
   function hideTraitTooltip() {
     const tip = $('traitTooltip');
     if (!tip) return;
@@ -928,14 +958,22 @@
   }
   document.addEventListener('mouseover', (e) => {
     const el = e.target instanceof Element ? e.target : null;
-    const target = el ? el.closest('[data-trait]') : null;
+    const target = el ? el.closest('[data-trait],[data-info]') : null;
     const related = e.relatedTarget instanceof Node ? e.relatedTarget : null;
     if (!target || target.contains(related)) return;
-    showTraitTooltip(target, target.dataset.trait);
+    if (target.dataset.trait) {
+      showTraitTooltip(target, target.dataset.trait);
+    } else if (target.dataset.info) {
+      try {
+        showInfoTooltip(target, JSON.parse(target.dataset.info));
+      } catch (err) {
+        // Ignore a malformed info payload.
+      }
+    }
   });
   document.addEventListener('mouseout', (e) => {
     const el = e.target instanceof Element ? e.target : null;
-    const target = el ? el.closest('[data-trait]') : null;
+    const target = el ? el.closest('[data-trait],[data-info]') : null;
     const related = e.relatedTarget instanceof Node ? e.relatedTarget : null;
     if (!target || target.contains(related)) return;
     hideTraitTooltip();
@@ -955,14 +993,64 @@
 
     const chips = $('playerChips');
     chips.textContent = '';
-    chips.appendChild(makeChip(p.bloodline || 'Mortal'));
-    chips.appendChild(makeChip(p.race || 'Unknown'));
+    const bloodline = p.bloodline || 'Mortal';
+    const bloodlineKey = p.bloodlineKey || 'Mortal';
+    const race = p.race || 'Unknown';
     const sexLabel = p.sex || 'Female';
-    chips.appendChild(makeChip(sexLabel));
-    if (p.isMilkMaid) chips.appendChild(makeChip('Milk Maid', 'gold'));
-    if (p.isPregnant) chips.appendChild(makeChip('Pregnant', 'good'));
-    if (p.isFuta && String(sexLabel).toLowerCase() !== 'futa') {
-      chips.appendChild(makeChip('Futa', 'gold'));
+    const sexKey = p.sexKey || 'Female';
+    const bloodlineList = bloodlineTraits(bloodlineKey);
+    const raceList = racialTraits(race);
+    const bloodlineInfo = {
+      title: bloodline,
+      tags: 'Bloodline',
+      description: bloodlineKey === 'Mortal'
+        ? 'No vampire or werewolf bloodline traits. The trait pool is generic and racial.'
+        : 'First trait roll is guaranteed to be one of these bloodline traits:\n' + traitLines(bloodlineList)
+    };
+    const raceInfo = {
+      title: race,
+      tags: 'Race · Racial traits',
+      description: raceList.length
+        ? 'Racial trait pool:\n' + traitLines(raceList)
+        : 'No racial trait is defined for this race; it uses the generic pool.'
+    };
+    let sexInfo;
+    if (p.isFuta || sexKey === 'Futa') {
+      sexInfo = {
+        title: sexLabel, tags: 'Sex',
+        description: 'Produces milk and semen. Futa production is reduced; XP and morph growth use the inverse/0.5 settings.'
+      };
+    } else if (sexKey === 'Male') {
+      sexInfo = {
+        title: sexLabel, tags: 'Sex',
+        description: 'Produces semen. Milk production and Milk Maid capacity are disabled.'
+      };
+    } else {
+      sexInfo = {
+        title: sexLabel, tags: 'Sex',
+        description: 'Produces milk. Semen production is disabled unless the character is futa.'
+      };
+    }
+    chips.appendChild(makeInfoChip(bloodline, '', bloodlineInfo));
+    chips.appendChild(makeInfoChip(race, '', raceInfo));
+    chips.appendChild(makeInfoChip(sexLabel, '', sexInfo));
+    if (p.isMilkMaid) {
+      chips.appendChild(makeInfoChip('Milk Maid', 'gold', {
+        title: 'Milk Maid', tags: 'Status',
+        description: 'Permanent milk production, capacity growth from extracted milk, sales, contracts and Milk Maid dialogue.'
+      }));
+    }
+    if (p.isPregnant) {
+      chips.appendChild(makeInfoChip('Pregnant', 'good', {
+        title: 'Pregnant', tags: 'Status',
+        description: 'Temporary milk at half capacity and a halved conversion threshold. No permanent capacity growth or sales until converted.'
+      }));
+    }
+    if (p.isFuta && sexKey !== 'Futa') {
+      chips.appendChild(makeInfoChip('Futa', 'gold', {
+        title: 'Futa', tags: 'Status',
+        description: 'Produces both milk and semen. Futa production, XP and morph multipliers apply.'
+      }));
     }
     const traits = String(p.traitNames || '').split(',').map((s) => s.trim()).filter(Boolean);
     $('playerMeta').textContent = (p.isMilkMaid ? 'Permanent Milk Maid' : 'Not converted') +

@@ -732,8 +732,10 @@ namespace
             { "traits", playerInfo.traits },
             { "traitNames", OME::Traits::Summary(playerInfo.traits) },
             { "bloodline", OME::Bloodline::KindLabel(kind) },
+            { "bloodlineKey", OME::Bloodline::KindName(kind) },
             { "race", OME::Bloodline::RaceName(race) },
             { "sex", OME::Bloodline::SexLabel(sex) },
+            { "sexKey", OME::Bloodline::SexName(sex) },
             { "points", femalePoints },
             { "progress", femaleProgress },
             { "progressMax", OME::Bloodline::NextMilkPointCost(
@@ -773,6 +775,10 @@ namespace
                 { "description", trait.description },
                 { "rarity", OME::Traits::RarityName(trait.rarity) },
                 { "origin", OME::Traits::OriginName(trait.origin) },
+                { "race", trait.race == OME::Bloodline::Race::None ?
+                              "" : OME::Bloodline::RaceName(trait.race) },
+                { "bloodline", trait.bloodline == OME::Bloodline::Kind::Mortal ?
+                                   "" : OME::Bloodline::KindName(trait.bloodline) },
                 { "expansion", trait.bit >= (std::uint64_t{ 1 } << 30) }
             });
         }

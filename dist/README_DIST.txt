@@ -122,7 +122,9 @@ Install via FOMOD zip or manually:
   production, quality, the player's sale share and/or the OME morph layer;
   Magelight > Maids/Codex, `ShowMilkStatus` and the API expose them. Hovering a
   player or maid trait chip/name in Magelight opens the full trait card with
-  its rarity, origin and description.
+  its rarity, origin and description. The same hover works on the player's
+  bloodline, race, sex and status chips: it lists the matching racial or
+  bloodline traits and explains what the chip changes.
   - Production/social: Abundant +25% production/+10% milk weight; Sweet +20%
     quality/+5 consent; Fragile -15% production/+30% quality/+10 milking
     chance; Charismatic +10 share/+5 consent; Volatile +40% production/-15%
@@ -362,7 +364,7 @@ Optional integrations (FOMOD): no optional integration ships its own installer f
 
 - Addiction (internal): OME tracks milk addiction 0-100 itself; no external addiction mod is required. Gains use addiction.gainMultiplier (default 1.1: normal 1 L = 11%, Dense 1 L = 33%) and decay lazily by addiction.decayPercentPerDay (default 5 percentage points per game day). High addiction enables player compulsion; withdrawal penalizes Speech and sale/milking checks until milk is drunk or addiction decays to zero. A buyer's milk addiction adds up to economy.addictionSaleBonusPercent points to the dialogue sale chance. Sliders in MCM > Economy > Addiction.
 - Fill Her Up (OPTIONAL, runtime-detected): reads sr_inflateQuest.GetTotalCum(Actor) per actor (player and NPC producers) and applies the configured retention production bonus to that actor's milk/semen output (economy.fhuBoostPerUnit, fhuMaxBoostPercent). Boost sliders in MCM > Economy > Fill Her Up; the per-actor poll cadence is integrations.fhuPollSeconds (default 60 s, slider in MCM > Integrations, clamp 2-300) and OStim orgasms force an immediate refresh for that actor.
-Automatic runtime integrations (no installer choice; declared in settings.json integrations.optionalPlugins, active only when the mod is also detected at load; an absent mod disables only its own block): OStimNPCs, OSLAroused, OninusLactis, Milk FX (DLL-only module check), FMR, UBE, SkyrimNet, SunHelm, FHU, UIHOLD (UI theme). Futa anatomy is detected independently of the penis addon: TNG female-addon keywords first, then the SOS full schlongified faction, then the worn genital addon form/name.
+Automatic runtime integrations (no installer choice; declared in settings.json integrations.optionalPlugins, active only when the mod is also detected at load; an absent mod disables only its own block): OStimNPCs, OSLAroused, OninusLactis, Milk FX (DLL-only module check), FMR, UBE, SkyrimNet, SunHelm, FHU, UIHOLD (UI theme). Futa anatomy is detected independently of the penis addon: TNG female-addon keywords first, then TNG's own `GetActorAddon` when the visible slot-52 cover hides the addon, then the SOS full schlongified faction, then the worn genital addon form/name.
 
 OStim producer: direct nipple sucking/breastfeeding/milking actions (suckingnipples/suckingnipple/breastfeeding/milk/milking) plus blowjob/deepthroating/penilelicking/testicularlicking/rubbingpenisagainstface doses, and non-penetrative semen-jar extraction for handjob/grindingpenis/boobjob/buttjob/thighjob/footjob/tailjob/malemasturbation at the penis owner's orgasm. C++ dedup/cooldown/scaling via settings.json economy.ostim*.
 
