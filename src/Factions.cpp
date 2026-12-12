@@ -40,6 +40,7 @@
 #include <RE/T/TESNPC.h>
 #include <RE/T/TESObjectARMO.h>
 #include <RE/V/VirtualMachine.h>
+#include <SKSE/API.h>
 #include <SKSE/Logger.h>
 
 #include <algorithm>
@@ -502,7 +503,9 @@ namespace
         }
         const bool hostile = IsHostileToPlayer(a_actor);
         const bool named = IsNamedNpc(a_actor);
-        if (hostile || !named) {
+        const bool dead = a_actor->IsDead();
+        const bool child = a_actor->IsChild();
+        if (hostile || !named || dead || child) {
             // A previous save may already have an automatic roll on a bandit,
             // guard or other generic actor. Drop it so the roster does not keep
             // a maid that can never be reached through dialogue or management.
@@ -513,7 +516,9 @@ namespace
                 SKSE::log::info(
                     "OME: cleared auto Milk Maid {:08X}; {}",
                     actorID,
-                    hostile ? "hostile to player" : "not a unique named NPC");
+                    hostile ? "hostile to player" :
+                    !named ? "not a unique named NPC" :
+                    dead ? "dead" : "child");
             }
             bool selected = false;
             if (OME::State::GetMilkMaidRoll(actorID, selected) && selected) {
@@ -559,6 +564,111 @@ namespace
             });
             emitAssigned(a_actor, "roll", 1);
             SKSE::log::info("OME: initial random Milk Maid assigned to {:08X}", a_actor->GetFormID());
+        }
+    }
+
+    // Global initial roll, spread over frames. The old implementation only
+    // covered ProcessLists (the current cell); this walks every placed actor
+    // reference once and processes a small chunk per game-thread task so the
+    // game never stalls on a large save.
+    constexpr std::size_t kGlobalRollChunk = 32;
+    std::vector<RE::FormID> g_globalRollQueue;
+    std::size_t g_globalRollIndex = 0;
+    std::atomic<bool> g_globalRollActive{ false };
+    std::atomic<std::uint32_t> g_globalRollGeneration{ 0 };
+    int g_globalRollScanned = 0;
+    int g_globalRollSelected = 0;
+
+    void ProcessGlobalInitialRollChunk(std::uint32_t a_generation)
+    {
+        if (a_generation !=
+                g_globalRollGeneration.load(std::memory_order_acquire) ||
+            !g_globalRollActive.load(std::memory_order_acquire)) {
+            return;
+        }
+        std::size_t processed = 0;
+        while (g_globalRollIndex < g_globalRollQueue.size() &&
+               processed < kGlobalRollChunk) {
+            const auto actorID = g_globalRollQueue[g_globalRollIndex++];
+            ++processed;
+            auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorID);
+            if (!actor) {
+                continue;
+            }
+            ++g_globalRollScanned;
+            MaybeAssignInitialMilkMaid(actor);
+            bool selected = false;
+            if (OME::State::GetMilkMaidRoll(actorID, selected) && selected) {
+                ++g_globalRollSelected;
+            }
+        }
+        if (g_globalRollIndex < g_globalRollQueue.size()) {
+            if (auto* tasks = SKSE::GetTaskInterface()) {
+                tasks->AddTask([a_generation]() {
+                    ProcessGlobalInitialRollChunk(a_generation);
+                });
+            } else {
+                g_globalRollActive.store(false, std::memory_order_release);
+            }
+            return;
+        }
+        SKSE::log::info(
+            "OME: global Milk Maid roll scanned {} actors, selected {}",
+            g_globalRollScanned, g_globalRollSelected);
+        g_globalRollActive.store(false, std::memory_order_release);
+        g_globalRollQueue.clear();
+        g_globalRollIndex = 0;
+    }
+
+    void ResetGlobalInitialRoll()
+    {
+        g_globalRollGeneration.fetch_add(1, std::memory_order_acq_rel);
+        g_globalRollActive.store(false, std::memory_order_release);
+        g_globalRollQueue.clear();
+        g_globalRollIndex = 0;
+        g_globalRollScanned = 0;
+        g_globalRollSelected = 0;
+    }
+
+    void StartGlobalInitialRoll()
+    {
+        if (g_globalRollActive.load(std::memory_order_acquire)) {
+            return;
+        }
+        auto* data = RE::TESDataHandler::GetSingleton();
+        if (!data) {
+            return;
+        }
+        const auto generation =
+            g_globalRollGeneration.fetch_add(1, std::memory_order_acq_rel) + 1;
+        g_globalRollQueue.clear();
+        g_globalRollIndex = 0;
+        g_globalRollScanned = 0;
+        g_globalRollSelected = 0;
+        g_globalRollQueue.reserve(4096);
+        for (auto* ref : data->GetFormArray<RE::TESObjectREFR>()) {
+            if (!ref || ref->IsDeleted() || ref->IsInitiallyDisabled() ||
+                ref->formType != RE::FormType::ActorCharacter) {
+                continue;
+            }
+            if (!ref->As<RE::Actor>()) {
+                continue;
+            }
+            g_globalRollQueue.push_back(ref->GetFormID());
+        }
+        SKSE::log::info(
+            "OME: global Milk Maid roll queued {} actor references",
+            g_globalRollQueue.size());
+        if (g_globalRollQueue.empty()) {
+            return;
+        }
+        g_globalRollActive.store(true, std::memory_order_release);
+        if (auto* tasks = SKSE::GetTaskInterface()) {
+            tasks->AddTask([generation]() {
+                ProcessGlobalInitialRollChunk(generation);
+            });
+        } else {
+            g_globalRollActive.store(false, std::memory_order_release);
         }
     }
 
@@ -657,15 +767,19 @@ namespace OME::Factions
 
     void OnGameLoaded()
     {
+        ResetGlobalInitialRoll();
         Resolve();
         // Clear automatic maids that were rolled on generic or hostile actors
         // by an older build. The current cell sync below covers loaded actors;
         // this pass also reaches saved references outside the cell.
         PruneInvalidAutoMilkMaids();
         // Only the player's current cell is synced here. Off-cell NPCs sync
-        // when their cell loads or when they are activated; this avoids a full
-        // ProcessLists scan and mass state creation on every load.
+        // when their cell loads or when they are activated; the global initial
+        // roll below fills the rest of the world in small chunks.
         OnCellLoaded();
+        if (OME::State::MilkMaidRolls().size() < 100) {
+            StartGlobalInitialRoll();
+        }
     }
 
     void OnCellLoaded()
@@ -880,27 +994,11 @@ namespace OME::Factions
 
     int RollInitialMilkMaids()
     {
-        int scanned = 0;
-        int selected = 0;
-        if (auto* lists = RE::ProcessLists::GetSingleton()) {
-            lists->ForAllActors([&](RE::Actor* a_actor) {
-                if (a_actor && a_actor != RE::PlayerCharacter::GetSingleton()) {
-                    ++scanned;
-                    MaybeAssignInitialMilkMaid(a_actor);
-                    bool isSelected = false;
-                    if (OME::State::GetMilkMaidRoll(a_actor->GetFormID(),
-                            isSelected) &&
-                        isSelected) {
-                        ++selected;
-                    }
-                }
-                return RE::BSContainer::ForEachResult::kContinue;
-            });
-        }
-        SKSE::log::info(
-            "OME: initial Milk Maid roll scanned {} actors, selected {}",
-            scanned, selected);
-        return selected;
+        // Start the global roll; it is processed in small game-thread chunks
+        // so a large load order does not cause a frame spike. The final
+        // scanned/selected totals are logged when the queue drains.
+        StartGlobalInitialRoll();
+        return 0;
     }
 
     int RerollInitialMilkMaids()
@@ -931,6 +1029,7 @@ namespace OME::Factions
             }
         }
         SKSE::log::info("OME: initial Milk Maid reroll selected {}", selected);
+        StartGlobalInitialRoll();
         return selected;
     }
 

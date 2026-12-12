@@ -52,10 +52,10 @@ namespace OME::Factions
     // selected in the new pass.
     int RerollInitialMilkMaids();
 
-    // Rolls the initial Milk Maid chance for every actor currently in
-    // ProcessLists. Idempotent: actors with a stored roll are skipped. This is
-    // the new-game pass that makes the initial roll cover more than the
-    // player's starting cell. Returns the number selected.
+    // Starts the global initial Milk Maid roll over every placed actor
+    // reference, processed in small game-thread chunks so a large load order
+    // does not stall. Idempotent: actors with a stored roll are skipped. The
+    // final scanned/selected totals are logged when the queue drains.
     int RollInitialMilkMaids();
 
     // Post-conversion shock marker: adds OME_Deceived and a surprised face.

@@ -434,7 +434,8 @@ namespace
         static char milkMaidStatus[160] = "";
         if (ImGuiMCP::Button("Reroll initial Milk Maids")) {
             const int selected = OME::Factions::RerollInitialMilkMaids();
-            std::snprintf(milkMaidStatus, sizeof(milkMaidStatus), "Reroll: %d selected", selected);
+            std::snprintf(milkMaidStatus, sizeof(milkMaidStatus),
+                "Reroll: %d loaded; global pass running", selected);
         }
         if (milkMaidStatus[0] != '\0') {
             ImGuiMCP::Text("%s", milkMaidStatus);

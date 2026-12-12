@@ -79,7 +79,7 @@ namespace
     // Bump when the rendering pipeline changes (lights, framing, MRF, seam
     // handling, outfit capture). Stored signatures no longer match and the
     // portrait regenerates once while the old PNG stays visible.
-    constexpr std::uint32_t kPortraitRenderVersion = 20;
+    constexpr std::uint32_t kPortraitRenderVersion = 21;
 
     struct RigLight
     {
@@ -183,6 +183,8 @@ namespace
     using ShapesVisibleMatchingFn = std::uint32_t(__stdcall*)(
         MeshRenderingFrameworkAPI::Internal::IMesh*, const char*, bool);
     using BodyWeightFn = void(__stdcall*)(float);
+    using FaceMorphSourceFn = bool(__stdcall*)(
+        MeshRenderingFrameworkAPI::Internal::IMesh*, RE::Actor*);
 
     struct Api
     {
@@ -217,6 +219,7 @@ namespace
         ShapeHairTintFn shapeHairTint{};
         ShapesVisibleMatchingFn shapesVisibleMatching{};
         BodyWeightFn setBodyWeight{};
+        FaceMorphSourceFn faceMorphSource{};
     };
 
     Api               g_api;
@@ -666,6 +669,8 @@ namespace
         api.shapesVisibleMatching = Proc<ShapesVisibleMatchingFn>(
             "IMesh_SetShapesVisibleMatching");
         api.setBodyWeight = Proc<BodyWeightFn>("MRF_SetBodyWeight");
+        api.faceMorphSource =
+            Proc<FaceMorphSourceFn>("IMesh_SetFaceMorphSource");
 
         using ExtensionFn = std::uint32_t (*)();
         if (const auto extension = Proc<ExtensionFn>("MRF_GetExtensionLevel")) {
@@ -2052,6 +2057,19 @@ namespace OME::PortraitRender
             }
             prepared->prepared = nullptr;
             if (mesh) {
+                // RaceMenu/FaceGen sculpts are stored on the live actor. Apply
+                // them on the game thread, after the worker prepared the mesh
+                // and before framing/saving, so the portrait uses the same face
+                // as the character instead of the base FaceGen NIF.
+                if (g_api.faceMorphSource) {
+                    if (auto* actor =
+                            RE::TESForm::LookupByID<RE::Actor>(prepared->formID)) {
+                        (void)g_api.faceMorphSource(mesh, actor);
+                        SKSE::log::debug(
+                            "OME: portrait {:08X} face morph source applied",
+                            prepared->formID);
+                    }
+                }
                 adopted = !prepared->canceled && SaveAndMove(*prepared, mesh);
                 if (g_api.del) {
                     g_api.del(mesh);
