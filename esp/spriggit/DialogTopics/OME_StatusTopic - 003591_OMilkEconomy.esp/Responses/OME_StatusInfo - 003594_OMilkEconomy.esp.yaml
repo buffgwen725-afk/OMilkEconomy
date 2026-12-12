@@ -10,7 +10,9 @@ VirtualMachineAdapter:
       ExtraBindDataVersion: 1
       ScriptName: OME_TIF_Status
       FragmentName: Fragment_0
-Flags: {}
+Flags:
+  Flags:
+  - Goodbye
 Responses:
 - ResponseNumber: 1
   Unknown2: 0x000000

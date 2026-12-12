@@ -9,6 +9,7 @@
 #include "OME/Events.h"
 #include "OME/Items.h"
 #include "OME/Locale.h"
+#include "OME/Notifications.h"
 #include "OME/Quality.h"
 #include "OME/State.h"
 #include "OME/Traits.h"
@@ -72,6 +73,90 @@ namespace
         return false;
     }
 
+    // Merchants keep their spendable gold in the vendor chest instead of the
+    // actor inventory. Private dialogue sales must count and debit both so
+    // innkeepers and shopkeepers can actually buy.
+    RE::TESObjectREFR* MerchantGoldContainer(RE::Actor* a_actor)
+    {
+        if (!a_actor) {
+            return nullptr;
+        }
+        RE::TESObjectREFR* container = nullptr;
+        // Alias factions (innkeepers, modded vendors) are not always returned
+        // by GetVendorFaction, so scan every faction with a merchant chest.
+        a_actor->VisitFactions(
+            [&](RE::TESFaction* a_faction, std::int8_t a_rank) -> bool {
+                if (a_rank < 0 || !a_faction) {
+                    return false;
+                }
+                auto* candidate = a_faction->vendorData.merchantContainer;
+                if (candidate && candidate != a_actor) {
+                    container = candidate;
+                    return true;
+                }
+                return false;
+            });
+        if (!container) {
+            auto* vendor = a_actor->GetVendorFaction();
+            auto* candidate =
+                vendor ? vendor->vendorData.merchantContainer : nullptr;
+            if (candidate && candidate != a_actor) {
+                container = candidate;
+            }
+        }
+        return container;
+    }
+
+    std::int32_t ContainerGold(RE::TESObjectREFR* a_container,
+        RE::TESBoundObject* a_gold)
+    {
+        if (!a_container || !a_gold) {
+            return 0;
+        }
+        const auto counts = a_container->GetInventoryCounts();
+        const auto it = counts.find(a_gold);
+        return it != counts.end() ? static_cast<std::int32_t>(it->second) : 0;
+    }
+
+    std::int32_t AvailableGold(RE::Actor* a_actor)
+    {
+        if (!a_actor) {
+            return 0;
+        }
+        auto* gold = GoldForm();
+        if (!gold) {
+            return 0;
+        }
+        std::int32_t total = a_actor->GetGoldAmount();
+        if (auto* container = MerchantGoldContainer(a_actor)) {
+            total += ContainerGold(container, gold);
+        }
+        return total;
+    }
+
+    void DebitGold(RE::Actor* a_actor, std::int32_t a_amount,
+        RE::PlayerCharacter* a_player)
+    {
+        auto* gold = GoldForm();
+        if (!a_actor || !gold || a_amount <= 0) {
+            return;
+        }
+        std::int32_t remaining = a_amount;
+        if (auto* container = MerchantGoldContainer(a_actor)) {
+            const auto stored = ContainerGold(container, gold);
+            const auto take = (std::min)(remaining, stored);
+            if (take > 0) {
+                (void)container->RemoveItem(gold, take,
+                    RE::ITEM_REMOVE_REASON::kSelling, nullptr, a_player);
+                remaining -= take;
+            }
+        }
+        if (remaining > 0) {
+            (void)a_actor->RemoveItem(gold, remaining,
+                RE::ITEM_REMOVE_REASON::kSelling, nullptr, a_player);
+        }
+    }
+
     // The generic container sink must not publish a second OME_MilkSold for
     // the items moved by the private-sale transaction.
     struct SaleSuppression
@@ -128,10 +213,13 @@ namespace OME::Economy
             return false;
         }
         if (!OME::Items::IsAvailable()) {
+            SKSE::log::info("OME: sale aborted: jar items unavailable");
             return false;
         }
         const auto index = OME::Items::IndexOf(a_jar);
         if (!index) {
+            SKSE::log::info("OME: sale aborted: jar '{}' not indexed",
+                a_jar->GetName());
             return false;
         }
         // Exotic fluids are only traded by alchemists and Khajiit caravans,
@@ -143,7 +231,10 @@ namespace OME::Economy
                 a_jar->GetName(), a_buyer->GetFormID());
             return false;
         }
-        if (player->GetItemCount(a_jar) < a_count) {
+        const auto held = player->GetItemCount(a_jar);
+        if (held < a_count) {
+            SKSE::log::info("OME: sale aborted: player holds {} < {} of '{}'",
+                held, a_count, a_jar->GetName());
             return false;
         }
 
@@ -155,6 +246,8 @@ namespace OME::Economy
 
         const int basePrice = PriceFor(player, a_jar, a_count);
         if (basePrice <= 0) {
+            SKSE::log::info("OME: sale aborted: base price 0 for '{}' (value {})",
+                a_jar->GetName(), a_jar->GetGoldValue());
             return false;
         }
         const auto city = OME::Market::FromLocation(
@@ -166,7 +259,17 @@ namespace OME::Economy
             OME::Market::PriceMultiplier(city) *
             OME::Market::SaturationMultiplier(city, now) *
             OME::Market::VendorTypePriceMultiplier(vendorType))));
-        if (a_buyer->GetGoldAmount() < price) {
+        const auto available = AvailableGold(a_buyer);
+        SKSE::log::info(
+            "OME: sale price {} for '{}' x{} to {:08X} (buyer gold {})",
+            price, a_jar->GetName(), a_count, a_buyer->GetFormID(), available);
+        if (available < price) {
+            OME::Notifications::QueueLocalized(
+                OME::Notifications::Level::Info, "dialogue.saleNoGold",
+                a_buyer->GetName(), false);
+            SKSE::log::info(
+                "OME: NPC sale refused: buyer {:08X} has {} gold, price {}",
+                a_buyer->GetFormID(), available, price);
             return false;
         }
 
@@ -194,8 +297,8 @@ namespace OME::Economy
         // The drink stirs the buyer's blood when OSL Aroused is present.
         OME::Arousal::Apply(a_buyer, *index, a_count);
 
-        // Pay the player. The buyer must have the gold in their inventory.
-        (void)a_buyer->RemoveItem(gold, price, RE::ITEM_REMOVE_REASON::kSelling, nullptr, player);
+        // Pay the player, drawing from the vendor chest for merchants.
+        DebitGold(a_buyer, price, player);
 
         // OME fluid state for the drinker, separate from the ALCH effects.
         const double unitsPerLiter =
@@ -239,12 +342,21 @@ namespace OME::Economy
                 continue;
             }
             const int price = PriceFor(player, jar, 1);
-            if (price > bestPrice && a_buyer->GetGoldAmount() >= price) {
+            if (price > bestPrice && AvailableGold(a_buyer) >= price) {
                 best = jar;
                 bestPrice = price;
             }
         }
-        return best ? SellJarToNPC(a_buyer, best, 1) : false;
+        if (!best) {
+            OME::Notifications::QueueLocalized(
+                OME::Notifications::Level::Info, "dialogue.saleNoGold",
+                a_buyer->GetName(), false);
+            SKSE::log::info(
+                "OME: no sellable jar for buyer {:08X} (available gold {})",
+                a_buyer->GetFormID(), AvailableGold(a_buyer));
+            return false;
+        }
+        return SellJarToNPC(a_buyer, best, 1);
     }
 }
 

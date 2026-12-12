@@ -242,6 +242,9 @@ namespace OME::Dialogue
             const auto& cfg = OME::Config::Get().dialogue;
             g_saleCooldown[buyerId] =
                 now + static_cast<double>((std::max)(0, cfg.saleFailCooldownHours));
+            OME::Notifications::QueueLocalized(
+                OME::Notifications::Level::Info, "dialogue.saleRefused",
+                a_buyer->GetName(), false);
             SKSE::log::info("OME: dialogue sale check failed ({}%) buyer={:08X}",
                 chance, buyerId);
             return false;
@@ -272,6 +275,9 @@ namespace OME::Dialogue
             const auto& cfg = OME::Config::Get().dialogue;
             g_saleCooldown[buyerId] =
                 now + static_cast<double>((std::max)(0, cfg.saleFailCooldownHours));
+            OME::Notifications::QueueLocalized(
+                OME::Notifications::Level::Info, "dialogue.saleRefused",
+                a_buyer->GetName(), false);
             SKSE::log::info("OME: dialogue best-sale check failed ({}%) buyer={:08X}",
                 chance, buyerId);
             return false;
