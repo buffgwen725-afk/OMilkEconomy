@@ -69,11 +69,13 @@ namespace
 
     std::atomic<bool> g_heartbeatRegistered{ false };
 
-    // Menu names that suppress the HUD and the production heartbeat. These are
-    // plain RE::UI string checks: no menu mod is required, detected or
-    // referenced at runtime. Some menu mods leave GameIsPaused() false while a
-    // menu is open, so production must not run inside these menus; the
-    // menu-close handler catches up with the accumulated game time instead.
+    // Engine menu names that suppress the HUD and the production heartbeat.
+    // These are plain RE::UI string checks: no menu mod is required, detected
+    // or referenced at runtime. The HUD itself hides on every menu-open event;
+    // this list only decides when it is safe to restore the HUD and run
+    // production again. Some menu mods leave GameIsPaused() false while a menu
+    // is open, so production must not run inside these menus; the menu-close
+    // handler catches up with the accumulated game time instead.
     constexpr std::array kBlockingMenus{
         std::string_view{ "BarterMenu" },
         std::string_view{ "Book Menu" },
@@ -101,12 +103,9 @@ namespace
         std::string_view{ "Enchantment Menu" },
         std::string_view{ "Alchemy Menu" },
         std::string_view{ "Spellmaking Menu" },
-        std::string_view{ "Mod Configuration Menu" },
-        std::string_view{ "QuestJournalOverhaul_QuestMenu" },
-        std::string_view{ "DragonbornsBestiary_BestiaryMenu" },
+        // Generic engine host used by custom-menu mods. It is not a check for
+        // any particular mod; if no custom menu is open the string is inert.
         std::string_view{ "CustomMenu" },
-        std::string_view{ "MagelightOverlay" },
-        std::string_view{ "MagelightFocus" },
     };
 
     [[nodiscard]] bool heartbeatSafe()
