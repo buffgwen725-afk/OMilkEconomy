@@ -1059,6 +1059,9 @@ namespace
         } else if (a_extracted > 0) {
             OME::Notifications::QueueLocalized(OME::Notifications::Level::Info,
                 "production.milk_self_complete", {}, false);
+        } else {
+            OME::Notifications::QueueLocalized(OME::Notifications::Level::Info,
+                "production.milk_self_empty", {}, false);
         }
     }
 

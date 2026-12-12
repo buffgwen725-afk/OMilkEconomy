@@ -672,6 +672,9 @@ namespace OME::Dialogue
                                      OME::Driver::ExtractMilk(a_source, units, "offer", 0) :
                                      OME::Driver::ExtractSemen(a_source, units, "offer", 0);
         if (extracted <= 0.0) {
+            OME::Notifications::QueueLocalized(
+                OME::Notifications::Level::Info, "dialogue.offerEmpty", {},
+                false);
             return false;
         }
         const auto quality = OME::Quality::ForActor(a_source, a_fluid);

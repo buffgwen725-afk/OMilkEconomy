@@ -134,13 +134,14 @@ namespace
         return total;
     }
 
-    void DebitGold(RE::Actor* a_actor, std::int32_t a_amount,
+    std::int32_t DebitGold(RE::Actor* a_actor, std::int32_t a_amount,
         RE::PlayerCharacter* a_player)
     {
         auto* gold = GoldForm();
         if (!a_actor || !gold || a_amount <= 0) {
-            return;
+            return 0;
         }
+        std::int32_t paid = 0;
         std::int32_t remaining = a_amount;
         if (auto* container = MerchantGoldContainer(a_actor)) {
             const auto stored = ContainerGold(container, gold);
@@ -149,12 +150,19 @@ namespace
                 (void)container->RemoveItem(gold, take,
                     RE::ITEM_REMOVE_REASON::kSelling, nullptr, a_player);
                 remaining -= take;
+                paid += take;
             }
         }
         if (remaining > 0) {
-            (void)a_actor->RemoveItem(gold, remaining,
-                RE::ITEM_REMOVE_REASON::kSelling, nullptr, a_player);
+            const auto stored = a_actor->GetGoldAmount();
+            const auto take = (std::min)(remaining, stored);
+            if (take > 0) {
+                (void)a_actor->RemoveItem(gold, take,
+                    RE::ITEM_REMOVE_REASON::kSelling, nullptr, a_player);
+                paid += take;
+            }
         }
+        return paid;
     }
 
     // The generic container sink must not publish a second OME_MilkSold for
@@ -263,15 +271,6 @@ namespace OME::Economy
         SKSE::log::info(
             "OME: sale price {} for '{}' x{} to {:08X} (buyer gold {})",
             price, a_jar->GetName(), a_count, a_buyer->GetFormID(), available);
-        if (available < price) {
-            OME::Notifications::QueueLocalized(
-                OME::Notifications::Level::Info, "dialogue.saleNoGold",
-                a_buyer->GetName(), false);
-            SKSE::log::info(
-                "OME: NPC sale refused: buyer {:08X} has {} gold, price {}",
-                a_buyer->GetFormID(), available, price);
-            return false;
-        }
 
         {
             SaleSuppression guard;
@@ -297,8 +296,19 @@ namespace OME::Economy
         // The drink stirs the buyer's blood when OSL Aroused is present.
         OME::Arousal::Apply(a_buyer, *index, a_count);
 
-        // Pay the player, drawing from the vendor chest for merchants.
-        DebitGold(a_buyer, price, player);
+        // Dialogue sales do not gate on the buyer's purse. Debit whatever the
+        // buyer/merchant chest actually holds and cover any shortfall so the
+        // player always receives the advertised price.
+        const auto paid = DebitGold(a_buyer, price, player);
+        if (paid < price) {
+            if (gold) {
+                player->AddObjectToContainer(
+                    gold, nullptr, price - paid, nullptr);
+            }
+            SKSE::log::info(
+                "OME: dialogue sale shortfall {} gold covered for buyer {:08X}",
+                price - paid, a_buyer->GetFormID());
+        }
 
         // OME fluid state for the drinker, separate from the ALCH effects.
         const double unitsPerLiter =
@@ -342,18 +352,18 @@ namespace OME::Economy
                 continue;
             }
             const int price = PriceFor(player, jar, 1);
-            if (price > bestPrice && AvailableGold(a_buyer) >= price) {
+            if (price > bestPrice) {
                 best = jar;
                 bestPrice = price;
             }
         }
         if (!best) {
             OME::Notifications::QueueLocalized(
-                OME::Notifications::Level::Info, "dialogue.saleNoGold",
+                OME::Notifications::Level::Info, "dialogue.saleRefused",
                 a_buyer->GetName(), false);
             SKSE::log::info(
-                "OME: no sellable jar for buyer {:08X} (available gold {})",
-                a_buyer->GetFormID(), AvailableGold(a_buyer));
+                "OME: no sellable jar for buyer {:08X}",
+                a_buyer->GetFormID());
             return false;
         }
         return SellJarToNPC(a_buyer, best, 1);

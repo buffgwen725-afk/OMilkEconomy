@@ -7,6 +7,7 @@
 #include "OME/Extraction.h"
 #include "OME/Factions.h"
 #include "OME/Management.h"
+#include "OME/Notifications.h"
 
 #include <RE/A/Actor.h>
 #include <RE/C/CrosshairPickData.h>
@@ -126,6 +127,10 @@ namespace
                 SKSE::log::info(
                     "OME controller: extracted {:.1f} milk / {:.1f} semen",
                     milk, semen);
+            } else {
+                OME::Notifications::QueueLocalized(
+                    OME::Notifications::Level::Info,
+                    "production.extract_empty", {}, false);
             }
         }
         if ((a_pressed & a_cfg.sellButton) != 0) {
