@@ -176,6 +176,27 @@ namespace
         }
     }
 
+    // Wait/sleep advances game time in one jump while the HUD is not being
+    // pushed. Run the production catch-up first, then force a widget refresh
+    // on the next main-thread task so the HUD reflects the new reserves.
+    void refreshHudAfterWait()
+    {
+        const auto generation = g_loadGeneration.load(std::memory_order_acquire);
+        const auto refresh = [generation]() {
+            if (generation != g_loadGeneration.load(std::memory_order_acquire)) {
+                return;
+            }
+            OME::Driver::AdvanceProduction();
+            OME::Widgets::Refresh();
+            SKSE::log::debug("OME: HUD refreshed after wait/sleep");
+        };
+        if (const auto* tasks = SKSE::GetTaskInterface(); tasks) {
+            tasks->AddTask(refresh);
+        } else {
+            refresh();
+        }
+    }
+
     class MenuSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
     {
     public:
@@ -269,6 +290,14 @@ namespace
             // no-op while another menu is still open.
             if (!a_event->opening && !g_atMainMenu) {
                 OME::Driver::Heartbeat();
+            }
+
+            // Wait/sleep jumps game time without a production tick. Force a
+            // catch-up + widget push on the next task so the lazy HUD does not
+            // keep showing pre-wait values.
+            if (!a_event->opening &&
+                a_event->menuName == "Sleep/Wait Menu") {
+                refreshHudAfterWait();
             }
 
             return RE::BSEventNotifyControl::kContinue;
