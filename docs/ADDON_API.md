@@ -189,7 +189,7 @@ potency unless item variants are added later.
 
 `GetActorContextJson(Actor)` includes `milkQuality`, `milkQualityScore`,
 `milkQualityTier`, `milkQualityLabel`, the same `semenQuality*` fields, and
-`qualityAffectsPotency/Price` for SkyrimNet/OMind context. It also exposes the
+`qualityAffectsPotency/Price` for SkyrimNet context. It also exposes the
 management/deception state used by SkyrimNet interactions:
 `milkMaidSource`, `deceivedConversion`, `forcedConversion`,
 `honestConversion`, `conversionMethod`, `isDeceived`, `isShocked`, `isManaged`,

@@ -1,9 +1,9 @@
 ﻿OMilkEconomy 1.0.0
 ==================
-Installed to MO2 for testing. AE load validated; the DIAL/INFO condition,
-native offer/compulsion path and the adult maid reaction line were validated
-in-game. VR Milk Self has a no-animation path; the rest of VR is not
-validated.
+A milk and semen production/economy layer for Skyrim SE/AE built around OStim.
+This package includes the SKSE plugin, ESP, Papyrus scripts, settings, locale,
+Magelight UI and optional components. VR uses a no-animation Milk Self path;
+the other VR paths are experimental.
 
 FOMOD feature sets:
 - **Full features (recommended/default)**: core plus the skill trees, racial
@@ -14,7 +14,7 @@ FOMOD feature sets:
   capstone and optional single-rank offshoots that do not connect to the
   capstone, ranks 1-5,
   separate milk/seed pools, progressive point costs and refunds points when the
-  bloodline path changes. Capstones are Overflow, Dense Promise, Merchant's
+  skill tree path changes. Capstones are Overflow, Dense Promise, Merchant's
   Favor and Perfect Extraction; some fork skills also grant an innate trait.
 - Each known maid has her own NPC tree: progress from production and sales,
   automatic allocation for independent maids and manual allocation for managed
@@ -27,8 +27,8 @@ FOMOD feature sets:
   OMilkEconomy win the `MeshRenderingFramework.dll` conflict. Source is under
   `Source/MeshRenderingFramework`; the ported outfit/body capture is under
   `Source/OMilkEconomy`. Generated portraits refresh only when the NPC's
-  appearance signature changes (sidecar `<FormID>_<size>.sig`), and the old PNG
-  stays visible while the new one renders. Delete the PNG and its `.sig` to
+  appearance signature changes (sidecar `<FormID>_<size>.sig`), and the previous
+  PNG stays visible while the new one renders. Delete the PNG and its `.sig` to
   force a refresh. If rendering is disabled or MRF is
   absent, packaged cartoon fallback portraits are used.
 - Managed maids can take a contract: Dairy (+15% production), Quality (+15%
@@ -36,8 +36,7 @@ FOMOD feature sets:
   Contract button in Management.
 - **Core only**: base milk/semen production, economy, dialogue, HUD, jars and
   integrations. The skill trees, traits and management actions are disabled,
-  and no Magelight page is installed. Existing tree skill buffs are removed on
-  load. You can switch to full features later by adding the optional component
+  and no Magelight page is installed. Tree buffs are cleared on load. You can switch to full features later by adding the optional component
   (page + marker). OStim is still required for Core only; the core guards keep
   the plugin inactive without it.
 - UI text, the tree and Maids use `locale.ini` (en/es included; other
@@ -61,8 +60,7 @@ Install via FOMOD zip or manually:
   Semen versions: Semen Bread, Semen Cheese Wheel, Semen Sweet Roll and Semen
   Clam Chowder. Futanari milk/semen variants are included. The foods restore
   health/stamina/magicka and add Milkmaid's Fortify Carry Weight, Fortify
-  Stamina or Resist Frost/Magic effects; they replace the old vanilla-output
-  recipes. Each food also adds a small addiction hit: +2.5% for milk foods and
+  Stamina or Resist Frost/Magic effects. Each food also adds a small addiction hit: +2.5% for milk foods and
   +1.0% for semen foods, less than a full milk jar because cooking tempers it.
 - OMilkEconomy_DESC.ini (OPTIONAL Description Framework item cards; no dependency).
   English uses the detailed static file; es/fr/de/ru/ko/zh-CN use translated
@@ -100,12 +98,13 @@ Install via FOMOD zip or manually:
   One-Handed (athletics). The cache is refreshed on the game thread when the
   Dialogue Menu opens; the Papyrus VM thread never reads actor values. When a
   skill is unavailable, the configured `speechValue` proxy remains the fallback.
-- Management (#7 first vertical): the `Manage` dialogue option only appears on
-  a Milk Maid and runs a staged interaction (recruit -> assign -> collect).
+- Management: the "I have work for you." option only appears on an unrecruited
+  Milk Maid, and "Let's talk about your work." only appears on a recruited
+  maid; together they run the staged interaction (recruit -> assign -> collect).
   Only an actual Milk Maid can be recruited. A Speech 75 check recruits her;
   if she was converted by the deception path, the check is Speech 50 instead
   (honest and forced conversions keep 75). A freshly deceived/forced maid has a
-  one-shot alternate `Manage` response asking what happened; selecting it
+  one-shot alternate work response asking what happened; selecting it
   clears her surprised expression and the normal management line returns next
   time. Assignment keeps a non-follower at her own current location so her AI
   route is not changed: talking again opens an approach menu gated by your
@@ -166,7 +165,7 @@ Install via FOMOD zip or manually:
     Freeflow (+15% extraction/+10 milking chance), Enduring (-15% milk
     weight/+10% quality), Lacadict (+15% quality/+10% addiction gain), Clean
     (-15% addiction gain/+10 consent), Taskmaster (+5 sale chance/+5 share)
-    and Notorious (+15% price/-10 consent). Maxing a bloodline capstone
+    and Notorious (+15% price/-10 consent). Maxing a skill tree capstone
     permanently grants Resilient (Overflow), Milky (Dense Promise) or Silver
     Tongue (Merchant's Favor).
   - Conditions and synergies: Sanguine/Nightborn/Lupine/Moon-Touched add
@@ -197,7 +196,7 @@ Install via FOMOD zip or manually:
     in the player's cell; other NPCs are untouched.
   - The player's own skill trees are a **Magelight UI** page (see below).
     Initial-roll/rule rerolls clear the traits so the next conversion rolls
-    again; existing maids keep their old rolls until rerolled.
+    again; existing maids keep their current rolls until rerolled.
 - Player skill trees: **Magelight > OMilk Economy** (Magelight launcher via PageUp or the in-game launcher)
   detects Mortal/Vampire/Werewolf and the player's base race. Magelight is a
   hard requirement for tree access: without it the tree is not registered and
@@ -215,16 +214,16 @@ Install via FOMOD zip or manually:
     NPC trees use a 1.25x cost multiplier. The standalone check is
     `tools/balance_progression.py`.
   - **Node gates** use the internal level, not vanilla skills: rows 2-6 require
-    levels 5/10/15/20/25 (derived from the old 20/40/60/80/100 skill gates).
+    levels 5/10/15/20/25.
     Some nodes are intentionally ungated (Pack Bond, Moon Vigor, Night Court,
     War Howl).
-  - **No vanilla skill coupling**: the tree no longer checks or grants
+  - **No vanilla skill coupling**: the tree does not check or grant
     Restoration/Alchemy/Speech/Illusion/One-Handed/Enchanting/Alteration, so
     perk overhauls and custom skill mods cannot block or duplicate tree
     progress. Node effects remain production/quality/sale-share passives.
-  - Bloodline levels, nodes, ranks and points persist per save.
+  - Skill tree levels, nodes, ranks and points persist per save.
 - Production baseline: 3 L/day (300 units) unless changed in settings.json.
-- Conversion presentation: conversion uses the ZaZ Animation Pack event ZaZAPCHorFd (the same clip Milk Mod Economy uses) for 10 s (MME duration), starts Milk FX breast VFX when loaded (Oninus fallback), blocks player input (movement, fighting, sneaking; menu stays enabled so game time runs) and adds +50% relative OSL arousal. ZaZAnimationPack.esm is REQUIRED. The event is sent from the Papyrus quest script OME_AnimationControl with Debug.SendAnimationEvent; the custom OME_Conversion_Collapse clip is no longer used. The C++ timer releases controls at the end and sends IdleForceDefaultState.
+- Conversion presentation: conversion uses the ZaZ Animation Pack event ZaZAPCHorFd (the same clip Milk Mod Economy uses) for 10 s (MME duration), starts Milk FX breast VFX when loaded (Oninus fallback), blocks player input (movement, fighting, sneaking; menu stays enabled so game time runs) and adds +50% relative OSL arousal. ZaZAnimationPack.esm is REQUIRED. The event is sent from the Papyrus quest script OME_AnimationControl with Debug.SendAnimationEvent. The C++ timer releases controls at the end and sends IdleForceDefaultState.
 - NPC <-> NPC sales (background, lazy): a tracked NPC Milk Maid at/above the
   fullness threshold sells half of her fullness to a nearby buyer (default
   radius 1500 units) with enough gold; the buyer receives and drinks the jar,
@@ -253,16 +252,16 @@ Install via FOMOD zip or manually:
   `bloodline`, `race`, `bloodlinePath`, `bloodlineNodes`, `bloodlinePoints`
   and `bloodlineProgress`). Stored jars keep base potency
   because the item form does not carry the producer's quality.
-- Initial NPC Milk Maids (optional, default 5%, configurable): only named,
+- Initial NPC Milk Maids (optional, default 8%, configurable): only named,
   placed adult female NPCs (the NPC record's Unique flag) that are not hostile
   to the player are eligible. Generic bandits, guards and auto-generated actors
   are skipped. The roll table is stored as
   a per-save list (id + selected) with an in-memory cache; unselected NPCs do
   not need a full actor state. Selected NPCs start as permanent Milk Maids.
-  On a new game and on load the first pass scans every placed actor reference in
-  the game, not only the current cell, and processes it in small game-thread
+  On a new game and on load the first pass scans every unique NPC base in the
+  game, not only the current cell, and processes it in small game-thread
   chunks so a large load order does not stall. It logs the queued/scanned/selected
-  totals; later cell loads roll newly seen actors. A 5% roll can legitimately
+  totals; later cell loads roll newly seen actors. An 8% roll can legitimately
   select nobody in a small area; use MCM > Production > Reroll to force a new
   pass (the reroll also queues the global pass).
   By default essential/protected/teammate NPCs are also skipped; the MCM
@@ -303,9 +302,9 @@ Install via FOMOD zip or manually:
   the current view: the loop skips the third-person switch and all player
   animation events, but keeps the per-bottle timing, sounds, VFX, control lock
   and the same jump/key cancel.
-- Dense conversion dialogue: the old `Dense...` topic is now `Would you like
-  to try this?` and only appears for non-Milk-Maids carrying a Dense jar. The
-  NPC asks "What is it?" and the player chooses:
+- Dense conversion dialogue: "Try this milk. It's stronger." only appears for
+  non-Milk-Maids carrying a Dense jar. The NPC asks "What is it?" and the
+  player chooses:
   - **Honest**: tell her it will change her (Speech 75). If she accepts,
     she drinks and converts honestly: no recruit discount and no shock line.
   - **Deceive**: lie that it is just a drink (Sneak 50). If she accepts,
@@ -318,7 +317,7 @@ Install via FOMOD zip or manually:
     configurable in MCM > Economy > Dialogue) that doubles the refusal
     cooldown; otherwise she simply says "No. Not that.".
   - 1 Dense is consumed only on a successful conversion (honest, deceived or
-    forced). The next `Manage` interaction shows the one-shot "What... what
+    forced). The next work interaction shows the one-shot "What... what
     happened to me? I feel strange..." response. Social checks use vanilla
     Speech, Sneak, Illusion and One-Handed; the fallback percentages are 50%
     honest and 60% deception/intimidation/athletics fallback rolls.
@@ -331,29 +330,29 @@ Install via FOMOD zip or manually:
   AcceptMilkOffer/AcceptSemenOffer/AcceptFluidOffer, plus
   GetMilkMaidInfo/GetNextMilkingTime/GetMilkQuality, IsMilkReady/IsSemenReady
   and HasJar/HasDenseJar for addon UI/conditions. The plugin ships one
-  low-priority "Milk" branch (OME_MilkBranch) whose children are Offer milk,
-  Offer semen, Sell milk, Manage and You look unwell..., gated by the
-  OME_MilkReady/OME_SemenReady/OME_HasJar/OME_HasDenseJar factions. The offer
+  low-priority "Hey there!" branch (OME_MilkBranch) whose suboptions are
+  Offer milk, Offer semen, Sell milk, Manage, Dense and Recruit, gated by the
+  OME_MilkReady/OME_SemenReady/OME_HasJar/OME_HasDenseJar and OME_Managed
+  factions. The offer
   fragments call AcceptMilkOffer/AcceptSemenOffer(akSpeaker, 0): 0 means "use
   the configured offer dose". The native NPC-to-player message box remains as a
   fallback and does not require DIAL/INFO.
 - SKSE/Plugins/OMilkEconomy.dll
-- SKSE/Plugins/OMilkEconomy/settings.json  (read from Data/SKSE/Plugins/OMilkEconomy first; legacy SKSE log dir still accepted)
+- SKSE/Plugins/OMilkEconomy/settings.json
 - SKSE/Plugins/OMilkEconomy/locale.ini     (same lookup order)
 - Scripts/*.pex and Source/Scripts/*.psc
-- Interface/exported/OMilkEconomy/jug-*.dds (legacy HUD icons; the Magelight/UIHOLD HUD uses inline SVG)
+- Interface/exported/OMilkEconomy/jug-*.dds (HUD DDS icons; the Magelight/UIHOLD HUD uses inline SVG)
 - OAR Milk Self clips (inert without Open Animation Replacer): female and male loop-only clips start already in the extraction pose (no setup/squat repeat); the futa uses the existing fused female-milk + male-hand clip. The universal power sends ZaZAPCHorFA (female/futa) or ZaZAPCHorMA1 (male) so OAR can replace them. In VR these clips are not played.
-- Conversion still uses the ZaZ Animation Pack collapse event (ZaZAPCHorFd); Drink/Milk Other are handled by base OStim scenes directly. No Pandora/FNIS graph is installed by this mod.
-  Updating from a build with the old Pandora pack: run Pandora once so 0_Master drops the removed FNIS_OMilkEconomy behavior reference.
+- Conversion uses the ZaZ Animation Pack collapse event (ZaZAPCHorFd); Drink/Milk Other are handled by base OStim scenes directly.
 - Checkbox (selected by default; installer choice): SkyPatcher distribution INI (inert without SkyPatcher)
 
-Settings menu (SKSE Menu Framework; F1 by default, configurable in `SKSEMenuFramework.ini`): runtime-optional; six settings pages (General, Production, Economy, Integrations, Language, Debug). The Nordic pass increases item spacing, tints separators/headers gold and uses collapsible groups for advanced options. Market tuning lives under Economy; the city board, maids roster, skill trees and trait catalog are Magelight pages, not MCM pages. Includes the HUD widgets controls. Without SMF everything still works from settings.json.
+Settings menu (SKSE Menu Framework; F1 by default, configurable in `SKSEMenuFramework.ini`): runtime-optional; six settings pages (General, Production, Economy, Integrations, Language, Debug). The settings menu uses a dark parchment style with wider item spacing, gold-tinted separators/headers and collapsible groups for advanced options. Market tuning lives under Economy; the city board, maids roster, skill trees and trait catalog are Magelight pages, not MCM pages. Includes the HUD widgets controls. Without SMF everything still works from settings.json.
 
 HUD widgets (Magelight HUD view; UIHOLD-aware): three icon states (milk jug, conversion heart, semen droplet) with five fill levels each, and a number over the icon (Percent default / None / Units / Liters). Moves/scales with the X/Y/Scale sliders; relevance gate (Always / Milk Maid [default] / fullness >= X% / sellable). No bars. The conversion icon is opt-in; it shows 0-100% of the consumption window/threshold used for Milk Maid conversion. The HUD is drawn by Magelight's click-through HUD view, so it works alongside UIHOLD. Defaults: icons at 1250/45, 60% scale, only when Milk Maid, percent number. The HUD hides while menus are open (SunHelm-style) and is forced to refresh after Wait/Sleep.
 
-Magelight UI (runtime-optional, but **required for the skill trees**): the page is installed under `Magelight/OMilkEconomy/views/panel`. Open the Magelight launcher (PageUp by default) or press the OME panel hotkey (F11 by default; change it in General > Magelight panel), choose **OMilk Economy**. It uses a Nordic-style sidebar with five pages: **Overview** (player milk/seed/addiction/withdrawal, roster summary, market pulse and traits), **Maids** (managed and independent roster, search/filter, location, pending gold, traits, daily milk-sale quota Off/5/10/20 L, Collect/Release and Move here for followers), **Skill Trees** (milk, seed and management trees), **Market** (nine-city price/supply/demand board) and **Codex** (all 58 traits with rarity, origin and effects). Gamepad: LB/RB switch pages, D-pad moves focus, A activates, B closes the detail modal and Start refreshes. Meeting a quota pays a bonus into pending gold at the next day rollover. Without Magelight the page is not registered and tree unlocks are refused; the MCM keeps only general settings.
+Magelight UI (runtime-optional, but **required for the skill trees**): the page is installed under `Magelight/OMilkEconomy/views/panel`. Open the Magelight launcher (PageUp by default) or press the OME panel hotkey (F11 by default; change it in General > Magelight panel), choose **OMilk Economy**. It uses a sidebar with five pages: **Overview** (player milk/seed/addiction/withdrawal, roster summary, market pulse and traits), **Maids** (managed and independent roster, search/filter, location, pending gold, traits, daily milk-sale quota Off/5/10/20 L, Collect/Release and Move here for followers), **Skill Trees** (milk, seed and management trees), **Market** (nine-city price/supply/demand board) and **Codex** (all 58 traits with rarity, origin and effects). Gamepad: LB/RB switch pages, D-pad moves focus, A activates, B closes the detail modal and Start refreshes. Meeting a quota pays a bonus into pending gold at the next day rollover. Without Magelight the page is not registered and tree unlocks are refused; the MCM keeps only general settings.
 
-Magelight details: opening the page enters UI mode and pushes a fresh state immediately. The hero shows the player's generated portrait when portraits are available (MRF or a user PNG), with the initial as fallback; it uses the same MRF/Live Portraits head-and-shoulders pipeline as the maids and applies the actor's FaceGen/RaceMenu face morphs with `IMesh_SetFaceMorphSource`, so sculpted faces are captured. The current expression is temporarily reset to neutral for the capture and restored afterwards, and RaceMenu overlays (lipstick, makeup, tattoos) are captured even when the third-person body is culled in first-person view. The player's runtime FaceGen tint mask (skin tone, lipstick, makeup, warpaint, e.g. HD tint-mask replacers) is also read back from the live face material and applied, so tints that have no FaceTint DDS on disk are captured. If a custom RaceMenu overlay still does not match, drop `00000014.png` (the player's FormID) into `Data/SKSE/Plugins/OMilkEconomy/portraits/` for an exact override. Hovering the Lactation, Seed, Addiction, Withdrawal, Roster or Market pulse card head opens a card with the current values and what they affect. The Skill Trees page pans by dragging an empty area or with the arrow keys after clicking it, and zooms with the mouse wheel or the gamepad triggers; nodes live in a wider 320% world with 20% vertical row spacing, so the capstone is the highest node in each branch and the optional offshoots sit on the fork row without overlapping; some fork skills also grant a trait (Abundant, Prized, Renowned, Freeflow), each branch has an optional offshoot that does not connect to the capstone: Milkbound, Sweet, Silver Tongue and Enduring. The Management tree has four optional branch offshoots (share, quota, purchase and refusal) and capstones grant their passive trait at rank 5. The Codex filter is an arrow button that opens an in-page panel with rarity, effect/origin, bloodline and race filters that combine, plus Reset filters (the old 64-bit expansion button is gone); the search box still matches names, descriptions and effects. Management skill/morale and general settings display at most two decimals.
+Magelight details: opening the page enters UI mode and pushes a fresh state immediately. The hero shows the player's generated portrait when portraits are available (MRF or a user PNG), with the initial as fallback; it uses the same MRF/Live Portraits head-and-shoulders pipeline as the maids and applies the actor's FaceGen/RaceMenu face morphs with `IMesh_SetFaceMorphSource`, so sculpted faces are captured. The current expression is temporarily reset to neutral for the capture and restored afterwards, and RaceMenu overlays (lipstick, makeup, tattoos) are captured even when the third-person body is culled in first-person view. The player's runtime FaceGen tint mask (skin tone, lipstick, makeup, warpaint, e.g. HD tint-mask replacers) is also read back from the live face material and applied, so tints that have no FaceTint DDS on disk are captured. If a custom RaceMenu overlay still does not match, drop `00000014.png` (the player's FormID) into `Data/SKSE/Plugins/OMilkEconomy/portraits/` for an exact override. Hovering the Lactation, Seed, Addiction, Withdrawal, Roster or Market pulse card head opens a card with the current values and what they affect. The Skill Trees page pans by dragging an empty area or with the arrow keys after clicking it, and zooms with the mouse wheel or the gamepad triggers; nodes live in a wider 320% world with 20% vertical row spacing, so the capstone is the highest node in each branch and the optional offshoots sit on the fork row without overlapping; some fork skills also grant a trait (Abundant, Prized, Renowned, Freeflow), each branch has an optional offshoot that does not connect to the capstone: Milkbound, Sweet, Silver Tongue and Enduring. The Management tree has four optional branch offshoots (share, quota, purchase and refusal) and capstones grant their passive trait at rank 5. The Codex filter is an arrow button that opens an in-page panel with rarity, effect/origin, bloodline and race filters that combine, plus Reset filters; the search box still matches names, descriptions and effects. Management skill/morale and general settings display at most two decimals.
 
 UIHOLD (optional, runtime-detected): when **UIHOLD - UI Overhaul** is loaded, the Magelight panel and HUD switch to the Hold look. The HUD renderer follows `UIHOLD.ini` (`bHud`, `iScreenHost`): Magelight or Prisma, integrated with UIHOLD's design. UIHOLD's own SKSE Menu Framework style can theme the SMF settings menu when selected in its options. **UIHOLD - Mod settings** can edit a core subset from `MCM/Config/OMilkEconomy/config.json` (General, Production, Quality, Economy, HUD, Extraction and Integrations); values are bridged through `MCM/Settings/OMilkEconomy.ini` into `settings.json` on load and written back on save. OME ships a SkyUI/MCM Helper-style MCM quest (`OME_MCMQuest` with `OME_MCM.pex`) that is started only when **MCM Helper** or **UIHOLD - Mod settings** is loaded, so the page appears in their settings list. Without either framework the quest is not started and the SMF menu remains the settings UI; neither UIHOLD nor MCM Helper is required. The packaged `config.json` is UTF-8 without a BOM, so MCM Helper and UIHOLD parse every page instead of falling back to an error page.
 
@@ -361,26 +360,23 @@ Controller (XInput; works alongside Gamepad++): default chord is LB+Y Milk Self,
 
 Requirements: SKSE64, Address Library, OStim >= 7.2 (REQUIRED for the OStim scene track and for Drink/Milk Other) and ZaZ Animation Pack >= 1.0 (ZaZAnimationPack.esm, REQUIRED for self milk and conversion). The FOMOD verifies OStim.esp at install time. There is no custom animation graph: Milk Self and conversion are native ZaZ events, and Drink/Milk Other use base OStim scenes directly.
 
-Animation powers: OMilkEconomy.esp contains one universal lesser power, "OME: Milk Yourself". It is granted automatically on load and uses the ZaZ events ZaZAPCHorFA/B/C for 5 s (MME Milking_Duration). On cast the DLL checks whether the player is a futa (TNG female-addon keywords for any addon, SOS full faction, or fallback worn genital addon) or male; futa/male use the matching male/penis animation set and the TNG erection events, and receive their semen jar when the reserve is full. A female only plays the milk animation. Drink Self, Drink Other, Milk Other and all male actions are removed; those interactions are handled by OStim scenes. Milk FX breast VFX is triggered on self milk when loaded (Oninus fallback).
+Animation powers: OMilkEconomy.esp contains one universal lesser power, "OME: Milk Yourself". It is granted automatically on load and uses the ZaZ events ZaZAPCHorFA/B/C for 5 s (MME Milking_Duration). On cast the DLL checks whether the player is a futa (TNG female-addon keywords for any addon, SOS full faction, or fallback worn genital addon) or male; futa/male use the matching male/penis animation set and the TNG erection events, and receive their semen jar when the reserve is full. A female only plays the milk animation. Drink Self, Drink Other, Milk Other and male actions are handled by OStim scenes. Milk FX breast VFX is triggered on self milk when loaded (Oninus fallback).
 Dialogue path: the plugin ships the OME_MilkBranch top-level branch and the
-OME_MilkTopic parent ("Milk", priority 10). The branch children are Offer milk,
-Offer semen, Sell milk, Manage and You look unwell..., each with its own INFO/TIF
-fragment: TIF__0100357C (milk offer), OME_TIF_OfferSemen, OME_TIF_SellMilk,
-OME_TIF_Status (Manage) and OME_TIF_Dense (the Dense help trick). Only
-applicable children appear: Offer milk uses OME_MilkReady; Offer semen uses
-OME_SemenReady; Sell milk uses OME_HasJar; You look unwell... uses
-OME_HasDenseJar and excludes Milk Maids; Manage requires OME_MilkMaid. After
-the Dense trick, the one-shot OME_ShockInfo response replaces the normal
-Manage line until selected. Children never receive the interactive
-Milk/Manage/Work topics or the adult-only Futa/Dense reactions; only the
-non-adult reaction topics remain available for them. The maid, futa and dense
-reaction INFOs bind to the current adult NPC, so selecting them plays the NPC
-line instead of closing silently. The Milk parent now links to its
-suboptions (Offer milk, Offer semen, Sell milk, Manage, Dense), and the
-"You can smell it on me" maid reaction opens the same milk submenu. No voice file is required when Fuz Ro D-oh is installed. The OStim
-producer converts base OStim nipple-sucking/breastfeeding/milking actions
-into milk/semen doses; OME no longer ships its own wrapper scenes.
-The start-game-enabled quest 0x3560 hosts the
+OME_MilkTopic parent ("Hey there!", priority 10). Its suboptions are
+"I could use some milk." (OME_OfferMilkTopic, TIF__0100357C),
+"I could use something stronger." (OME_OfferSemenTopic, OME_TIF_OfferSemen),
+"I've milk to sell." (OME_SellMilkTopic, OME_TIF_SellMilk),
+"Let's talk about your work." (OME_StatusTopic, OME_TIF_Status),
+"Try this milk. It's stronger." (OME_DenseTopic, OME_TIF_Dense) and
+"I have work for you." (OME_RecruitTopic, OME_TIF_Recruit). Offer milk uses
+OME_MilkReady; Offer semen uses OME_SemenReady; Sell milk uses OME_HasJar;
+Dense uses OME_HasDenseJar and excludes Milk Maids; Manage requires
+OME_MilkMaid and OME_Managed; Recruit requires OME_MilkMaid and excludes
+OME_Managed. After the Dense trick, the one-shot OME_ShockInfo response
+replaces the normal Manage line until selected. No voice file is required when
+Fuz Ro D-oh is installed. The OStim producer converts base OStim
+nipple-sucking/breastfeeding/milking actions into milk/semen doses through the
+base OStim scenes. The start-game-enabled quest 0x3560 hosts the
 OME_AnimationControl Papyrus script used by Milk Self, conversion and the
 dialogue scene helper.
 
@@ -394,7 +390,7 @@ OStim producer: direct nipple sucking/breastfeeding/milking actions (suckingnipp
 
 Addon API (for other modders; OMilkEconomy ships no armor/machine items). Full ABI v2 notes are in docs/ADDON_API.md and docs/OMilkEconomyApi.h inside this package:
 - Papyrus: OMilkEconomyNative.ExtractMilk(Actor source, Float units, String cause) / ExtractSemen(...) -> units actually extracted; IsWearingExtractionArmor(Actor, Int fluid), HasExtractionKeyword(ObjectReference, Int fluid), ExtractFromArmor(Actor, Float, Int, String); IsMilkMaid(Actor); IsMilkSource(Actor); GetFullnessUnits/GetSemenUnits; GetMilkCapacityUnits/GetSemenCapacityUnits; GetMilkAddiction/SetMilkAddiction; GetProductionMultiplier/GetProductionRatePerDay; GetMilkMaidInfo(Actor) -> 31-float snapshot; GetNextMilkingTime/GetMilkQuality/GetSemenQuality; GetMilkQualityTier/GetSemenQualityTier; GetMilkQualityScore/GetSemenQualityScore; GetMilkQualityLabel/GetSemenQualityLabel; GetMilkQualityComment/GetSemenQualityComment; IsMilkReady/IsSemenReady; HasJar/HasDenseJar; ForceMilkMaid(Actor); GetActorContextJson(Actor) for on-demand JSON context.
-- Economy: OMilkEconomyNative.SellMilkJar(Actor buyer, Form jar, Int count), SellBestMilkJar(Actor buyer), GetMilkJarPrice(Actor buyer, Form jar, Int count). Private player->NPC sale: the buyer receives and drinks the jars, pays a base sell price (Speech scaling pending) and ONE OME_MilkSold is published. Exotic jars only accept alchemist/Khajiit caravan buyers.
+- Economy: OMilkEconomyNative.SellMilkJar(Actor buyer, Form jar, Int count), SellBestMilkJar(Actor buyer), GetMilkJarPrice(Actor buyer, Form jar, Int count). Private player->NPC sale: the buyer receives and drinks the jars, pays the sale price and ONE OME_MilkSold is published. Exotic jars only accept alchemist/Khajiit caravan buyers.
 - C exports from OMilkEconomy.dll (GetProcAddress, no link dependency): OME_GetApiVersion() -> 2; OME_ExtractMilk(Actor*, double, const char*); OME_ExtractSemen(Actor*, double, const char*); OME_IsWearingExtractionArmor(Actor*, int fluid); OME_HasExtractionKeyword(TESObjectREFR*, int fluid); OME_ExtractFromArmor(Actor*, double, int fluid, const char*); OME_AddDose(Actor*, double, int fluid); OME_ForceMilkMaid(Actor*, const char*); OME_IsMilkMaid/IsMilkSource; GetFullnessUnits/GetSemenUnits; GetCapacityUnits/GetSemenCapacityUnits; GetMilkAddiction/SetMilkAddiction; GetProductionMultiplier/GetProductionRatePerDay; OME_GetMilkMaidInfo(Actor*, OME_MilkMaidInfo*); OME_GetNextMilkingTime; OME_GetMilkQuality/OME_GetSemenQuality; OME_GetMilkQualityTier/OME_GetSemenQualityTier; OME_GetMilkQualityScore/OME_GetSemenQualityScore; OME_IsMilkReady/IsSemenReady; OME_HasJar/HasDenseJar; OME_AcceptMilkOffer/OME_AcceptSemenOffer/OME_AcceptFluidOffer; player offer/compulsion helpers. OME_Fluid: milk=0, dense=1, futanari milk=2, futanari semen=3, semen=4. New ModCallback events: OME_SemenExtracted, OME_MilkOffer, OME_MilkRefused and OME_MilkMaidAssigned; the offer/refusal payloads include the fluid.
 - Extraction drains at most the source's current fullness/semen, credits it to lifetime totals (capacity growth) and publishes OME_MilkExtracted or OME_SemenExtracted (JSON payload: cause, unitsRequested, unitsExtracted) exactly once per call. The addon owns the item, pacing and visuals; extraction never feeds the source (no consumption window, no addiction, no conversion). Main thread only. Armor/machine mods can call the explicit API or attach OME_ExtractionMilkKeyword / OME_ExtractionSemenKeyword; `extraction.milkKeywords`/`semenKeywords` accept custom EditorIDs. Auto armor extraction is opt-in (`extraction.armorAutoEnabled`, off by default).
 

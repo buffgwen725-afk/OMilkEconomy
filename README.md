@@ -1,19 +1,20 @@
 # OMilkEconomy
 
-OMilkEconomy (OME) is a SKSE plugin for Skyrim SE/AE/VR that adds a milk and
+OMilkEconomy (OME) is a SKSE plugin for Skyrim SE/AE that adds a milk and
 semen production/economy layer around OStim. It provides per-actor reserves,
-capacity growth, quality tiers, NPC sales, contracts, a management roster, a
-bloodline tree, traits and a Magelight UI, while keeping the simulation on the
+capacity growth, quality tiers, NPC sales, contracts, a management roster,
+skill trees, traits and a Magelight UI, while keeping the simulation on the
 main thread through SKSE's task queue.
 
-Status: **0.1.0-dev**, Windows only until 1.0. Voices and dedicated VR testing
-remain post-1.0 work.
+Status: **1.0.0**, Windows. VR uses a no-animation Milk Self path; the other
+VR paths are experimental. Voice files and dedicated VR testing are planned
+after 1.0. The full feature reference ships as `dist/README_DIST.txt`.
 
 ## Requirements
 
 Hard requirements:
 
-- Skyrim Special Edition, Anniversary Edition or VR.
+- Skyrim Special Edition or Anniversary Edition.
 - SKSE64 and Address Library.
 - OStim Standalone (`OStim.esp`).
 - ZaZ Animation Pack (`ZaZAnimationPack.esm`) for Milk Self and conversion.
@@ -21,10 +22,11 @@ Hard requirements:
 Optional UI/framework integrations:
 
 - **MCM Helper** or **UIHOLD - Mod settings** for the MCM page.
-- **Magelight UI** for the bloodline/management panel.
+- **Magelight UI** for the skill trees and management panel.
 - **PrismaUI** for the optional HUD renderer.
 - **UIHOLD** for The Hold look.
-- **Mesh Rendering Framework** for generated NPC portraits.
+- **Mesh Rendering Framework** for generated NPC portraits (bundled with the
+  Full features component).
 - **SkyPatcher** for the optional distribution INI.
 
 Runtime-detected gameplay integrations:
@@ -38,15 +40,13 @@ optional mods disable only their own block.
 
 Notes:
 
-- Pregnancy uses FMR. OMania and the FMR/OMania conflict handling were removed.
-- Addiction, compulsion and withdrawal are internal to OME. Addiction
-  Framework is not required and is not used.
+- Pregnancy uses FMR.
+- Addiction, compulsion and withdrawal are internal to OME. No external
+  addiction mod is required.
 - Futa detection is independent of the specific penis addon: TNG female-addon
   keywords, SOS full's schlongified faction, then a worn genital-addon
   fallback.
-- There is no OCreatures-specific integration and no creature exclusion; the
-  OStim producer keeps its generic action-id behavior.
-- Womb tattoos, SlaveTats/FadeTattoos and their settings were removed.
+- OStim is required for every feature set, including Core only.
 
 ## Installation
 
@@ -55,15 +55,13 @@ Use the FOMOD archive from a release, or copy the contents of `dist/` into
 
 The FOMOD provides:
 
-- **Full features (Recommended)**: Magelight page, bloodline/management UI,
-  traits and the bundled GPL-3.0 Mesh Rendering Framework build.
+- **Full features (Recommended)**: Magelight page, skill trees and management
+  UI, traits and the bundled GPL-3.0 Mesh Rendering Framework build.
 - **Core only**: base production, economy, dialogue, HUD and integrations.
 - **SkyPatcher Distribution (optional)**: leveled-list/container INI files;
   inert without SkyPatcher.
 
-OStim Standalone is verified at install time. The installer no longer ships
-OStim scene wrappers, a Nordic UI patch, an OMania bridge or files for removed
-integrations.
+OStim Standalone is verified at install time.
 
 ## Repository layout
 
@@ -76,7 +74,7 @@ integrations.
 | `fomod/` | Installer descriptor |
 | `dist/` | Runtime package: ESP, DLL, PEX, settings, locale, Magelight, MCM, Seq, assets |
 | `esp/` | Source ESP copy |
-| `assets/` | Legacy HUD DDS icons |
+| `assets/` | HUD DDS icons |
 | `docs/` | Addon API documentation and public header |
 | `tools/` | Packaging and setup scripts |
 | `extern/` | Vendored API headers; large dependencies fetched separately |
@@ -99,8 +97,8 @@ Prerequisites:
 From a Visual Studio developer prompt:
 
 ```bat
-call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
-set VCPKG_ROOT=C:\path\to\vcpkg
+call "<Visual Studio install>\VC\Auxiliary\Build\vcvars64.bat"
+set VCPKG_ROOT=<path-to-vcpkg>
 cmake -S . -B build/release -G Ninja ^
   -DCMAKE_BUILD_TYPE=Release ^
   -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake ^
@@ -121,8 +119,8 @@ After updating `dist/` (and compiling the Papyrus sources when needed):
 powershell -ExecutionPolicy Bypass -File tools/package_fomod.ps1
 ```
 
-The script rebuilds `OMilkEconomy_0.1.0-dev_fomod.zip` from `dist/` and
-`fomod/`. The archive contains `00_Core`, `15_SecondaryFeatures` and
+The script rebuilds `OMilkEconomy_1.0.0_fomod.zip` from `dist/` and `fomod/`.
+The archive contains `00_Core`, `15_SecondaryFeatures` and
 `50_SkyPatcherDistribution`.
 
 ## Addon API

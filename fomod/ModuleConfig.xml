@@ -15,7 +15,7 @@
         <group name="Installation profile" type="SelectExactlyOne">
           <plugins order="Explicit">
             <plugin name="Full features (Recommended)">
-              <description>Installs the bloodline tree, racial/blood traits and management/cuotas UI, plus the Magelight page and feature marker. It also includes a bundled GPL-3.0 modified Mesh Rendering Framework build for the real NPC portraits; let OMilkEconomy win the MeshRenderingFramework.dll conflict (the modified build keeps the original API and adds the portrait exports). Source is included under Source/MeshRenderingFramework. This is the expected OMilkEconomy experience.</description>
+              <description>Installs the skill trees, racial/blood traits and management/quotas UI, plus the Magelight page and feature marker. It also includes a bundled GPL-3.0 modified Mesh Rendering Framework build for the real NPC portraits; let OMilkEconomy win the MeshRenderingFramework.dll conflict (the modified build keeps the original API and adds the portrait exports). Source is included under Source/MeshRenderingFramework. This is the expected OMilkEconomy experience.</description>
               <files>
                 <folder source="15_SecondaryFeatures" destination="" priority="1" />
               </files>
@@ -24,7 +24,7 @@
               </typeDescriptor>
             </plugin>
             <plugin name="Core only (base mechanics)">
-              <description>Installs only the base milk/semen production, economy, dialogue, HUD and integrations. The Magelight bloodline/management pages, traits and management actions stay disabled.</description>
+              <description>Installs only the base milk/semen production, economy, dialogue, HUD and integrations. The Magelight skill tree/management pages, traits and management actions stay disabled.</description>
               <typeDescriptor>
                 <type name="Optional"/>
               </typeDescriptor>
