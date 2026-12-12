@@ -63,7 +63,7 @@
     touch-action:none; }
   .tree-viewport.dragging { cursor:grabbing; }
   .tree-viewport:focus { outline:none; }
-  .tree-world { position:absolute; left:0; top:0; width:120%; height:120%;
+  .tree-world { position:absolute; left:0; top:0; width:135%; height:135%;
     transform-origin:0 0; will-change:transform; }
   .tree-canvas svg.connectors { position:absolute; inset:0; width:100%; height:100%;
     overflow:visible; pointer-events:none; }
@@ -288,6 +288,10 @@
     object-fit:cover; display:none; }
   .hero-sigil.has-portrait img { display:block; }
   .hero-sigil.has-portrait #heroSigilLetter { display:none; }
+  .hero-sigil.has-portrait {
+    width:96px; height:96px; flex:0 0 96px;
+    clip-path:none; border-radius:4px;
+  }
   .hero-body { min-width:0; flex:1; }
   .eyebrow { color:var(--muted); font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
   .hero h2 { margin:1px 0 5px; color:var(--gold); font-size:26px; font-weight:normal; letter-spacing:.03em; }
@@ -327,6 +331,29 @@
     color:var(--text); font:12px Georgia,serif; padding:6px 9px; min-width:180px;
   }
   .toolbar input[type="search"]:focus, .toolbar select:focus { outline:none; border-color:var(--accent); }
+  .filter-wrap { position:relative; }
+  .filter-toggle { display:inline-flex; align-items:center; gap:5px; }
+  .filter-arrow { color:var(--gold); font-size:10px; }
+  .filter-panel { position:absolute; top:calc(100% + 6px); left:0; z-index:14;
+    width:min(700px,90vw); max-height:70vh; overflow:auto;
+    background:rgba(9,11,16,.98); border:1px solid rgba(215,180,106,.45);
+    padding:12px 14px; box-shadow:0 16px 40px rgba(0,0,0,.55); }
+  .filter-panel-head { display:flex; justify-content:space-between; align-items:center;
+    color:var(--gold); font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    margin-bottom:9px; }
+  .filter-group { display:flex; align-items:flex-start; gap:6px; flex-wrap:wrap;
+    margin:0 0 10px; }
+  .filter-group-label { color:var(--muted); font-size:10px; letter-spacing:.12em;
+    text-transform:uppercase; min-width:78px; padding-top:4px; }
+  .filter-chip { border:1px solid var(--border); background:rgba(255,255,255,.02);
+    color:var(--muted); font:11px Georgia,serif; padding:3px 8px; cursor:pointer; }
+  .filter-chip:hover { border-color:var(--accent); color:var(--text); }
+  .filter-chip.active { border-color:var(--gold); color:var(--gold);
+    background:rgba(215,180,106,.08); }
+  .filter-panel-foot { display:flex; justify-content:flex-end; margin-top:4px; }
+  .filter-reset { border:1px solid var(--accent); color:var(--gold);
+    background:transparent; padding:4px 10px; font:11px Georgia,serif; cursor:pointer; }
+  .filter-reset:hover { color:#fff; border-color:var(--gold); }
   .data-table { width:100%; border-collapse:collapse; font-size:12px; }
   .data-table th { color:var(--muted); font-weight:normal; font-size:10px; letter-spacing:.12em; text-transform:uppercase; text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); }
   .data-table td { padding:8px; border-bottom:1px solid rgba(255,255,255,.05); }
@@ -672,39 +699,55 @@
 
         <section id="tab-codex" class="page" hidden>
           <div class="toolbar">
-            <select id="traitFilterSelect" aria-label="Trait filter">
-              <option value="all">All traits</option>
-              <optgroup label="Rarity">
-                <option value="rarity:Common">Common</option>
-                <option value="rarity:Rare">Rare</option>
-                <option value="rarity:Epic">Epic</option>
-              </optgroup>
-              <optgroup label="Effect">
-                <option value="origin:Production">Production</option>
-                <option value="origin:Social">Social</option>
-                <option value="origin:Genetic">Genetic</option>
-                <option value="origin:Mutation">Mutation</option>
-                <option value="origin:Racial">Racial</option>
-                <option value="origin:Bloodline">Bloodline</option>
-              </optgroup>
-              <optgroup label="Bloodline">
-                <option value="bloodline:Vampire">Vampire</option>
-                <option value="bloodline:Werewolf">Werewolf</option>
-              </optgroup>
-              <optgroup label="Race">
-                <option value="race:Nord">Nord</option>
-                <option value="race:Imperial">Imperial</option>
-                <option value="race:Breton">Breton</option>
-                <option value="race:Redguard">Redguard</option>
-                <option value="race:Altmer">Altmer</option>
-                <option value="race:Bosmer">Bosmer</option>
-                <option value="race:Dunmer">Dunmer</option>
-                <option value="race:Orsimer">Orsimer</option>
-                <option value="race:Khajiit">Khajiit</option>
-                <option value="race:Argonian">Argonian</option>
-              </optgroup>
-              <option value="physical">Body &amp; blood</option>
-            </select>
+            <div class="filter-wrap">
+              <button id="traitFilterToggle" class="filter-toggle" aria-expanded="false">Filters <span class="filter-arrow">▾</span></button>
+              <div id="traitFilterPanel" class="filter-panel" hidden>
+                <div class="filter-panel-head">
+                  <span>Filter traits</span>
+                  <button id="traitFilterClose" class="link-button">Close</button>
+                </div>
+                <div class="filter-group">
+                  <span class="filter-group-label">Rarity</span>
+                  <button class="filter-chip active" data-filter="rarity:all">All</button>
+                  <button class="filter-chip" data-filter="rarity:Common">Common</button>
+                  <button class="filter-chip" data-filter="rarity:Rare">Rare</button>
+                  <button class="filter-chip" data-filter="rarity:Epic">Epic</button>
+                </div>
+                <div class="filter-group">
+                  <span class="filter-group-label">Effect</span>
+                  <button class="filter-chip active" data-filter="origin:all">All</button>
+                  <button class="filter-chip" data-filter="origin:Production">Production</button>
+                  <button class="filter-chip" data-filter="origin:Social">Social</button>
+                  <button class="filter-chip" data-filter="origin:Genetic">Genetic</button>
+                  <button class="filter-chip" data-filter="origin:Mutation">Mutation</button>
+                  <button class="filter-chip" data-filter="origin:Racial">Racial</button>
+                  <button class="filter-chip" data-filter="origin:Bloodline">Bloodline</button>
+                </div>
+                <div class="filter-group">
+                  <span class="filter-group-label">Bloodline</span>
+                  <button class="filter-chip active" data-filter="bloodline:all">All</button>
+                  <button class="filter-chip" data-filter="bloodline:Vampire">Vampire</button>
+                  <button class="filter-chip" data-filter="bloodline:Werewolf">Werewolf</button>
+                </div>
+                <div class="filter-group">
+                  <span class="filter-group-label">Race</span>
+                  <button class="filter-chip active" data-filter="race:all">All</button>
+                  <button class="filter-chip" data-filter="race:Nord">Nord</button>
+                  <button class="filter-chip" data-filter="race:Imperial">Imperial</button>
+                  <button class="filter-chip" data-filter="race:Breton">Breton</button>
+                  <button class="filter-chip" data-filter="race:Redguard">Redguard</button>
+                  <button class="filter-chip" data-filter="race:Altmer">Altmer</button>
+                  <button class="filter-chip" data-filter="race:Bosmer">Bosmer</button>
+                  <button class="filter-chip" data-filter="race:Dunmer">Dunmer</button>
+                  <button class="filter-chip" data-filter="race:Orsimer">Orsimer</button>
+                  <button class="filter-chip" data-filter="race:Khajiit">Khajiit</button>
+                  <button class="filter-chip" data-filter="race:Argonian">Argonian</button>
+                </div>
+                <div class="filter-panel-foot">
+                  <button id="traitFilterReset" class="filter-reset">Reset filters</button>
+                </div>
+              </div>
+            </div>
             <input id="traitSearch" type="search" placeholder="Search trait or effect…" autocomplete="off">
             <span class="muted" id="traitCountLabel"></span>
           </div>
@@ -748,10 +791,12 @@
     tree: 'female', trees: {}, management: [], ui: {}, market: {},
     uihold: false,
     player: {}, cities: [], traits: [], page: 'overview',
-    filter: 'all', maidQuery: '', traitFilter: 'all', traitQuery: '',
+    filter: 'all', maidQuery: '', traitFilters: {
+      rarity: 'all', origin: 'all', bloodline: 'all', race: 'all'
+    }, traitQuery: '',
     selectedNodeId: null,
     maidIndex: null, maidTree: 'female', maidSelectedNodeId: null,
-    treePan: {},
+    treePan: {}, treeZoom: {}, activeTree: null,
     portraitTimer: null
   };
   const $ = (id) => document.getElementById(id);
@@ -1323,25 +1368,38 @@
     }
   }
 
+  function updateFilterPanel() {
+    const panel = $('traitFilterPanel');
+    if (!panel) return;
+    const filters = state.traitFilters || {};
+    for (const chip of panel.querySelectorAll('[data-filter]')) {
+      const [category, value] = chip.dataset.filter.split(':');
+      chip.classList.toggle('active',
+        (filters[category] || 'all') === value);
+    }
+  }
+
   function renderCodex() {
     const grid = $('traitGrid');
     grid.textContent = '';
     const query = state.traitQuery.trim().toLowerCase();
-    const filter = state.traitFilter || 'all';
+    const filters = state.traitFilters || {};
     const list = (state.traits || []).filter((t) => {
-      if (filter === 'physical' &&
-          !['Genetic', 'Mutation', 'Bloodline', 'Racial'].includes(t.origin)) return false;
-      if (filter.startsWith('rarity:') && t.rarity !== filter.slice(7)) return false;
-      if (filter.startsWith('origin:') && t.origin !== filter.slice(7)) return false;
-      if (filter.startsWith('bloodline:') && t.bloodline !== filter.slice(10)) return false;
-      if (filter.startsWith('race:') && t.race !== filter.slice(5)) return false;
+      if (filters.rarity && filters.rarity !== 'all' &&
+          t.rarity !== filters.rarity) return false;
+      if (filters.origin && filters.origin !== 'all' &&
+          t.origin !== filters.origin) return false;
+      if (filters.bloodline && filters.bloodline !== 'all' &&
+          t.bloodline !== filters.bloodline) return false;
+      if (filters.race && filters.race !== 'all' &&
+          t.race !== filters.race) return false;
       if (!query) return true;
       return (t.name + ' ' + t.description + ' ' + t.origin + ' ' + t.rarity +
-        ' ' + (t.bloodline || '')).toLowerCase().includes(query);
+        ' ' + (t.bloodline || '') + ' ' + (t.race || ''))
+        .toLowerCase().includes(query);
     });
     $('traitCountLabel').textContent = list.length + ' / ' + (state.traits || []).length;
-    const select = $('traitFilterSelect');
-    if (select && select.value !== filter) select.value = filter;
+    updateFilterPanel();
     if (!list.length) {
       const empty = document.createElement('div');
       empty.className = 'empty';
@@ -1563,12 +1621,18 @@
     }
 
     const key = options.panKey || 'default';
+    let zoom = state.treeZoom[key] || 1;
+    const clampZoom = (z) => Math.max(0.5, Math.min(2.2, z));
     const clampPan = (x, y) => {
-      const minX = Math.min(0, viewport.clientWidth - world.offsetWidth);
-      const minY = Math.min(0, viewport.clientHeight - world.offsetHeight);
+      const scaledW = world.offsetWidth * zoom;
+      const scaledH = world.offsetHeight * zoom;
+      const minX = Math.min(0, viewport.clientWidth - scaledW);
+      const maxX = Math.max(0, viewport.clientWidth - scaledW);
+      const minY = Math.min(0, viewport.clientHeight - scaledH);
+      const maxY = Math.max(0, viewport.clientHeight - scaledH);
       return {
-        x: Math.max(minX, Math.min(0, x)),
-        y: Math.max(minY, Math.min(0, y))
+        x: Math.max(minX, Math.min(maxX, x)),
+        y: Math.max(minY, Math.min(maxY, y))
       };
     };
     const centerTree = () => {
@@ -1581,17 +1645,44 @@
       const top = Math.min(...ys) / 100 * world.offsetHeight - padY;
       const bottom = Math.max(...ys) / 100 * world.offsetHeight + padY;
       return clampPan(
-        (viewport.clientWidth - (right - left)) / 2 - left,
-        (viewport.clientHeight - (bottom - top)) / 2 - top);
+        (viewport.clientWidth - (right - left) * zoom) / 2 - left * zoom,
+        (viewport.clientHeight - (bottom - top) * zoom) / 2 - top * zoom);
     };
     let pan = state.treePan[key] ?
       clampPan(state.treePan[key].x, state.treePan[key].y) : centerTree();
     const applyPan = (x, y) => {
       pan = clampPan(x, y);
       state.treePan[key] = pan;
-      world.style.transform = 'translate(' + pan.x + 'px,' + pan.y + 'px)';
+      world.style.transform = 'translate(' + pan.x + 'px,' + pan.y +
+        'px) scale(' + zoom + ')';
     };
     applyPan(pan.x, pan.y);
+
+    const zoomAt = (clientX, clientY, factor) => {
+      const rect = viewport.getBoundingClientRect();
+      const mx = clientX - rect.left;
+      const my = clientY - rect.top;
+      const oldZoom = zoom;
+      const nextZoom = clampZoom(oldZoom * factor);
+      if (Math.abs(nextZoom - oldZoom) < 0.001) return;
+      const worldX = (mx - pan.x) / oldZoom;
+      const worldY = (my - pan.y) / oldZoom;
+      zoom = nextZoom;
+      state.treeZoom[key] = zoom;
+      applyPan(mx - worldX * zoom, my - worldY * zoom);
+    };
+    state.activeTree = {
+      viewport,
+      zoom: (factor) => {
+        if (!viewport.offsetParent || !viewport.clientWidth) return;
+        const rect = viewport.getBoundingClientRect();
+        zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+      }
+    };
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 0.89);
+    }, { passive: false });
 
     let drag = null;
     viewport.addEventListener('pointerdown', (e) => {
@@ -2138,9 +2229,40 @@
     state.maidQuery = e.target.value || '';
     renderManagement();
   });
-  $('traitFilterSelect').addEventListener('change', (e) => {
-    state.traitFilter = e.target.value || 'all';
+  $('traitFilterToggle').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const panel = $('traitFilterPanel');
+    if (!panel) return;
+    const open = panel.hidden;
+    panel.hidden = !open;
+    $('traitFilterToggle').setAttribute('aria-expanded', String(open));
+  });
+  $('traitFilterClose').addEventListener('click', () => {
+    $('traitFilterPanel').hidden = true;
+    $('traitFilterToggle').setAttribute('aria-expanded', 'false');
+  });
+  $('traitFilterPanel').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-filter]');
+    if (!chip) return;
+    const [category, value] = chip.dataset.filter.split(':');
+    state.traitFilters[category] = value;
+    updateFilterPanel();
     renderCodex();
+  });
+  $('traitFilterReset').addEventListener('click', () => {
+    state.traitFilters = {
+      rarity: 'all', origin: 'all', bloodline: 'all', race: 'all'
+    };
+    updateFilterPanel();
+    renderCodex();
+  });
+  document.addEventListener('click', (e) => {
+    const panel = $('traitFilterPanel');
+    if (!panel || panel.hidden) return;
+    if (!e.target.closest('.filter-wrap')) {
+      panel.hidden = true;
+      $('traitFilterToggle').setAttribute('aria-expanded', 'false');
+    }
   });
   $('traitSearch').addEventListener('input', (e) => {
     state.traitQuery = e.target.value || '';
@@ -2203,6 +2325,13 @@
       if (pressed(1)) {
         if (state.maidIndex != null) closeMaid();
         else document.activeElement && document.activeElement.blur();
+      }
+      const lt = pad.buttons[6] ? pad.buttons[6].value : 0;
+      const rt = pad.buttons[7] ? pad.buttons[7].value : 0;
+      if (state.activeTree && state.activeTree.viewport &&
+          state.activeTree.viewport.offsetParent) {
+        if (lt > 0.35) state.activeTree.zoom(1.06);
+        if (rt > 0.35) state.activeTree.zoom(0.94);
       }
       padState.previous = pad.buttons.map((button) => button.pressed);
     } else {

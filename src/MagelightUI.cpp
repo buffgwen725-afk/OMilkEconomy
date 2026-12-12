@@ -489,6 +489,15 @@ namespace
         PostRefresh();
     }
 
+    void OnEnter(MAGELIGHT_API::ViewId a_view)
+    {
+        if (a_view == g_view) {
+            // UI mode entered: the page is now visible and focused. Push a
+            // fresh state immediately instead of waiting for the next event.
+            PostRefresh();
+        }
+    }
+
     void OnUnlock(MAGELIGHT_API::ViewId, const char* a_argument, void*)
     {
         const char* argument = a_argument ? a_argument : "";
@@ -1108,6 +1117,7 @@ namespace OME::MagelightUI
         (void)g_mod.v4()->RegisterJSListenerEx(g_view, "unlock", OnUnlock, nullptr);
         (void)g_mod.v4()->RegisterJSListenerEx(g_view, "manage", OnManage, nullptr);
         (void)g_mod.v4()->RegisterJSListenerEx(g_view, "close", OnClose, nullptr);
+        g_mod.onEnter(g_view, OnEnter);
         (void)g_mod.listInLauncher(g_view, "OMilk Economy", nullptr, nullptr, nullptr, true);
 
         const bool usePrismaHud = ShouldUsePrismaHud();

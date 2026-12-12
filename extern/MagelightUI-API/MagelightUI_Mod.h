@@ -183,6 +183,14 @@ namespace MAGELIGHT_API {
             std::lock_guard<std::mutex> lk(m_slotMx);
             m_close[view] = std::move(fn);
         }
+        /// Called when UI mode ENTERS this view (the page is now focused and
+        /// visible). Use it to push fresh state instead of waiting for the
+        /// next periodic refresh.
+        void onEnter(ViewId view, std::function<void(ViewId)> fn)
+        {
+            std::lock_guard<std::mutex> lk(m_slotMx);
+            m_enter[view] = std::move(fn);
+        }
         /// Called when the view's page fails to load (bad path, JS crash on load).
         void onError(ViewId view, std::function<void(ViewId, const char*)> fn)
         {
@@ -202,15 +210,19 @@ namespace MAGELIGHT_API {
             auto* self = static_cast<MagelightMod*>(user);
             if (!self || !ev) return;
             std::function<void(ViewId)> close;
+            std::function<void(ViewId)> enter;
             std::function<void(ViewId, const char*)> error;
             {
                 std::lock_guard<std::mutex> lk(self->m_slotMx);
                 if (ev->type == Event::UIModeExited || ev->type == Event::UIModeRefused) {
                     if (auto it = self->m_close.find(ev->view); it != self->m_close.end()) close = it->second;
+                } else if (ev->type == Event::UIModeEntered) {
+                    if (auto it = self->m_enter.find(ev->view); it != self->m_enter.end()) enter = it->second;
                 } else if (ev->type == Event::ViewLoadFailed) {
                     if (auto it = self->m_error.find(ev->view); it != self->m_error.end()) error = it->second;
                 }
             }
+            if (enter) enter(ev->view);
             if (close) close(ev->view);
             if (error) error(ev->view, ev->detail ? ev->detail : "");
         }
@@ -220,6 +232,7 @@ namespace MAGELIGHT_API {
         ModId m_mod = 0;
         std::mutex m_slotMx;
         std::map<ViewId, std::function<void(ViewId)>> m_close;
+        std::map<ViewId, std::function<void(ViewId)>> m_enter;
         std::map<ViewId, std::function<void(ViewId, const char*)>> m_error;
     };
 
