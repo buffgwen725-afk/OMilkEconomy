@@ -75,7 +75,7 @@ namespace OME::DebugReport
             { "name", "OMilkEconomy" },
             { "version", declaration ?
                              declaration->GetVersion().string(".") :
-                             std::string("0.0.1-dev") }
+                             std::string("1.0.0") }
         };
         root["generated"] = {
             { "gameHours", now },

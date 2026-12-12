@@ -1,5 +1,5 @@
-﻿OMilkEconomy dist (draft, test build)
-=====================================
+﻿OMilkEconomy 1.0.0
+==================
 Installed to MO2 for testing. AE load validated; the DIAL/INFO condition,
 native offer/compulsion path and the adult maid reaction line were validated
 in-game. VR Milk Self has a no-animation path; the rest of VR is not

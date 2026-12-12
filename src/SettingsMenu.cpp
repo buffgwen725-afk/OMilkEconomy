@@ -1002,7 +1002,7 @@ namespace
         ImGuiMCP::SeparatorText("Runtime");
         ImGuiMCP::Bullet();
         ImGuiMCP::Text("OMilkEconomy %s",
-            declaration ? declaration->GetVersion().string(".").c_str() : "0.0.1-dev");
+            declaration ? declaration->GetVersion().string(".").c_str() : "1.0.0");
         const auto status = OME::Guards::GetStatus();
         ImGuiMCP::Bullet();
         ImGuiMCP::Text("Guard status: %s",

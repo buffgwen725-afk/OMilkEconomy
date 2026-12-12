@@ -24,14 +24,8 @@
   }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  html { height:100%; background:radial-gradient(ellipse at center,
-      rgba(0,0,0,.06) 0%,rgba(0,0,0,.18) 100%);
-    -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
-    display:flex; align-items:center; justify-content:center; }
-  body { margin:0; width:min(75.5vw,1600px); height:min(66.7vh,920px);
-    background:var(--bg); color:var(--text); border:1px solid var(--border);
-    border-radius:8px; box-shadow:0 24px 70px rgba(0,0,0,.65);
-    font:14px/1.42 Georgia,"Times New Roman",serif; padding:14px 18px 10px;
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); }
+  body { font:14px/1.42 Georgia,"Times New Roman",serif; padding:14px 18px 10px;
     overflow:hidden; display:flex; flex-direction:column; }
   header { display:flex; align-items:baseline; gap:14px; margin-bottom:8px;
     flex:0 0 auto; }

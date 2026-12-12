@@ -74,7 +74,7 @@ namespace
 
     RE::BSFixedString Native_GetVersion(RE::StaticFunctionTag*)
     {
-        return RE::BSFixedString("0.0.1");
+        return RE::BSFixedString("1.0.0");
     }
 
     // Native: Bool SaveStateNow() - force a state.json write for diagnostics.
