@@ -137,7 +137,11 @@ Install via FOMOD zip or manually:
   and counts as futa for semen production, the futa faction, animations and
   morphs even if no addon is available. Rolls are shaped by race/bloodline,
   sex, body weight and the vanilla personality values (Speech,
-  Aggression/Confidence, Morality/Assistance).
+  Aggression/Confidence, Morality/Assistance). Trait rolls read those values
+  through a layout-safe guard; if the engine has not finished building the
+  actor's ActorValueOwner vtable (during a load or an immediate conversion),
+  the roll falls back to neutral personality and retries on the next sync
+  instead of dereferencing null.
   - Production/social: Abundant +25% production/+10% milk weight; Sweet +20%
     quality/+5 consent; Fragile -15% production/+30% quality/+10 milking
     chance; Charismatic +10 share/+5 consent; Volatile +40% production/-15%
