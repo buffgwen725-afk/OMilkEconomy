@@ -3,6 +3,7 @@
 
 #include "OME/Bloodline.h"
 #include "OME/Arousal.h"
+#include "OME/Config.h"
 #include "OME/Driver.h"
 #include "OME/Events.h"
 #include "OME/Extraction.h"
@@ -319,6 +320,13 @@ namespace
                 // Leaving menu mode (unpause): a good moment for pending
                 // notifications if a session is running.
                 flushNotificationsIfInGameplay();
+                // SunHelm-style HUD gating: restore only if the user left the
+                // HUD enabled in settings.
+                OME::Widgets::SetEnabled(OME::Config::Get().hud.iWantWidgets);
+            } else {
+                // Pause, inventory, map, dialogue, wait, etc.: keep the HUD out
+                // of the menu.
+                OME::Widgets::SetEnabled(false);
             }
 
             return RE::BSEventNotifyControl::kContinue;

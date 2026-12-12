@@ -62,7 +62,6 @@ namespace
             { "production.milk_self_complete", "OMilkEconomy: extraction complete" },
             { "production.milk_self_cancelled", "OMilkEconomy: extraction stopped" },
             { "production.futa_self_milk", "OMilkEconomy: collected futanari milk and semen" },
-            { "production.milestone", "OMilkEconomy: {0}% full" },
             { "state.loaded", "OMilkEconomy state restored" },
             { "state.saved", "OMilkEconomy state saved" },
             { "state.error", "OMilkEconomy state file is invalid, starting with defaults" },

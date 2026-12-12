@@ -305,13 +305,6 @@ namespace
 
         const bool wantsSemen = isFuta || isMale;
         const auto tick = OME::Engine::ApplyTick(a_actorID, context, a_now, wantsSemen);
-        if (tick.milk.milestone) {
-            OME::Notifications::QueueLocalized(
-                OME::Notifications::Level::Info,
-                "production.milestone",
-                std::to_string(*tick.milk.milestone),
-                false);
-        }
         if (tick.converted) {
             emitConverted(a_actor, a_now, tick.cause);
             OME::Notifications::QueueLocalized(
@@ -652,14 +645,6 @@ namespace OME::Driver
                 changed.fluid = a_fluid;
                 Events::Send(changed);
             }
-        }
-
-        if (result.milestone) {
-            Notifications::QueueLocalized(
-                Notifications::Level::Info,
-                "production.milestone",
-                std::to_string(*result.milestone),
-                false);
         }
 
         if (result.converted) {

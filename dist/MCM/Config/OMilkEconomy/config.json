@@ -41,6 +41,24 @@
             "sourceType": "ModSettingBool",
             "defaultValue": true
           }
+        },
+        {
+          "type": "header",
+          "text": "Magelight panel"
+        },
+        {
+          "id": "iMagelightHotkey:General",
+          "text": "Panel hotkey (DX scancode)",
+          "type": "slider",
+          "help": "87 = F11 (default), 201 = PageUp, 0 = off. Magelight's own launcher key is separate.",
+          "valueOptions": {
+            "min": 0,
+            "max": 255,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt",
+            "defaultValue": 87
+          }
         }
       ]
     },
@@ -583,7 +601,7 @@
               "Litres"
             ],
             "sourceType": "ModSettingInt",
-            "defaultValue": 0
+            "defaultValue": 1
           }
         },
         {
@@ -639,7 +657,7 @@
             "step": 5,
             "formatString": "{0}%",
             "sourceType": "ModSettingInt",
-            "defaultValue": 40
+            "defaultValue": 60
           }
         }
       ]

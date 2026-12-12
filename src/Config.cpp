@@ -197,6 +197,10 @@ namespace
         if (const auto value = flag("General", "bLogToFile")) {
             a_settings.general.logToFile = *value;
         }
+        if (const auto value = number("General", "iMagelightHotkey")) {
+            a_settings.general.magelightHotkey =
+                static_cast<int>((std::clamp)(*value, 0.0, 255.0));
+        }
 
         if (const auto value = number("Production", "iUnitsPerLiter")) {
             a_settings.production.unitsPerLiter =
@@ -417,7 +421,9 @@ namespace
         stream << "bDebugEnabled = "
                << (a_settings.general.debugEnabled ? 1 : 0) << '\n';
         stream << "bLogToFile = "
-               << (a_settings.general.logToFile ? 1 : 0) << "\n\n";
+               << (a_settings.general.logToFile ? 1 : 0) << '\n';
+        stream << "iMagelightHotkey = "
+               << a_settings.general.magelightHotkey << "\n\n";
 
         stream << "[Production]\n";
         stream << "iUnitsPerLiter = "
@@ -621,11 +627,6 @@ namespace
         p.consumptionWindowHours = clamp(p.consumptionWindowHours, 0, 8760);
         p.pregnancyConsumptionThresholdPercent =
             clamp(p.pregnancyConsumptionThresholdPercent, 0, 100);
-        for (auto& milestone : p.noticeMilestonesPercent) {
-            milestone = clamp(milestone, 0, 100);
-        }
-        std::sort(p.noticeMilestonesPercent.begin(),
-            p.noticeMilestonesPercent.end());
         p.slowdownStartPercent = clamp(p.slowdownStartPercent, 0, 100);
         p.slowdownPercentPerExtraPercent =
             clamp(p.slowdownPercentPerExtraPercent, 0, 100);
@@ -920,6 +921,8 @@ namespace OME
         loaded.general.language = readValue(general, "language", loaded.general.language);
         loaded.general.debugEnabled = readValue(general, "debugEnabled", loaded.general.debugEnabled);
         loaded.general.logToFile = readValue(general, "logToFile", loaded.general.logToFile);
+        loaded.general.magelightHotkey = (std::clamp)(
+            readValue(general, "magelightHotkey", loaded.general.magelightHotkey), 0, 255);
         loaded.general.pageOrder = readStringArray(general, "pageOrder", loaded.general.pageOrder);
 
         const auto production = root.value("production", json::object());
@@ -969,18 +972,6 @@ namespace OME
         loaded.production.morphMax = readValue(production, "morphMax", loaded.production.morphMax);
         loaded.production.morphMax = (std::clamp)(loaded.production.morphMax, 0.0, 5.0);
         loaded.production.milkVfxEnabled = readValue(production, "milkVfxEnabled", loaded.production.milkVfxEnabled);
-
-        if (const auto milestones = production.find("noticeMilestonesPercent");
-            milestones != production.end() && milestones->is_array()) {
-            const auto count = std::min<std::size_t>(loaded.production.noticeMilestonesPercent.size(), milestones->size());
-            for (std::size_t i = 0; i < count; ++i) {
-                try {
-                    loaded.production.noticeMilestonesPercent[i] = (*milestones)[i].get<int>();
-                } catch (const json::exception&) {
-                    // Keep the compiled default for this milestone.
-                }
-            }
-        }
 
         const auto quality = root.value("quality", json::object());
         loaded.quality.baseMultiplier = (std::clamp)(
@@ -1521,6 +1512,7 @@ namespace OME
                 { "language", settings_.general.language },
                 { "debugEnabled", settings_.general.debugEnabled },
                 { "logToFile", settings_.general.logToFile },
+                { "magelightHotkey", settings_.general.magelightHotkey },
                 { "pageOrder", settings_.general.pageOrder }
             };
 
@@ -1545,7 +1537,6 @@ namespace OME
                 { "consumptionThresholdPercent", settings_.production.consumptionThresholdPercent },
                 { "consumptionWindowHours", settings_.production.consumptionWindowHours },
                 { "pregnancyConsumptionThresholdPercent", settings_.production.pregnancyConsumptionThresholdPercent },
-                { "noticeMilestonesPercent", settings_.production.noticeMilestonesPercent },
                 { "slowdownStartPercent", settings_.production.slowdownStartPercent },
                 { "slowdownPercentPerExtraPercent", settings_.production.slowdownPercentPerExtraPercent },
                 { "slowdownCapPercent", settings_.production.slowdownCapPercent },

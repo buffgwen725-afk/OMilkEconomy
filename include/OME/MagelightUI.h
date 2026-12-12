@@ -24,6 +24,9 @@ namespace OME::MagelightUI
     // Menu/TABHOLD quick entry; no-op when Magelight is absent.
     void Open();
 
+    // Rebinds the panel hotkey from general.magelightHotkey (0 = disabled).
+    void RebindHotkey();
+
     // Debug/test: evaluates JavaScript in the page and logs the result. Only
     // available while the page is registered.
     void EvalDebug(std::string_view a_script);

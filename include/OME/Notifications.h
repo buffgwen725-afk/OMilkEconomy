@@ -23,7 +23,7 @@ namespace OME::Notifications
 
     // Safe from any thread: text is copied under a lock. Startup warnings use
     // the default process-wide deduplication; per-actor gameplay notices pass
-    // a_deduplicate=false so every actor/milestone is shown once.
+    // a_deduplicate=false so every per-actor gameplay notice is shown once.
     void Queue(Level a_level, std::string a_text, bool a_deduplicate = true);
     void QueueLocalized(Level a_level, std::string_view a_key,
         std::string_view a_argument = {}, bool a_deduplicate = true);

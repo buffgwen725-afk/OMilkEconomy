@@ -27,6 +27,7 @@
 #include "OME/Integrations.h"
 #include "OME/Locale.h"
 #include "OME/Magelight.h"
+#include "OME/MagelightUI.h"
 #include "OME/Market.h"
 #include "OME/Management.h"
 #include "OME/PortraitRender.h"
@@ -221,6 +222,15 @@ namespace
         markDirty(ImGuiMCPComponents::ToggleButton(
             "Write state.json on every change (immediateWrites)",
             &settings.persistence.immediateWrites));
+
+        ImGuiMCP::SeparatorText("Magelight panel");
+        if (ImGuiMCP::SliderInt("Panel hotkey (DX scancode, 0 = off)",
+                &settings.general.magelightHotkey, 0, 255)) {
+            OME::MagelightUI::RebindHotkey();
+            markDirty(true);
+        }
+        ImGuiMCP::TextWrapped(
+            "87 = F11 (default), 201 = PageUp. Magelight's own launcher key is separate.");
 
         ImGuiMCP::SeparatorText("HUD");
         {
@@ -493,13 +503,6 @@ namespace
         markDirty(ImGuiMCP::SliderInt("Consumption window (hours)", &production.consumptionWindowHours, 1, 168));
         markDirty(ImGuiMCP::SliderInt(
             "Pregnancy consumption threshold percent", &production.pregnancyConsumptionThresholdPercent, 0, 100));
-
-        ImGuiMCP::SeparatorText("Notice milestones (percent)");
-        for (std::size_t i = 0; i < production.noticeMilestonesPercent.size(); ++i) {
-            char label[64];
-            std::snprintf(label, sizeof(label), "Milestone %zu", i + 1);
-            markDirty(ImGuiMCP::SliderInt(label, &production.noticeMilestonesPercent[i], 0, 100));
-        }
 
         ImGuiMCP::SeparatorText("Slowdown");
         markDirty(ImGuiMCP::SliderInt("Slowdown start percent", &production.slowdownStartPercent, 0, 100));

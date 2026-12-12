@@ -53,6 +53,7 @@ namespace
     std::atomic<bool>           g_pushQueued{ false };
     std::atomic<bool>           g_hudPushQueued{ false };
     std::atomic<bool>           g_hudVisible{ true };
+    std::uint32_t               g_boundHotkey{ 0 };
 
     std::filesystem::path GameRoot()
     {
@@ -233,7 +234,9 @@ namespace
 
         const bool isMale = OME::Factions::IsMale(player);
         const bool isFuta = OME::Factions::IsFuta(player);
-        const bool hasSemen = isMale || isFuta;
+        const bool hasSemen = isMale || isFuta ||
+                              state.semenUnits > 0.0 ||
+                              state.totalSemenProducedUnits > 0.0;
         const double unitsPerLiter =
             static_cast<double>(OME::Config::Get().production.unitsPerLiter);
         const double liters = unitsPerLiter > 0.0 ?
@@ -1141,12 +1144,7 @@ namespace OME::MagelightUI
             }
         }
 
-        const auto hotkey = g_mod.v4()->BindHotkey(g_view, 0x57,
-            MAGELIGHT_API::kHotkeyActionToggleUIModePaused);
-        if (hotkey != MAGELIGHT_API::Result::Ok) {
-            SKSE::log::info("OME: Magelight F11 hotkey unavailable ({}); launcher entry still works",
-                static_cast<int>(hotkey));
-        }
+        RebindHotkey();
 
         g_registered.store(true, std::memory_order_release);
         SKSE::log::info("OME: Magelight bloodline page registered (host {})",
@@ -1188,6 +1186,37 @@ namespace OME::MagelightUI
             }
         }
         PostHudRefresh();
+    }
+
+    void RebindHotkey()
+    {
+        auto* v4 = g_mod.v4();
+        if (!v4 || !g_view) {
+            return;
+        }
+        if (g_boundHotkey != 0) {
+            (void)v4->BindHotkey(g_view, 0,
+                MAGELIGHT_API::kHotkeyActionUnbind);
+            g_boundHotkey = 0;
+        }
+        const int key = (std::clamp)(
+            OME::Config::Get().general.magelightHotkey, 0, 255);
+        if (key == 0) {
+            SKSE::log::info("OME: Magelight panel hotkey disabled");
+            return;
+        }
+        const auto result = v4->BindHotkey(g_view,
+            static_cast<std::uint32_t>(key),
+            MAGELIGHT_API::kHotkeyActionToggleUIModePaused);
+        if (result == MAGELIGHT_API::Result::Ok) {
+            g_boundHotkey = static_cast<std::uint32_t>(key);
+            SKSE::log::info("OME: Magelight panel hotkey bound to DX {}",
+                key);
+        } else {
+            SKSE::log::warn(
+                "OME: Magelight panel hotkey DX {} unavailable ({})", key,
+                static_cast<int>(result));
+        }
     }
 
     void Open()

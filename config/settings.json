@@ -4,6 +4,7 @@
                     "language":  "en",
                     "debugEnabled":  false,
                     "logToFile":  true,
+                    "magelightHotkey":  87,
                     "pageOrder":  [
                                       "general",
                                       "production",
@@ -26,12 +27,6 @@
                        "consumptionThresholdPercent":  90,
                        "consumptionWindowHours":  24,
                        "pregnancyConsumptionThresholdPercent":  45,
-                       "noticeMilestonesPercent":  [
-                                                       25,
-                                                       50,
-                                                       75,
-                                                       90
-                                                   ],
                        "slowdownStartPercent":  75,
                        "slowdownPercentPerExtraPercent":  1,
                        "slowdownCapPercent":  25,

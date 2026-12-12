@@ -36,7 +36,6 @@ namespace OME::Engine
         double conversionBonus{ 0.0 };
         bool   canProduce{ false };
         bool   stoppedAtFull{ false };
-        std::optional<int> milestone;
     };
 
     // Result of one inbound dose. Everything needed by the main-thread boundary
@@ -56,7 +55,6 @@ namespace OME::Engine
         bool   isMilkMaid{ false };
         bool   converted{ false };
         std::string cause;  // "consumo" when converted
-        std::optional<int> milestone;
     };
 
     // True only for a real gestation with a single active pregnancy source.
@@ -102,8 +100,7 @@ namespace OME::Engine
     // Futa/male semen production step (no pregnancy/slowdown coupling).
     [[nodiscard]] AdvanceResult AdvanceSemen(const State::ActorState& a_state, const Context& a_context);
 
-    // Applies Advance() through State::Mutate (atomic dirty marking). A crossed
-    // milestone raises a localized HUD notification via the F5 queue.
+    // Applies Advance() through State::Mutate (atomic dirty marking).
     AdvanceResult ApplyAdvance(std::uint32_t a_actorID, const Context& a_context);
     AdvanceResult ApplyAdvanceSemen(std::uint32_t a_actorID, const Context& a_context);
 

@@ -881,16 +881,32 @@ namespace OME::Factions
 
         auto* pelvis = a_actor->GetWornArmor(
             RE::BGSBipedObjectForm::BipedObjectSlot::kModPelvisSecondary, false);
+        auto* body = a_actor->GetWornArmor(
+            RE::BGSBipedObjectForm::BipedObjectSlot::kBody, false);
 
-        bool value = false;
-        if (pelvis) {
-            // TNG marks every female addon with these keywords, regardless of
-            // the mesh/addon author (TRX, TNG default, custom packs).
-            value = (g_tngPenisKeyword && pelvis->HasKeyword(g_tngPenisKeyword)) ||
-                    (g_tngFemaleAddonKeyword &&
-                        pelvis->HasKeyword(g_tngFemaleAddonKeyword)) ||
-                    (g_trxFutaArmor &&
-                        pelvis->GetFormID() == g_trxFutaArmor->GetFormID());
+        const auto hasAnatomy = [](RE::TESObjectARMO* a_armor) {
+            if (!a_armor) {
+                return false;
+            }
+            return (g_tngPenisKeyword && a_armor->HasKeyword(g_tngPenisKeyword)) ||
+                   (g_tngFemaleAddonKeyword &&
+                       a_armor->HasKeyword(g_tngFemaleAddonKeyword)) ||
+                   (g_trxFutaArmor &&
+                       a_armor->GetFormID() == g_trxFutaArmor->GetFormID());
+        };
+
+        bool value = hasAnatomy(pelvis) || hasAnatomy(body);
+
+        // TNG can equip the addon on a different biped slot depending on the
+        // cover/revealing state. Scan the player's worn slots as a final
+        // automatic fallback; NPCs keep the cheap pelvis/body checks.
+        if (!value && a_actor == RE::PlayerCharacter::GetSingleton()) {
+            for (int bit = 0; bit < 32 && !value; ++bit) {
+                auto* worn = a_actor->GetWornArmor(
+                    static_cast<RE::BGSBipedObjectForm::BipedObjectSlot>(
+                        1u << bit), false);
+                value = hasAnatomy(worn);
+            }
         }
 
         const auto lowerText = [&pelvis]() {

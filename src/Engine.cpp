@@ -3,7 +3,6 @@
 
 #include "OME/Bloodline.h"
 #include "OME/Management.h"
-#include "OME/Notifications.h"
 #include "OME/NpcTree.h"
 #include "OME/Traits.h"
 
@@ -15,18 +14,6 @@ namespace
     [[nodiscard]] double clamp01(double a_value)
     {
         return (std::clamp)(a_value, 0.0, 1.0);
-    }
-
-    [[nodiscard]] int crossedMilestone(double a_previousRatio, double a_newRatio)
-    {
-        auto crossed = 0;
-        for (const auto milestone : OME::Config::Get().production.noticeMilestonesPercent) {
-            const auto threshold = static_cast<double>(milestone) / 100.0;
-            if (a_previousRatio < threshold && a_newRatio >= threshold) {
-                crossed = milestone;  // milestones are ascending: report the last one crossed
-            }
-        }
-        return crossed;
     }
 
     [[nodiscard]] double potencyFor(OME::Fluid a_fluid)
@@ -391,12 +378,6 @@ namespace OME::Engine
 
         result.newFullness = (std::min)(result.capacityUnits, a_state.fullnessUnits + result.producedUnits);
         result.producedUnits = result.newFullness - a_state.fullnessUnits;
-
-        const auto previousRatio = a_state.fullnessUnits / result.capacityUnits;
-        const auto newRatio = result.newFullness / result.capacityUnits;
-        if (const auto milestone = crossedMilestone(previousRatio, newRatio); milestone != 0) {
-            result.milestone = milestone;
-        }
         return result;
     }
 
@@ -447,13 +428,6 @@ namespace OME::Engine
             });
         }
 
-        if (result.milestone) {
-            Notifications::QueueLocalized(
-                Notifications::Level::Info,
-                "production.milestone",
-                std::to_string(*result.milestone),
-                false);  // one HUD message per actor/milestone, not once per process
-        }
         return result;
     }
 
@@ -631,14 +605,7 @@ namespace OME::Engine
                                               Config::Get().production.consumptionThresholdPercent :
                                               ConsumptionThresholdPercent(a_context);
             const auto thresholdUnits = capacity * (static_cast<double>(thresholdPercent) / 100.0);
-            const auto previousRatio = thresholdUnits > 0.0 ?
-                                           state.consumptionUnits / thresholdUnits : 0.0;
             state.consumptionUnits += a_units;
-            const auto newRatio = thresholdUnits > 0.0 ?
-                                      state.consumptionUnits / thresholdUnits : 0.0;
-            // P211 milestones are relative to the conversion threshold, not to
-            // raw capacity (90% of a 90% threshold = 81% of capacity).
-            result.milestone = crossedMilestone(previousRatio, newRatio);
 
             state.milkAddiction = clamp01(
                 state.milkAddiction + addictionGain *

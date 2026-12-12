@@ -25,6 +25,8 @@ namespace OME
             std::string language{ "en" };
             bool        debugEnabled{ false };
             bool        logToFile{ true };
+            // DirectInput scancode for the Magelight panel toggle. 0x57 = F11.
+            int         magelightHotkey{ 0x57 };
             std::vector<std::string> pageOrder{ "general", "production", "economy", "integrations", "language", "debug" };
         } general;
 
@@ -66,7 +68,6 @@ namespace OME
             int                  consumptionThresholdPercent{ 90 };
             int                  consumptionWindowHours{ 24 };
             int                  pregnancyConsumptionThresholdPercent{ 45 };
-            std::array<int, 4>   noticeMilestonesPercent{ 25, 50, 75, 90 };
             int                  slowdownStartPercent{ 75 };
             int                  slowdownPercentPerExtraPercent{ 1 };
             int                  slowdownCapPercent{ 25 };
@@ -396,8 +397,8 @@ namespace OME
             int widgetRelevancePercent{ 25 };  // mode 2 threshold
 
             // Text over each bar / inside the jug:
-            //   0 = none (default), 1 = percent, 2 = units, 3 = liters
-            int widgetBarLabelMode{ 0 };
+            //   0 = none, 1 = percent (default), 2 = units, 3 = liters
+            int widgetBarLabelMode{ 1 };
 
             // HUD display style:
             //   0 = meters (bars), 1 = jug icon states (fullness)
@@ -409,10 +410,10 @@ namespace OME
             bool showConversionBar{ true };
 
             // Placement on iWant's 1280x720 grid (widget CENTERS). Defaults:
-            // top-right corner (1250/45), 40% scale.
+            // top-right corner (1250/45), 60% scale.
             int widgetX{ 1250 };
             int widgetY{ 45 };
-            int widgetScalePercent{ 40 };
+            int widgetScalePercent{ 60 };
         } hud;
     };
 
