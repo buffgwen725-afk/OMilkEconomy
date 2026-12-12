@@ -115,8 +115,10 @@ Install via FOMOD zip or manually:
   followers also get Move here to use the player's current location; Release
   discards uncollected share). A failed recruit check triggers a 6-game-hour
   refusal cooldown; assignment does not fail.
-- Milk Maid traits (#6): permanent NPC Milk Maids roll **1-3 unique traits**
-  on conversion from 52 weighted traits. They persist per save and modify
+- Milk Maid traits (#6): permanent Milk Maids roll **1-3 unique traits** on
+  their first conversion from 52 weighted traits. The player rolls once too, so
+  the PC is not left traitless when the Milk Maid state is gained through milk,
+  a scene or a forced conversion. Traits persist per save and modify
   production, quality, the player's sale share and/or the OME morph layer;
   Magelight > Maids/Codex, `ShowMilkStatus` and the API expose them.
   - Production/social: Abundant +25% production/+10% milk weight; Sweet +20%
@@ -236,6 +238,10 @@ Install via FOMOD zip or manually:
   are skipped. The roll table is stored as
   a per-save list (id + selected) with an in-memory cache; unselected NPCs do
   not need a full actor state. Selected NPCs start as permanent Milk Maids.
+  On a new game the first pass scans every actor in ProcessLists, not only the
+  starting cell, and logs the scanned/selected totals; later cell loads roll
+  newly seen actors. A 5% roll can legitimately select nobody in a small
+  starting area; use MCM > Production > Reroll to force a new pass.
   By default essential/protected/teammate NPCs are also skipped; the MCM
   toggle includes them. MCM > Production has Reroll (clears random rolls only;
   manual conversions and rules survive) and per-save NPC rules: add the last

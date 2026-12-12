@@ -403,6 +403,8 @@ namespace
         std::uniform_int_distribution<int> dist{ 0, 99 };
         const bool rollSelected = percent > 0 && (percent >= 100 || dist(rng) < percent);
         OME::State::SetMilkMaidRoll(actorID, rollSelected);
+        SKSE::log::debug("OME: initial Milk Maid roll {:08X}: {}",
+            actorID, rollSelected ? "selected" : "not selected");
         if (rollSelected) {
             OME::State::Mutate(actorID, [](OME::State::ActorState& a_state) {
                 a_state.isMilkMaid = true;
@@ -581,8 +583,7 @@ namespace OME::Factions
 
         const auto state = OME::State::Find(a_actor->GetFormID());
         const bool permanent = state && state->isMilkMaid;
-        if (permanent && a_actor != RE::PlayerCharacter::GetSingleton() &&
-            (!state || state->traits == 0)) {
+        if (permanent && state->traits == 0) {
             const auto bloodline = OME::Bloodline::DetectKind(a_actor);
             const auto race = OME::Bloodline::DetectRace(a_actor);
             const auto rolled = OME::Traits::Roll(a_actor->GetFormID(),
@@ -729,6 +730,31 @@ namespace OME::Factions
             });
         }
         return true;
+    }
+
+    int RollInitialMilkMaids()
+    {
+        int scanned = 0;
+        int selected = 0;
+        if (auto* lists = RE::ProcessLists::GetSingleton()) {
+            lists->ForAllActors([&](RE::Actor* a_actor) {
+                if (a_actor && a_actor != RE::PlayerCharacter::GetSingleton()) {
+                    ++scanned;
+                    MaybeAssignInitialMilkMaid(a_actor);
+                    bool isSelected = false;
+                    if (OME::State::GetMilkMaidRoll(a_actor->GetFormID(),
+                            isSelected) &&
+                        isSelected) {
+                        ++selected;
+                    }
+                }
+                return RE::BSContainer::ForEachResult::kContinue;
+            });
+        }
+        SKSE::log::info(
+            "OME: initial Milk Maid roll scanned {} actors, selected {}",
+            scanned, selected);
+        return selected;
     }
 
     int RerollInitialMilkMaids()

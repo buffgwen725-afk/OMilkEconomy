@@ -401,7 +401,7 @@
     box-shadow:none;
   }
   .side-nav button.active::before {
-    content:"â—‡"; color:var(--gold); font-size:9px; margin-right:2px;
+    content:"◇"; color:var(--gold); font-size:9px; margin-right:2px;
   }
   .nav-glyph { color:rgba(216,219,226,.55); }
   .topbar {
@@ -446,7 +446,7 @@
   }
   .meter > i { background:linear-gradient(90deg,rgba(215,180,106,.55),var(--gold)); }
   .meter::after {
-    content:"â—‡"; position:absolute; right:-2px; top:50%; transform:translate(50%,-50%);
+    content:"◇"; position:absolute; right:-2px; top:50%; transform:translate(50%,-50%);
     color:var(--gold); font-size:8px; line-height:1;
   }
   button {
@@ -495,16 +495,16 @@
       </div>
       <div class="side-rule"></div>
       <nav class="side-nav">
-        <button id="tabOverview" class="active"><span class="nav-glyph">â—ˆ</span><span class="nav-text">Overview</span></button>
-        <button id="tabManagement"><span class="nav-glyph">â—‰</span><span class="nav-text">Maids</span></button>
-        <button id="tabBloodline"><span class="nav-glyph">âœ¦</span><span class="nav-text">Bloodline</span></button>
-        <button id="tabMarket"><span class="nav-glyph">â—</span><span class="nav-text">Market</span></button>
-        <button id="tabCodex"><span class="nav-glyph">â–</span><span class="nav-text">Codex</span></button>
+        <button id="tabOverview" class="active"><span class="nav-glyph">◈</span><span class="nav-text">Overview</span></button>
+        <button id="tabManagement"><span class="nav-glyph">◉</span><span class="nav-text">Maids</span></button>
+        <button id="tabBloodline"><span class="nav-glyph">✦</span><span class="nav-text">Bloodline</span></button>
+        <button id="tabMarket"><span class="nav-glyph">◍</span><span class="nav-text">Market</span></button>
+        <button id="tabCodex"><span class="nav-glyph">❖</span><span class="nav-text">Codex</span></button>
       </nav>
       <div class="side-foot">
         <button id="refresh">Refresh</button>
         <button id="close">Close</button>
-        <div class="foot-note">Magelight Â· SE / AE</div>
+        <div class="foot-note">Magelight · SE / AE</div>
       </div>
     </aside>
 
@@ -526,57 +526,57 @@
                 <div class="eyebrow">Milk ledger</div>
                 <h2 id="playerName">Dragonborn</h2>
                 <div class="chips" id="playerChips"></div>
-                <div class="hero-meta" id="playerMeta">Waiting for stateâ€¦</div>
+                <div class="hero-meta" id="playerMeta">Waiting for state…</div>
               </div>
               <div class="hero-mark">OME</div>
             </article>
 
             <article class="card stat">
-              <div class="card-head"><span>Lactation</span><span class="card-tag" id="milkTag">â€”</span></div>
+              <div class="card-head"><span>Lactation</span><span class="card-tag" id="milkTag">—</span></div>
               <div class="value" id="milkValue">0 / 0 u</div>
               <div class="unit">milk reserve</div>
               <div class="meter"><i id="milkBar"></i></div>
-              <div class="stat-line"><span id="milkPct">0%</span><span id="milkHint">â€”</span></div>
+              <div class="stat-line"><span id="milkPct">0%</span><span id="milkHint">—</span></div>
             </article>
 
             <article class="card stat">
-              <div class="card-head"><span>Seed</span><span class="card-tag" id="semenTag">â€”</span></div>
+              <div class="card-head"><span>Seed</span><span class="card-tag" id="semenTag">—</span></div>
               <div class="value" id="semenValue">0 / 0 u</div>
               <div class="unit">semen reserve</div>
               <div class="meter frost"><i id="semenBar"></i></div>
-              <div class="stat-line"><span id="semenPct">0%</span><span id="semenHint">â€”</span></div>
+              <div class="stat-line"><span id="semenPct">0%</span><span id="semenHint">—</span></div>
             </article>
 
             <article class="card stat">
-              <div class="card-head"><span>Addiction</span><span class="card-tag" id="addictionTag">â€”</span></div>
+              <div class="card-head"><span>Addiction</span><span class="card-tag" id="addictionTag">—</span></div>
               <div class="value" id="addictionValue">0%</div>
               <div class="unit">milk binding</div>
               <div class="meter bad"><i id="addictionBar"></i></div>
-              <div class="stat-line"><span id="addictionHint">â€”</span><span>0â€“100</span></div>
+              <div class="stat-line"><span id="addictionHint">—</span><span>0–100</span></div>
             </article>
 
             <article class="card stat">
-              <div class="card-head"><span>Withdrawal</span><span class="card-tag" id="withdrawalTag">â€”</span></div>
+              <div class="card-head"><span>Withdrawal</span><span class="card-tag" id="withdrawalTag">—</span></div>
               <div class="value" id="withdrawalValue">0%</div>
               <div class="unit">craving pressure</div>
               <div class="meter bad"><i id="withdrawalBar"></i></div>
-              <div class="stat-line"><span id="withdrawalHint">â€”</span><span>Speech</span></div>
+              <div class="stat-line"><span id="withdrawalHint">—</span><span>Speech</span></div>
             </article>
 
             <article class="card overview-roster">
-              <div class="card-head"><span>Roster</span><button class="link-button" id="overviewRosterLink">Open maids â†’</button></div>
+              <div class="card-head"><span>Roster</span><button class="link-button" id="overviewRosterLink">Open maids →</button></div>
               <div class="summary-chips" id="overviewRosterSummary"></div>
               <div class="mini-list" id="overviewMaids"></div>
             </article>
 
             <article class="card overview-market">
-              <div class="card-head"><span>Market pulse</span><button class="link-button" id="overviewMarketLink">Market board â†’</button></div>
+              <div class="card-head"><span>Market pulse</span><button class="link-button" id="overviewMarketLink">Market board →</button></div>
               <div class="hint" id="overviewMarketHint">No market data yet.</div>
               <div class="summary-chips" id="overviewMarketChips"></div>
             </article>
 
             <article class="card" style="grid-column:span 12">
-              <div class="card-head"><span>Traits</span><button class="link-button" id="overviewCodexLink">Open codex â†’</button></div>
+              <div class="card-head"><span>Traits</span><button class="link-button" id="overviewCodexLink">Open codex →</button></div>
               <div class="chips" id="overviewTraits"></div>
             </article>
           </div>
@@ -591,7 +591,7 @@
             <button id="filterAll" class="active">All maids</button>
             <button id="filterManaged">Managed only</button>
             <button id="filterIndependent">Independent</button>
-            <input id="maidSearch" type="search" placeholder="Search name or locationâ€¦" autocomplete="off">
+            <input id="maidSearch" type="search" placeholder="Search name or location…" autocomplete="off">
             <span class="muted" id="maidCount"></span>
           </div>
           <div class="maid-grid" id="maids"></div>
@@ -626,7 +626,7 @@
         <section id="tab-market" class="page" hidden>
           <div class="overview-grid">
             <article class="card" style="grid-column:span 12">
-              <div class="card-head"><span>Current market</span><span class="card-tag" id="marketCityName">â€”</span></div>
+              <div class="card-head"><span>Current market</span><span class="card-tag" id="marketCityName">—</span></div>
               <div class="summary-chips" id="marketPageChips"></div>
               <div class="hint" id="marketPageHint"></div>
             </article>
@@ -647,7 +647,7 @@
             <button id="traitFilterAll" class="active">All traits</button>
             <button id="traitFilterExpansion">64-bit expansion</button>
             <button id="traitFilterPhysical">Body &amp; blood</button>
-            <input id="traitSearch" type="search" placeholder="Search trait or effectâ€¦" autocomplete="off">
+            <input id="traitSearch" type="search" placeholder="Search trait or effect…" autocomplete="off">
             <span class="muted" id="traitCountLabel"></span>
           </div>
           <div class="codex-grid" id="traitGrid"></div>
@@ -806,12 +806,12 @@
     if (!m.city) { hint.textContent = ''; return; }
     const pct = (v) => (Number(v) >= 0 ? '+' : '') + Number(v).toFixed(0) + '%';
     hint.textContent = format(U('marketLine',
-      'Market: {0} Â· price x{1} Â· milk demand {2} Â· seed demand {3}'),
+      'Market: {0} · price x{1} · milk demand {2} · seed demand {3}'),
       m.city, Number(m.price || 1).toFixed(2), pct(m.milkTrend),
       pct(m.semenTrend));
     const supply = Math.round((1 - Number(m.supply || 1)) * 100);
     if (supply > 0) {
-      hint.textContent += ' Â· ' + format(U('supplyLine', 'supply -{0}%'), supply);
+      hint.textContent += ' · ' + format(U('supplyLine', 'supply -{0}%'), supply);
     }
   }
 
@@ -845,8 +845,8 @@
     }
     const traits = String(p.traitNames || '').split(',').map((s) => s.trim()).filter(Boolean);
     $('playerMeta').textContent = (p.isMilkMaid ? 'Permanent Milk Maid' : 'Not converted') +
-      ' Â· ' + traits.length + ' trait' + (traits.length === 1 ? '' : 's') +
-      ' Â· ' + (p.points || 0) + ' bloodline point' + (Number(p.points) === 1 ? '' : 's');
+      ' · ' + traits.length + ' trait' + (traits.length === 1 ? '' : 's') +
+      ' · ' + (p.points || 0) + ' bloodline point' + (Number(p.points) === 1 ? '' : 's');
 
     const milkPct = Number(p.milkPercent || 0);
     const semenPct = Number(p.semenPercent || 0);
@@ -908,8 +908,8 @@
         n.textContent = maid.name || 'Unknown NPC';
         const meta = document.createElement('div');
         meta.className = 'mini-meta';
-        meta.textContent = (maid.location || 'Unassigned') + ' Â· ' +
-          Math.floor(Number(maid.pendingGold) || 0) + 'g Â· ' +
+        meta.textContent = (maid.location || 'Unassigned') + ' · ' +
+          Math.floor(Number(maid.pendingGold) || 0) + 'g · ' +
           (maid.roleName || 'Standard');
         body.append(n, meta);
         row.appendChild(body);
@@ -948,7 +948,7 @@
 
   function renderMarketPage() {
     const m = state.market || {};
-    $('marketCityName').textContent = m.city || 'â€”';
+    $('marketCityName').textContent = m.city || '—';
     const chips = $('marketPageChips');
     chips.textContent = '';
     if (m.city) {
@@ -986,7 +986,7 @@
       price.textContent = 'x' + Number(city.price || 1).toFixed(2);
       const supply = document.createElement('td');
       const penalty = Math.round((1 - Number(city.supply || 1)) * 100);
-      supply.textContent = penalty > 0 ? '-' + penalty + '%' : 'â€”';
+      supply.textContent = penalty > 0 ? '-' + penalty + '%' : '—';
       const milk = document.createElement('td');
       milk.textContent = signedPct(city.milkTrend);
       milk.className = Number(city.milkTrend) >= 0 ? 'trend-up' : 'trend-down';
@@ -1029,7 +1029,7 @@
       name.textContent = trait.name || '?';
       const tags = document.createElement('div');
       tags.className = 'trait-tags';
-      tags.textContent = (trait.rarity || '') + ' Â· ' + (trait.origin || '');
+      tags.textContent = (trait.rarity || '') + ' · ' + (trait.origin || '');
       const desc = document.createElement('div');
       desc.className = 'trait-desc';
       desc.textContent = trait.description || '';
@@ -1230,9 +1230,9 @@
     title.textContent = node.name || '?';
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = (node.branchName || '') + ' Â· ' +
+    meta.textContent = (node.branchName || '') + ' · ' +
       format(U('rank', 'Rank {0} / {1}'), node.rank || 0, node.maxRank || 5) +
-      (node.passiveName ? ' Â· ' + node.passiveName : '');
+      (node.passiveName ? ' · ' + node.passiveName : '');
     const pipsRow = document.createElement('div');
     pipsRow.style.margin = '5px 0 7px';
     pipsRow.appendChild(pips(Number(node.rank) || 0, Number(node.maxRank) || 5));
@@ -1252,7 +1252,7 @@
     if (node.npcGrowth) {
       gate.textContent = U('npcGrowth', 'NPC growth: level gates are ignored; independent maids allocate automatically.');
     } else if (Number(node.requiredLevel) > 0) {
-      gate.textContent = format(U('requires', 'Requires Milk Maid level {0} â€” current {1}'),
+      gate.textContent = format(U('requires', 'Requires Milk Maid level {0} — current {1}'),
         node.requiredLevel, node.level ?? 0);
     } else {
       gate.textContent = U('noRequirement', 'No Milk Maid level gate');
@@ -1301,7 +1301,7 @@
     $('masteryLabel').textContent = state.tree === 'male' ?
       U('seedMastery', 'Seed Mastery') : U('milkMastery', 'Milk Mastery');
     $('rank').textContent = (Number(tree.unlocked) || 0) + '/' +
-      (Number(tree.maxRank) || 16) + ' ' + U('nodes', 'nodes') + ' Â· ' +
+      (Number(tree.maxRank) || 16) + ' ' + U('nodes', 'nodes') + ' · ' +
       (Number(tree.totalRanks) || 0) + '/' +
       (Number(tree.maxTotalRanks) || 0) + ' ' + U('ranks', 'ranks');
     $('points').textContent = points;
@@ -1355,7 +1355,7 @@
     if (!tree.managed && Number(tree.unlocked) === 0 && Number(tree.points) === 0) {
       parts.push(U('autoGrowth', 'Auto growth'));
     }
-    return parts.join(' Â· ');
+    return parts.join(' · ');
   }
 
   function renderManagementTree() {
@@ -1486,7 +1486,7 @@
       badges.appendChild(managed);
       const path = document.createElement('span');
       path.className = 'badge';
-      path.textContent = (maid.path || '') + ' Â· ' + (maid.sex || '');
+      path.textContent = (maid.path || '') + ' · ' + (maid.sex || '');
       badges.appendChild(path);
       if (maid.roleName && maid.role > 0) {
         const role = document.createElement('span');
@@ -1497,20 +1497,20 @@
       const meta = document.createElement('div');
       meta.className = 'maid-meta';
       meta.textContent = (maid.location || U('unassigned', 'Unassigned')) +
-        (maid.follower ? ' Â· ' + U('follower', 'follower') : '') +
-        ' Â· ' + format(U('pendingGold', '{0} gold pending'),
+        (maid.follower ? ' · ' + U('follower', 'follower') : '') +
+        ' · ' + format(U('pendingGold', '{0} gold pending'),
           Math.floor(Number(maid.pendingGold) || 0));
       const contractType = Number(maid.contractType) || 0;
       const refusal = Math.round((Number(maid.refusalChance) || 0) * 100);
-      meta.textContent += ' Â· ' +
+      meta.textContent += ' · ' +
         (contractType === 1 ? U('slavery', 'Slavery') : U('standard', 'Standard'));
       if (refusal > 0) {
-        meta.textContent += ' Â· ' +
+        meta.textContent += ' · ' +
           format(U('refusalLine', 'refusal {0}%'), refusal);
       }
       const quota = Number(maid.quotaLiters) || 0;
       if (quota > 0) {
-        meta.textContent += ' Â· ' + format(U('quotaLine', 'quota {0}'),
+        meta.textContent += ' · ' + format(U('quotaLine', 'quota {0}'),
           (Number(maid.quotaSold) || 0).toFixed(1) + '/' + quota + ' L');
       }
       const cKind = Number(maid.contractKind) || 0;
@@ -1518,27 +1518,27 @@
         const cTarget = Number(maid.contractTarget) || 0;
         const cProgress = Number(maid.contractProgress) || 0;
         const unit = cKind === 1 ? ' L' : cKind === 2 ? ' sales' : ' g';
-        meta.textContent += ' Â· ' + format(U('contractLine',
-          '{0} {1}/{2}{3} Â· reward {4}g'), maid.contractName || '',
+        meta.textContent += ' · ' + format(U('contractLine',
+          '{0} {1}/{2}{3} · reward {4}g'), maid.contractName || '',
           cProgress.toFixed(1), cTarget, unit,
           Number(maid.contractReward) || 0);
       }
-      meta.textContent += ' Â· ' + format(U('salesLine',
-        'sales {0} Â· morale {1}%'), Number(maid.vendorSkill) || 0,
+      meta.textContent += ' · ' + format(U('salesLine',
+        'sales {0} · morale {1}%'), Number(maid.vendorSkill) || 0,
         Math.round(Number(maid.morale) || 0));
       if (maid.city) {
-        meta.textContent += ' Â· ' + maid.city + ' x' +
+        meta.textContent += ' · ' + maid.city + ' x' +
           Number(maid.priceMultiplier || 1).toFixed(2) +
-          ' Â· ' + format(U('demandLine', 'milk {0} Â· seed {1}'),
+          ' · ' + format(U('demandLine', 'milk {0} · seed {1}'),
             signedPct(maid.milkTrend), signedPct(maid.semenTrend));
       }
       if (Number(maid.withdrawal || 0) > 0) {
-        meta.textContent += ' Â· ' + format(U('withdrawalLine',
+        meta.textContent += ' · ' + format(U('withdrawalLine',
           'withdrawal {0}%'), Number(maid.withdrawal).toFixed(0));
       }
       const supply = Math.round((1 - Number(maid.saturation || 1)) * 100);
       if (supply > 0) {
-        meta.textContent += ' Â· ' + format(U('supplyLine', 'supply -{0}%'), supply);
+        meta.textContent += ' · ' + format(U('supplyLine', 'supply -{0}%'), supply);
       }
       const summary = document.createElement('div');
       summary.className = 'maid-summary';
@@ -1617,11 +1617,11 @@
     if (!maid) { closeMaid(); return; }
     $('maidModalName').textContent = maid.name || 'Unknown NPC';
     $('maidModalMeta').textContent = (maid.managed ? U('managed', 'Managed') : U('independent', 'Independent')) +
-      ' Â· ' + (maid.path || '') + ' Â· ' + (maid.sex || '') +
-      (maid.roleName && maid.role > 0 ? ' Â· ' + maid.roleName : '') +
-      ' Â· ' + (maid.location || U('unassigned', 'Unassigned')) +
-      ' Â· ' + (Number(maid.contractType) === 1 ? U('slavery', 'Slavery') : U('standard', 'Standard')) +
-      (Number(maid.refusalChance) > 0 ? ' Â· ' + format(U('refusalLine', 'refusal {0}%'),
+      ' · ' + (maid.path || '') + ' · ' + (maid.sex || '') +
+      (maid.roleName && maid.role > 0 ? ' · ' + maid.roleName : '') +
+      ' · ' + (maid.location || U('unassigned', 'Unassigned')) +
+      ' · ' + (Number(maid.contractType) === 1 ? U('slavery', 'Slavery') : U('standard', 'Standard')) +
+      (Number(maid.refusalChance) > 0 ? ' · ' + format(U('refusalLine', 'refusal {0}%'),
         Math.round(Number(maid.refusalChance) * 100)) : '');
     const portraitBox = $('maidModalPortrait');
     portraitBox.textContent = '';
@@ -1671,9 +1671,9 @@
       levelParts.push(
         (key === 'male' ? U('seedLevel', 'Seed level') : U('levelLabel', 'Milk Maid level')) +
         ': ' + (Number(data.level || data.earned) || 0) +
-        ' Â· ' + U('pointsLabel', 'Points') + ': ' + (Number(data.points) || 0));
+        ' · ' + U('pointsLabel', 'Points') + ': ' + (Number(data.points) || 0));
     }
-    $('maidModalLevel').textContent = levelParts.join('   Â·   ');
+    $('maidModalLevel').textContent = levelParts.join('   ·   ');
     const tabs = $('maidTreeTabs');
     tabs.textContent = '';
     if (keys.length > 1) {

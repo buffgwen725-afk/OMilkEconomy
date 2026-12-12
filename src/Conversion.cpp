@@ -298,12 +298,17 @@ namespace OME::Conversion
 {
     void OnConverted(RE::Actor* a_actor)
     {
-        if (!a_actor || a_actor->IsDead() || !a_actor->Is3DLoaded()) {
+        if (!a_actor) {
             return;
         }
 
-        // State is already flipped by Engine::Convert at this point.
+        // State is already flipped by Engine::Convert at this point. Sync the
+        // permanent state/factions/traits even for off-screen actors; the VFX
+        // and animation below still need a loaded 3D actor.
         OME::Factions::SyncActor(a_actor);
+        if (a_actor->IsDead() || !a_actor->Is3DLoaded()) {
+            return;
+        }
         if (OME::Config::Get().production.milkVfxEnabled) {
             OME::MilkVfx::Trigger(a_actor, static_cast<float>(kClipSeconds));
         }

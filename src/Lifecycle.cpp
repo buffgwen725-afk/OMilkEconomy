@@ -219,6 +219,7 @@ namespace
             } else if (a_event->menuName == "Fader Menu") {
                 g_faderOpen = a_event->opening;
                 if (!a_event->opening) {
+                    const bool newGame = g_newGamePending;
                     if (g_newGamePending) {
                         // Fade into gameplay after character creation.
                         g_newGamePending = false;
@@ -240,6 +241,11 @@ namespace
                     // powers and mirror Milk Maid/Pregnant factions once
                     // gameplay is actually visible.
                     OME::Factions::OnGameLoaded();
+                    if (newGame) {
+                        // The initial chance should not depend on which cell
+                        // the character creation/start mod leaves us in.
+                        OME::Factions::RollInitialMilkMaids();
+                    }
                     OME::Morphs::Reset();
                     if (auto* player = RE::PlayerCharacter::GetSingleton()) {
                         if (const auto state = OME::State::Find(player->GetFormID()); state) {
@@ -286,6 +292,18 @@ namespace
                 }
             }
 
+            // Generic SunHelm-style HUD gating. MenuOpenCloseEvent is emitted by
+            // Skyrim Souls RE unpaused menus too, unlike menu-mode-only logic.
+            if (a_event->menuName != RE::HUDMenu::MENU_NAME) {
+                if (a_event->opening) {
+                    OME::Widgets::SetEnabled(false);
+                } else if (!OME::Driver::IsBlockingMenuOpen(
+                               a_event->menuName.c_str())) {
+                    OME::Widgets::SetEnabled(
+                        OME::Config::Get().hud.iWantWidgets);
+                }
+            }
+
             // A closed menu is a safe gameplay boundary. Heartbeat() itself
             // rejects fader/loading/main-menu/paused states, so this is a
             // no-op while another menu is still open.
@@ -320,14 +338,9 @@ namespace
                 // Leaving menu mode (unpause): a good moment for pending
                 // notifications if a session is running.
                 flushNotificationsIfInGameplay();
-                // SunHelm-style HUD gating: restore only if the user left the
-                // HUD enabled in settings.
-                OME::Widgets::SetEnabled(OME::Config::Get().hud.iWantWidgets);
-            } else {
-                // Pause, inventory, map, dialogue, wait, etc.: keep the HUD out
-                // of the menu.
-                OME::Widgets::SetEnabled(false);
             }
+            // The HUD hide/show is handled by the generic MenuOpenCloseEvent
+            // path below, which also covers Skyrim Souls RE unpaused menus.
 
             return RE::BSEventNotifyControl::kContinue;
         }

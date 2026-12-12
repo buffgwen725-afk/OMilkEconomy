@@ -8,6 +8,7 @@
 
 #include "OME/Bloodline.h"
 #include "OME/Config.h"
+#include "OME/Driver.h"
 #include "OME/Engine.h"
 #include "OME/Factions.h"
 #include "OME/Features.h"
@@ -287,7 +288,13 @@ namespace
             break;
         }
         show = show || hasSemen;
-        j["visible"] = show && g_hudVisible.load(std::memory_order_acquire);
+        // The menu event normally hides the HUD before the next refresh. The
+        // explicit menu check is a safety net for unpaused menus (Skyrim Souls)
+        // and for refreshes that race the menu-open event.
+        const bool menuOpen = OME::Driver::IsBlockingMenuOpen();
+        j["visible"] = show &&
+                       g_hudVisible.load(std::memory_order_acquire) &&
+                       !menuOpen;
         j["milk"] = { { "state", iconState(fullness) },
             { "percent", fullness },
             { "units", state.fullnessUnits },
