@@ -1,5 +1,15 @@
 FormKey: 0035F0:OMilkEconomy.esp
 EditorID: OME_FutaReactionInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_Reaction
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_Reaction
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_Reaction
+      FragmentName: Fragment_0
 Flags: {}
 Responses:
 - ResponseNumber: 1
