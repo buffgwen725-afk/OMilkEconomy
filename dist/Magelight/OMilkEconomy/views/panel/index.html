@@ -691,6 +691,18 @@
                 <option value="bloodline:Vampire">Vampire</option>
                 <option value="bloodline:Werewolf">Werewolf</option>
               </optgroup>
+              <optgroup label="Race">
+                <option value="race:Nord">Nord</option>
+                <option value="race:Imperial">Imperial</option>
+                <option value="race:Breton">Breton</option>
+                <option value="race:Redguard">Redguard</option>
+                <option value="race:Altmer">Altmer</option>
+                <option value="race:Bosmer">Bosmer</option>
+                <option value="race:Dunmer">Dunmer</option>
+                <option value="race:Orsimer">Orsimer</option>
+                <option value="race:Khajiit">Khajiit</option>
+                <option value="race:Argonian">Argonian</option>
+              </optgroup>
               <option value="physical">Body &amp; blood</option>
             </select>
             <input id="traitSearch" type="search" placeholder="Search trait or effect…" autocomplete="off">
@@ -1322,6 +1334,7 @@
       if (filter.startsWith('rarity:') && t.rarity !== filter.slice(7)) return false;
       if (filter.startsWith('origin:') && t.origin !== filter.slice(7)) return false;
       if (filter.startsWith('bloodline:') && t.bloodline !== filter.slice(10)) return false;
+      if (filter.startsWith('race:') && t.race !== filter.slice(5)) return false;
       if (!query) return true;
       return (t.name + ' ' + t.description + ' ' + t.origin + ' ' + t.rarity +
         ' ' + (t.bloodline || '')).toLowerCase().includes(query);
