@@ -699,6 +699,12 @@ namespace
     int g_globalRollScanned = 0;
     int g_globalRollSelected = 0;
 
+    constexpr std::size_t kCellSyncChunk = 8;
+    std::vector<RE::FormID> g_cellSyncQueue;
+    std::size_t g_cellSyncIndex = 0;
+    std::atomic<bool> g_cellSyncActive{ false };
+    std::atomic<std::uint32_t> g_cellSyncGeneration{ 0 };
+
     void ProcessGlobalInitialRollChunk(std::uint32_t a_generation)
     {
         if (a_generation !=
@@ -810,6 +816,63 @@ namespace
             });
         } else {
             g_globalRollActive.store(false, std::memory_order_release);
+        }
+    }
+
+    void ProcessCellSyncChunk(std::uint32_t a_generation)
+    {
+        if (a_generation !=
+                g_cellSyncGeneration.load(std::memory_order_acquire) ||
+            !g_cellSyncActive.load(std::memory_order_acquire)) {
+            return;
+        }
+        std::size_t processed = 0;
+        while (g_cellSyncIndex < g_cellSyncQueue.size() &&
+               processed < kCellSyncChunk) {
+            const auto actorID = g_cellSyncQueue[g_cellSyncIndex++];
+            ++processed;
+            if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorID)) {
+                OME::Factions::SyncActor(actor);
+            }
+        }
+        if (g_cellSyncIndex < g_cellSyncQueue.size()) {
+            if (auto* tasks = SKSE::GetTaskInterface()) {
+                tasks->AddTask([a_generation]() {
+                    ProcessCellSyncChunk(a_generation);
+                });
+            } else {
+                g_cellSyncActive.store(false, std::memory_order_release);
+            }
+            return;
+        }
+        g_cellSyncActive.store(false, std::memory_order_release);
+        g_cellSyncQueue.clear();
+        g_cellSyncIndex = 0;
+    }
+
+    void StartCellSync(const std::vector<RE::Actor*>& a_actors)
+    {
+        const auto generation =
+            g_cellSyncGeneration.fetch_add(1, std::memory_order_acq_rel) + 1;
+        g_cellSyncQueue.clear();
+        g_cellSyncQueue.reserve(a_actors.size());
+        for (auto* actor : a_actors) {
+            if (actor) {
+                g_cellSyncQueue.push_back(actor->GetFormID());
+            }
+        }
+        g_cellSyncIndex = 0;
+        if (g_cellSyncQueue.empty()) {
+            g_cellSyncActive.store(false, std::memory_order_release);
+            return;
+        }
+        g_cellSyncActive.store(true, std::memory_order_release);
+        if (auto* tasks = SKSE::GetTaskInterface()) {
+            tasks->AddTask([generation]() {
+                ProcessCellSyncChunk(generation);
+            });
+        } else {
+            g_cellSyncActive.store(false, std::memory_order_release);
         }
     }
 
@@ -960,11 +1023,12 @@ namespace OME::Factions
         }
 
         SyncActor(player);
-        for (auto* actor : actors) {
-            SyncActor(actor);
-        }
+        // The player's cell can be crowded; spread the per-actor sync over
+        // game-thread tasks instead of doing every faction/trait update in the
+        // cell-load frame.
+        StartCellSync(actors);
 
-        // The 5% global roll can legitimately leave a small starting cell with
+        // The global roll can legitimately leave a small starting cell with
         // no maid at all. Guarantee one eligible maid in the first cell after
         // load so the system is visible immediately; later cells keep the
         // configured percentage.
