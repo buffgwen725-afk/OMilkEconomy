@@ -154,6 +154,7 @@ namespace
             { "initialMilkMaidRolled", a_state.initialMilkMaidRolled },
             { "milkMaidSource", a_state.milkMaidSource },
             { "traits", a_state.traits },
+            { "futaBloomApplied", a_state.futaBloomApplied },
             { "bloodlinePath", a_state.bloodlinePath },
             { "bloodlineVersion", a_state.bloodlineVersion },
             { "bloodlineNodes", a_state.bloodlineNodes },
@@ -237,8 +238,9 @@ namespace
         state.milkMaidSource = static_cast<std::uint8_t>((std::clamp)(
             readValue<int>(a_entry, "milkMaidSource", state.milkMaidSource), 0, 3));
         state.traits = readValue<std::uint64_t>(
-                           a_entry, "traits", state.traits) &
-                       0x3FFFFFFFFFFFFull;
+            a_entry, "traits", state.traits);
+        state.futaBloomApplied =
+            readValue(a_entry, "futaBloomApplied", state.futaBloomApplied);
         state.bloodlinePath = static_cast<std::uint8_t>((std::clamp)(
             readValue<int>(a_entry, "bloodlinePath", state.bloodlinePath), 0, 2));
         state.bloodlineVersion = static_cast<std::uint8_t>((std::clamp)(

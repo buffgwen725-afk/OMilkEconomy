@@ -25,6 +25,8 @@
 #include "OME/Widgets.h"
 
 #include <RE/A/Actor.h>
+#include <RE/A/ActorEquipManager.h>
+#include <RE/A/ActorValues.h>
 #include <RE/B/BGSBipedObjectForm.h>
 #include <RE/B/BGSKeyword.h>
 #include <RE/B/BSContainer.h>
@@ -118,9 +120,10 @@ namespace
     std::atomic<bool> g_tngQueryPending{ false };
     std::chrono::steady_clock::time_point g_tngLastQuery{};
 
-    bool HasTngAddonFunction(RE::BSScript::Internal::VirtualMachine* a_vm)
+    bool HasTngFunction(RE::BSScript::Internal::VirtualMachine* a_vm,
+        const char* a_name)
     {
-        if (!a_vm) {
+        if (!a_vm || !a_name) {
             return false;
         }
         RE::BSTSmartPointer<RE::BSScript::ObjectTypeInfo> type;
@@ -134,13 +137,17 @@ namespace
         for (std::uint32_t i = 0; i < count; ++i) {
             if (funcs[i].func) {
                 const auto& name = funcs[i].func->GetName();
-                if (name.c_str() &&
-                    std::strcmp(name.c_str(), "GetActorAddon") == 0) {
+                if (name.c_str() && std::strcmp(name.c_str(), a_name) == 0) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    bool HasTngAddonFunction(RE::BSScript::Internal::VirtualMachine* a_vm)
+    {
+        return HasTngFunction(a_vm, "GetActorAddon");
     }
 
     bool LooksLikeFutaAddon(const RE::TESObjectARMO* a_armor)
@@ -250,6 +257,111 @@ namespace
             g_tngQueryPending.store(false, std::memory_order_release);
             SKSE::log::debug("OME: TNG GetActorAddon dispatch failed");
         }
+    }
+
+    class TngSetAddonCallback final : public RE::BSScript::IStackCallbackFunctor
+    {
+    public:
+        explicit TngSetAddonCallback(RE::FormID a_actorID) :
+            actorID(a_actorID)
+        {
+        }
+
+        void operator()(RE::BSScript::Variable a_result) override
+        {
+            int result = -1;
+            if (a_result.IsInt()) {
+                result = a_result.GetSInt();
+            }
+            if (result >= 0) {
+                SKSE::log::info(
+                    "OME: Futa Bloom applied TNG addon for {:08X} ({})",
+                    actorID, result);
+            } else {
+                SKSE::log::warn(
+                    "OME: Futa Bloom TNG addon failed for {:08X} ({})",
+                    actorID, result);
+            }
+            // The actor is futa logically even when no visual addon could be
+            // applied; do not retry the conversion every cell sync.
+            OME::State::Mutate(actorID,
+                [](OME::State::ActorState& a_state) {
+                    a_state.futaBloomApplied = true;
+                });
+        }
+
+        void SetObject(
+            const RE::BSTSmartPointer<RE::BSScript::Object>&) override
+        {
+        }
+
+    private:
+        RE::FormID actorID;
+    };
+
+    // Futa Bloom is the conversion trait: it makes a female actor count as
+    // futa everywhere in OME and, when an anatomy addon is available, applies
+    // a visible penis. TNG is the generic path (its "Default" choice selects
+    // the race's configured addon); the resolved TRX armor is a fallback.
+    bool ApplyFutaBloom(RE::Actor* a_actor)
+    {
+        if (!a_actor) {
+            return false;
+        }
+        auto* base = a_actor->GetActorBase();
+        if (!base || base->GetSex() != RE::SEX::kFemale) {
+            // Futa Bloom only applies to female actors; a legacy male roll
+            // is treated as handled without touching his anatomy.
+            return true;
+        }
+        // Never overwrite a visible addon the actor already has (including
+        // the player's TNG selection hidden behind a slot-52 cover).
+        const auto wornAddon = [](RE::TESObjectARMO* a_armor) {
+            return a_armor && LooksLikeFutaAddon(a_armor);
+        };
+        auto* pelvis = a_actor->GetWornArmor(
+            RE::BGSBipedObjectForm::BipedObjectSlot::kModPelvisSecondary,
+            false);
+        auto* body = a_actor->GetWornArmor(
+            RE::BGSBipedObjectForm::BipedObjectSlot::kBody, false);
+        if (wornAddon(pelvis) || wornAddon(body) ||
+            (a_actor == RE::PlayerCharacter::GetSingleton() &&
+                g_tngPlayerAddon.load(std::memory_order_acquire))) {
+            return true;
+        }
+        auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+        if (vm && HasTngFunction(vm, "SetActorAddon")) {
+            auto* actor = a_actor;
+            // -2 is TNG's Common::def ("Default addon" for this actor's race).
+            auto* args = RE::MakeFunctionArguments<RE::Actor*, int>(
+                std::move(actor), -2);
+            RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback(
+                new TngSetAddonCallback(a_actor->GetFormID()));
+            if (vm->DispatchStaticCall(
+                    RE::BSFixedString("TNG_PapyrusUtil"),
+                    RE::BSFixedString("SetActorAddon"), args, callback)) {
+                return true;
+            }
+            SKSE::log::warn(
+                "OME: Futa Bloom SetActorAddon dispatch failed for {:08X}",
+                a_actor->GetFormID());
+        }
+        if (g_trxFutaArmor) {
+            a_actor->AddObjectToContainer(g_trxFutaArmor, nullptr, 1, nullptr);
+            if (auto* equip = RE::ActorEquipManager::GetSingleton()) {
+                equip->EquipObject(a_actor, g_trxFutaArmor, nullptr, 1,
+                    nullptr, true, true, true, false);
+            }
+            SKSE::log::info("OME: Futa Bloom equipped TRX addon on {:08X}",
+                a_actor->GetFormID());
+            return true;
+        }
+        SKSE::log::warn(
+            "OME: Futa Bloom on {:08X}: no TNG/TRX addon available; the "
+            "actor is still treated as futa",
+            a_actor->GetFormID());
+        // Handled logically; do not retry the visual search every sync.
+        return true;
     }
 
     bool Resolve()
@@ -822,6 +934,44 @@ namespace OME::Factions
         }
     }
 
+    // Who the actor is shapes the trait roll: race/bloodline, sex, body
+    // weight and the vanilla personality values (Speech, Aggression,
+    // Confidence, Morality, Assistance).
+    OME::Traits::RollContext TraitRollContext(RE::Actor* a_actor)
+    {
+        OME::Traits::RollContext context;
+        context.bloodline = OME::Bloodline::DetectKind(a_actor);
+        context.race = OME::Bloodline::DetectRace(a_actor);
+        const bool player = a_actor->IsPlayerRef();
+        context.player = player;
+        context.male = IsMale(a_actor);
+        context.futa = IsFuta(a_actor);
+        if (auto* npc = a_actor->GetActorBase()) {
+            context.weight = (std::clamp)(
+                static_cast<float>(npc->weight) / 100.0f, 0.0f, 1.0f);
+        }
+        const auto value = [a_actor](RE::ActorValue a_actorValue) {
+            return a_actor->GetActorValue(a_actorValue);
+        };
+        context.speech = (std::clamp)(
+            value(RE::ActorValue::kSpeech) / 100.0f, 0.0f, 1.0f);
+        const float aggression = (std::clamp)(
+            value(RE::ActorValue::kAggression) / 3.0f, 0.0f, 1.0f);
+        const float confidence = (std::clamp)(
+            value(RE::ActorValue::kConfidence) / 4.0f, 0.0f, 1.0f);
+        const float morality = (std::clamp)(
+            value(RE::ActorValue::kMorality) / 3.0f, 0.0f, 1.0f);
+        const float assistance = (std::clamp)(
+            value(RE::ActorValue::kAssistance) / 2.0f, 0.0f, 1.0f);
+        // The player has no AI aggression/confidence/morality personality;
+        // use a neutral profile so only Speech and body build shape the roll.
+        context.boldness =
+            player ? 0.5f : (aggression + confidence) * 0.5f;
+        context.morality =
+            player ? 0.5f : (morality + assistance) * 0.5f;
+        return context;
+    }
+
     void SyncActor(RE::Actor* a_actor)
     {
         if (!a_actor || !Resolve()) {
@@ -841,24 +991,45 @@ namespace OME::Factions
             }
         }
 
-        const auto state = OME::State::Find(a_actor->GetFormID());
+        const auto actorID = a_actor->GetFormID();
+        const auto state = OME::State::Find(actorID);
         const bool permanent = state && state->isMilkMaid;
-        if (permanent && state->traits == 0) {
-            const auto bloodline = OME::Bloodline::DetectKind(a_actor);
-            const auto race = OME::Bloodline::DetectRace(a_actor);
-            const auto rolled = OME::Traits::Roll(a_actor->GetFormID(),
-                OME::Traits::RollContext{ bloodline, race });
-            OME::State::Mutate(a_actor->GetFormID(),
+        std::uint64_t traits = state ? state->traits : 0;
+        if (permanent && traits == 0) {
+            const auto context = TraitRollContext(a_actor);
+            const auto rolled = OME::Traits::Roll(actorID, context);
+            OME::State::Mutate(actorID,
                 [rolled](OME::State::ActorState& a_state) {
                     if (a_state.traits == 0) {
                         a_state.traits = rolled;
                     }
                 });
-            SKSE::log::info("OME: rolled traits {:016X} ({}) for {:08X} "
-                            "[bloodline={}, race={}]",
-                rolled, OME::Traits::Names(rolled), a_actor->GetFormID(),
-                OME::Bloodline::KindName(bloodline),
-                OME::Bloodline::RaceName(race));
+            traits = rolled;
+            invalidateFutaCache(actorID);
+            SKSE::log::info(
+                "OME: rolled traits {:016X} ({}) for {:08X} "
+                "[bloodline={}, race={}, {}, weight={:.2f}, speech={:.2f}, "
+                "bold={:.2f}, moral={:.2f}, futa={}]",
+                rolled, OME::Traits::Names(rolled), actorID,
+                OME::Bloodline::KindName(context.bloodline),
+                OME::Bloodline::RaceName(context.race),
+                context.player ? "player" : "npc", context.weight,
+                context.speech, context.boldness, context.morality,
+                context.futa);
+        }
+
+        // Futa Bloom is the trait that converts a female actor into a futa:
+        // it applies the anatomy addon once and then counts as futa in every
+        // OME system even if no addon is installed.
+        if ((traits & OME::Traits::kFutaBloom) != 0 &&
+            (!state || !state->futaBloomApplied)) {
+            if (ApplyFutaBloom(a_actor)) {
+                OME::State::Mutate(actorID,
+                    [](OME::State::ActorState& a_state) {
+                        a_state.futaBloomApplied = true;
+                    });
+            }
+            invalidateFutaCache(actorID);
         }
         const bool pregnant = IsPregnantNow(a_actor);
         const bool milkLike = permanent || pregnant;
@@ -1228,6 +1399,16 @@ namespace OME::Factions
                                 has("genital") || has("penis") || has("futa") ||
                                 has("sos_addon") || has("sos addon");
             value = !excluded && marker;
+        }
+
+        // Futa Bloom is the conversion trait: a female with it counts as
+        // futa even before (or without) a visible anatomy addon. This is
+        // what lets the trait drive semen production, the futa faction,
+        // futa animations and the futa morphs by itself.
+        if (!value) {
+            const auto traitInfo = OME::State::InspectTraits(actorID);
+            value = traitInfo.exists &&
+                    (traitInfo.traits & OME::Traits::kFutaBloom) != 0;
         }
 
         // TNG keeps the selected addon in its own state while the visible

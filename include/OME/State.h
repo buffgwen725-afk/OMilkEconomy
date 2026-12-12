@@ -56,6 +56,9 @@ namespace OME::State
         // Innate Milk Maid traits rolled on conversion (OME::Traits bits).
         // 64-bit since the addiction/body/pregnancy/social expansion.
         std::uint64_t traits{ 0 };
+        // Futa Bloom applies a TNG default addon (or the resolved TRX addon)
+        // once; kept in the save so a reload does not repeat the conversion.
+        bool futaBloomApplied{ false };
         // Player bloodline tree. Path: 0 mortal, 1 vampire, 2 werewolf.
         // Nodes is the OME::Bloodline bitmask (16 local slots); points/progress
         // are earned from the player's extracted milk. NPCs leave these at

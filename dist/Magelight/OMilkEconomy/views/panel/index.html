@@ -364,6 +364,8 @@
   .codex-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .trait-card { border:1px solid var(--border); background:rgba(21,26,30,.72); padding:9px 10px; }
   .trait-card.expansion { border-color:rgba(216,181,106,.4); background:linear-gradient(180deg,rgba(216,181,106,.07),rgba(21,26,30,.8)); }
+  .trait-card.legendary { border-color:rgba(255,126,62,.65); background:linear-gradient(180deg,rgba(255,92,42,.15),rgba(21,26,30,.88)); box-shadow:0 0 18px rgba(255,104,42,.14); }
+  .trait-card.legendary .trait-name { color:#ffb173; }
   .trait-name { color:var(--gold); font-size:13px; }
   .trait-tags { color:var(--muted); font-size:10px; letter-spacing:.05em; text-transform:uppercase; margin:2px 0 4px; }
   .trait-desc { color:var(--text); font-size:11.5px; line-height:1.35; }
@@ -712,6 +714,7 @@
                   <button class="filter-chip" data-filter="rarity:Common">Common</button>
                   <button class="filter-chip" data-filter="rarity:Rare">Rare</button>
                   <button class="filter-chip" data-filter="rarity:Epic">Epic</button>
+                  <button class="filter-chip" data-filter="rarity:Legendary">Legendary</button>
                 </div>
                 <div class="filter-group">
                   <span class="filter-group-label">Effect</span>
@@ -996,12 +999,13 @@
       container.appendChild(makeTraitName(name));
     });
   }
-  function showCard(anchor, titleText, tagsText, description, expansion) {
+  function showCard(anchor, titleText, tagsText, description, expansion, legendary) {
     const tip = $('traitTooltip');
     tip.style.visibility = 'hidden';
     tip.textContent = '';
     const card = document.createElement('div');
-    card.className = 'trait-card' + (expansion ? ' expansion' : '');
+    card.className = 'trait-card' + (expansion ? ' expansion' : '') +
+      (legendary ? ' legendary' : '');
     const title = document.createElement('div');
     title.className = 'trait-name';
     title.textContent = titleText || '';
@@ -1032,7 +1036,8 @@
     if (!trait) return;
     showCard(anchor, trait.name || name,
       [trait.rarity, trait.origin].filter(Boolean).join(' · '),
-      trait.description || '', trait.expansion);
+      trait.description || '', trait.expansion,
+      trait.rarity === 'Legendary');
   }
   function showInfoTooltip(anchor, info) {
     if (!info) return;
@@ -1409,7 +1414,8 @@
     }
     for (const trait of list) {
       const card = document.createElement('div');
-      card.className = 'trait-card' + (trait.expansion ? ' expansion' : '');
+      card.className = 'trait-card' + (trait.expansion ? ' expansion' : '') +
+        (trait.rarity === 'Legendary' ? ' legendary' : '');
       const name = document.createElement('div');
       name.className = 'trait-name';
       name.textContent = trait.name || '?';

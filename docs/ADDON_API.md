@@ -79,7 +79,7 @@ use the `OMilkEconomyNative` natives instead. The C header is shipped as
 | `milkQuality` | Milk effect/price multiplier from lifetime extracted total. |
 | `milkQualityScore`, `milkQualityTier` | Lifetime extracted milk liters and tier 0–4. |
 | `semenQuality`, `semenQualityScore`, `semenQualityTier` | Same for semen. |
-| `traits` | Low 32 bits of the `OME::Traits` bitmask (52 traits: generic, racial, vampire/werewolf bloodline, and the 64-bit addiction/body/pregnancy/social expansion). Bits 0-29 match the original set; 30 Milkbound, 31 Craving, 32 Steady, 33 Pear-Shaped, 34 Hourglass, 35 Soft-Bellied, 36 Amazonian, 37 Milky, 38 Fertile, 39 Brood, 40 Silver Tongue, 41 Haggler, 42 Renowned, 43 Discreet, 44 Tease, 45 Resilient, 46 Freeflow, 47 Enduring, 48 Lacadict, 49 Clean, 50 Taskmaster, 51 Notorious. |
+| `traits` | Low 32 bits of the `OME::Traits` bitmask (58 traits: generic, racial, vampire/werewolf bloodline, the 64-bit addiction/body/pregnancy/social expansion and the Legendary tier). Bits 0-29 match the original set; 30 Milkbound, 31 Craving, 32 Steady, 33 Pear-Shaped, 34 Hourglass, 35 Soft-Bellied, 36 Amazonian, 37 Milky, 38 Fertile, 39 Brood, 40 Silver Tongue, 41 Haggler, 42 Renowned, 43 Discreet, 44 Tease, 45 Resilient, 46 Freeflow, 47 Enduring, 48 Lacadict, 49 Clean, 50 Taskmaster, 51 Notorious. High half: 52 Alpha, 53 Milk Goddess, 54 Void-Touched, 55 World-Mother, 56 Fate-Breaker, 57 Seed Sovereign. |
 | `traitsHigh` | Bits 32–63 of the same mask. Full mask = `traits + traitsHigh * 2^32`. Appended after the version-2 fields; old callers still receive the low half. |
 
 Flags: `HAS_STATE`, `IS_MILKMAID`, `IS_MILK_SOURCE`, `IS_PREGNANT`, `IS_MALE`,

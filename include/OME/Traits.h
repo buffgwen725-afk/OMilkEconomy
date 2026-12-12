@@ -67,13 +67,24 @@ namespace OME::Traits
         kClean = 1ull << 49,
         kTaskmaster = 1ull << 50,
         kNotorious = 1ull << 51,
+        // Legendary expansion. Futa Bloom is now the trait that turns a
+        // female actor futa, so it is no longer merely latent.
+        kWerewolfAlpha = 1ull << 52,
+        kLegendaryMilkGoddess = 1ull << 53,
+        kLegendaryVoid = 1ull << 54,
+        kLegendaryBrood = 1ull << 55,
+        kLegendaryUnbound = 1ull << 56,
+        kLegendarySeed = 1ull << 57,
     };
+
+    inline constexpr std::size_t kTraitCount = 58;
 
     enum class Rarity : std::uint8_t
     {
         Common = 0,
         Rare,
-        Epic
+        Epic,
+        Legendary
     };
 
     // Where a trait comes from. Physique and mutation traits are the ones
@@ -107,9 +118,21 @@ namespace OME::Traits
     {
         Bloodline::Kind bloodline{ Bloodline::Kind::Mortal };
         Bloodline::Race race{ Bloodline::Race::None };
+        // The roll is shaped by who the actor is, not only by race and
+        // bloodline. These are normalised 0..1 from live actor data:
+        // TESNPC weight, Speech, Aggression+Confidence (boldness) and
+        // Morality+Assistance (warmth). The player gets a small luck bonus
+        // toward the rarest tiers.
+        bool  player{ false };
+        bool  male{ false };
+        bool  futa{ false };
+        float weight{ 0.5f };
+        float speech{ 0.5f };
+        float boldness{ 0.5f };
+        float morality{ 0.5f };
     };
 
-    [[nodiscard]] const std::array<Info, 52>& All();
+    [[nodiscard]] const std::array<Info, kTraitCount>& All();
 
     // Deterministic 1-3 unique traits for a newly converted NPC. Seed with the
     // actor FormID so a save without traits can be filled consistently. When

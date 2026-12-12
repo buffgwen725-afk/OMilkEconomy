@@ -141,8 +141,9 @@ namespace
         }
     };
 
-    // Debug helper: grants the next missing 64-bit trait. Lets testers verify
-    // the 52-trait display/effects without waiting for a capstone or reroll.
+    // Debug helper: grants the next missing expansion trait. Lets testers
+    // verify the 58-trait display/effects without waiting for a capstone or
+    // reroll.
     std::string grantExpansionTrait(RE::Actor* a_actor)
     {
         if (!a_actor) {
@@ -152,7 +153,7 @@ namespace
         if (!state) {
             return "Actor has no OME state";
         }
-        constexpr std::array<std::uint64_t, 22> expansion{
+        constexpr std::array<std::uint64_t, 28> expansion{
             OME::Traits::kMilkbound, OME::Traits::kCraving,
             OME::Traits::kSteady, OME::Traits::kPearShape,
             OME::Traits::kHourglass, OME::Traits::kSoftBelly,
@@ -163,7 +164,10 @@ namespace
             OME::Traits::kTease, OME::Traits::kResilient,
             OME::Traits::kFreeflow, OME::Traits::kEnduring,
             OME::Traits::kLacadict, OME::Traits::kClean,
-            OME::Traits::kTaskmaster, OME::Traits::kNotorious
+            OME::Traits::kTaskmaster, OME::Traits::kNotorious,
+            OME::Traits::kWerewolfAlpha, OME::Traits::kLegendaryMilkGoddess,
+            OME::Traits::kLegendaryVoid, OME::Traits::kLegendaryBrood,
+            OME::Traits::kLegendaryUnbound, OME::Traits::kLegendarySeed
         };
         for (const auto bit : expansion) {
             if ((state->traits & bit) != 0) {

@@ -64,7 +64,7 @@ namespace
     struct MilkWeightTag;
     struct SaleChanceTag;
 
-    constexpr std::array<OME::Traits::Info, 52> kTraits{ {
+    constexpr std::array<OME::Traits::Info, OME::Traits::kTraitCount> kTraits{ {
         { OME::Traits::kAbundant, "Abundant",
             "+25% milk and semen production, +10% milk weight.",
             OME::Traits::Rarity::Common, OME::Traits::Origin::Production, 30 },
@@ -93,9 +93,10 @@ namespace
             "Breasts grow 50% larger; +25% milk production.",
             OME::Traits::Rarity::Rare, OME::Traits::Origin::Mutation, 7 },
         { OME::Traits::kFutaBloom, "Futa Bloom",
-            "Latent unless futa: penis and testicles grow 70% larger, "
-            "breasts and hips 15% larger; +30% semen production, "
-            "+10% milk production and +10% quality.",
+            "Turns a female character futa (applies the default TNG addon, "
+            "or the resolved TRX addon): penis and testicles grow 70% larger, "
+            "breasts and hips 15% larger; +30% semen production, +10% milk "
+            "production and +10% quality.",
             OME::Traits::Rarity::Rare, OME::Traits::Origin::Mutation, 6 },
         { OME::Traits::kBroodmother, "Broodmother",
             "Belly and waist grow 45% larger, hips 15%; +15% pregnancy "
@@ -262,6 +263,39 @@ namespace
         { OME::Traits::kNotorious, "Notorious",
             "+15% sale price, -10 consent.",
             OME::Traits::Rarity::Rare, OME::Traits::Origin::Social, 7 },
+
+        // Legendary expansion. These are deliberately weight 1: they are the
+        // rarest rolls in the catalog and only one can normally appear.
+        { OME::Traits::kWerewolfAlpha, "Alpha",
+            "+40% production, +20% quality, +10 milking chance and +10 "
+            "sale-share points; arms, muscle, glutes and thighs grow 20% more; "
+            "+15% production and quality at night, +10% on full moons.",
+            OME::Traits::Rarity::Epic, OME::Traits::Origin::Bloodline, 5,
+            OME::Bloodline::Race::None, OME::Bloodline::Kind::Werewolf },
+        { OME::Traits::kLegendaryMilkGoddess, "Milk Goddess",
+            "+50% general production and +50% milk production, +60% quality, "
+            "+25 consent, +15 sale-share points; breasts, hips and glutes grow "
+            "50% more and dense milk weighs 50% more.",
+            OME::Traits::Rarity::Legendary, OME::Traits::Origin::Mutation, 1 },
+        { OME::Traits::kLegendaryVoid, "Void-Touched",
+            "+50% production and +40% quality; +100% production and quality "
+            "at night but -25% by day; +50% addiction gain and withdrawal "
+            "severity; waist 15% smaller, belly 15% larger.",
+            OME::Traits::Rarity::Legendary, OME::Traits::Origin::Mutation, 1 },
+        { OME::Traits::kLegendaryBrood, "World-Mother",
+            "+100% pregnancy production, +50% milk production, +30% quality, "
+            "+20 consent; belly, hips and breasts grow 50% more.",
+            OME::Traits::Rarity::Legendary, OME::Traits::Origin::Genetic, 1 },
+        { OME::Traits::kLegendaryUnbound, "Fate-Breaker",
+            "-50% addiction gain, -50% withdrawal severity and +50% "
+            "addiction decay; +25 consent, +25 purchase chance and +15 "
+            "sale-share points.",
+            OME::Traits::Rarity::Legendary, OME::Traits::Origin::Social, 1 },
+        { OME::Traits::kLegendarySeed, "Seed Sovereign",
+            "Requires futa: +100% semen production, +50% quality, +15 "
+            "sale-share points; penis and testicles grow 100% more, breasts "
+            "and hips 25% more.",
+            OME::Traits::Rarity::Legendary, OME::Traits::Origin::Mutation, 1 },
     } };
 
     [[nodiscard]] double GeneralProduction(std::uint64_t a_traits)
@@ -339,6 +373,21 @@ namespace
         if ((a_traits & OME::Traits::kWerewolfFeral) != 0) {
             multiplier += 0.20;
         }
+        if ((a_traits & OME::Traits::kWerewolfAlpha) != 0) {
+            multiplier += 0.40;
+        }
+        if ((a_traits & OME::Traits::kLegendaryMilkGoddess) != 0) {
+            multiplier += 0.50;
+        }
+        if ((a_traits & OME::Traits::kLegendaryVoid) != 0) {
+            multiplier += 0.50;
+        }
+        if ((a_traits & OME::Traits::kLegendaryBrood) != 0) {
+            multiplier += 0.20;
+        }
+        if ((a_traits & OME::Traits::kLegendarySeed) != 0) {
+            multiplier += 0.20;
+        }
         if ((a_traits & OME::Traits::kMilkbound) != 0) {
             multiplier += 0.10;
         }
@@ -374,6 +423,17 @@ namespace
             a_trait.race != a_context.race) {
             return false;
         }
+        // Futa Bloom is the conversion trait: only a non-futa female can
+        // roll it, and Seed Sovereign only makes sense once she is futa.
+        if (a_trait.bit == OME::Traits::kFutaBloom) {
+            return !a_context.male && !a_context.futa;
+        }
+        if (a_trait.bit == OME::Traits::kLegendarySeed) {
+            return a_context.futa;
+        }
+        if (a_trait.bit == OME::Traits::kLegendaryBrood) {
+            return !a_context.male;
+        }
         return true;
     }
 
@@ -381,11 +441,128 @@ namespace
     {
         return a_trait.bloodline != OME::Bloodline::Kind::Mortal;
     }
+
+    // Context-sensitive weight: body build, personality and identity bias
+    // which traits are plausible. This only shapes the odds; every eligible
+    // trait can still appear.
+    [[nodiscard]] double weightFor(const OME::Traits::Info& a_trait,
+        const OME::Traits::RollContext& a_context)
+    {
+        double weight = static_cast<double>(a_trait.weight);
+        if (weight <= 0.0) {
+            return 0.0;
+        }
+        const auto unit = [](float a_value) {
+            return static_cast<double>((std::clamp)(a_value, 0.0f, 1.0f));
+        };
+        const double heavy =
+            (std::clamp)((static_cast<double>(a_context.weight) - 0.5) * 2.0,
+                -1.0, 1.0);
+        const double speech = unit(a_context.speech);
+        const double bold = unit(a_context.boldness);
+        const double moral = unit(a_context.morality);
+
+        // The protagonist gets a small luck nudge toward the rarest tiers;
+        // NPCs keep the raw rarity.
+        if (a_trait.rarity == OME::Traits::Rarity::Legendary) {
+            weight *= a_context.player ? 2.0 : 1.0;
+        } else if (a_trait.rarity == OME::Traits::Rarity::Epic) {
+            weight *= a_context.player ? 1.2 : 1.0;
+        }
+
+        // Body build: heavier actors favour curves and bellies, lighter
+        // actors favour petite/hourglass/athletic shapes.
+        switch (a_trait.bit) {
+        case OME::Traits::kWideBorn:
+        case OME::Traits::kFullBosomed:
+        case OME::Traits::kPearShape:
+        case OME::Traits::kSoftBelly:
+        case OME::Traits::kBroodmother:
+        case OME::Traits::kMilky:
+        case OME::Traits::kBrood:
+            weight *= 1.0 + heavy * 0.75;
+            break;
+        case OME::Traits::kPetite:
+        case OME::Traits::kHourglass:
+        case OME::Traits::kAmazonian:
+            weight *= 1.0 - heavy * 0.60;
+            break;
+        default:
+            break;
+        }
+
+        // Personality: Speech favours social traits, boldness favours
+        // dominant/feral ones, morality favours clean/steady ones.
+        switch (a_trait.bit) {
+        case OME::Traits::kCharismatic:
+        case OME::Traits::kSilverTongue:
+        case OME::Traits::kHaggler:
+        case OME::Traits::kRenowned:
+        case OME::Traits::kTaskmaster:
+        case OME::Traits::kTease:
+            weight *= 0.55 + speech * 0.90;
+            break;
+        case OME::Traits::kDiscreet:
+        case OME::Traits::kSteady:
+        case OME::Traits::kClean:
+            weight *= 1.45 - bold * 0.90;
+            break;
+        case OME::Traits::kVolatile:
+        case OME::Traits::kAmazonian:
+        case OME::Traits::kWerewolfFeral:
+        case OME::Traits::kWerewolfAlpha:
+            weight *= 0.55 + bold * 0.90;
+            break;
+        case OME::Traits::kSweet:
+        case OME::Traits::kResilient:
+            weight *= 0.55 + moral * 0.90;
+            break;
+        case OME::Traits::kNotorious:
+            weight *= (0.55 + bold * 0.90) * (1.45 - moral * 0.90);
+            break;
+        default:
+            break;
+        }
+
+        // Male builds lean away from pregnancy/breast traits and toward
+        // muscle and feral shapes.
+        if (a_context.male) {
+            switch (a_trait.bit) {
+            case OME::Traits::kBroodmother:
+            case OME::Traits::kBrood:
+            case OME::Traits::kFertile:
+            case OME::Traits::kFullBosomed:
+            case OME::Traits::kHyperlactation:
+            case OME::Traits::kMilky:
+            case OME::Traits::kPearShape:
+            case OME::Traits::kHourglass:
+            case OME::Traits::kLegendaryMilkGoddess:
+                weight *= 0.25;
+                break;
+            case OME::Traits::kAmazonian:
+            case OME::Traits::kTitanBlood:
+            case OME::Traits::kChimeric:
+            case OME::Traits::kWerewolfFeral:
+            case OME::Traits::kWerewolfAlpha:
+                weight *= 1.50;
+                break;
+            default:
+                break;
+            }
+        }
+
+        if (a_trait.bit == OME::Traits::kFutaBloom) {
+            // The conversion trait is rare but should show up often enough
+            // to be discoverable; the player is the intended test case.
+            weight *= a_context.player ? 1.6 : 1.3;
+        }
+        return (std::max)(0.0, weight);
+    }
 }
 
 namespace OME::Traits
 {
-    const std::array<Info, 52>& All()
+    const std::array<Info, kTraitCount>& All()
     {
         return kTraits;
     }
@@ -412,8 +589,10 @@ namespace OME::Traits
             if (!eligible(kTraits[i], a_context)) {
                 continue;
             }
-            weights[i] = static_cast<double>(kTraits[i].weight);
-            ++eligibleCount;
+            weights[i] = weightFor(kTraits[i], a_context);
+            if (weights[i] > 0.0) {
+                ++eligibleCount;
+            }
         }
         const int count = (std::min)(requestedCount, eligibleCount);
 
@@ -428,8 +607,10 @@ namespace OME::Traits
             for (std::size_t i = 0; i < kTraits.size(); ++i) {
                 if (eligible(kTraits[i], a_context) &&
                     isBloodlineTrait(kTraits[i])) {
-                    bloodlineWeights[i] = static_cast<double>(kTraits[i].weight);
-                    hasBloodline = true;
+                    bloodlineWeights[i] = weightFor(kTraits[i], a_context);
+                    if (bloodlineWeights[i] > 0.0) {
+                        hasBloodline = true;
+                    }
                 }
             }
             if (hasBloodline) {
@@ -539,6 +720,8 @@ namespace OME::Traits
             return "Rare";
         case Rarity::Epic:
             return "Epic";
+        case Rarity::Legendary:
+            return "Legendary";
         default:
             return "Common";
         }
@@ -637,6 +820,33 @@ namespace OME::Traits
             Scale(bias.glutes, 1.10f);
             Scale(bias.thighs, 1.10f);
         }
+        if ((a_traits & kWerewolfAlpha) != 0) {
+            Scale(bias.arms, 1.20f);
+            Scale(bias.muscle, 1.20f);
+            Scale(bias.glutes, 1.20f);
+            Scale(bias.thighs, 1.20f);
+        }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            Scale(bias.breast, 1.50f);
+            Scale(bias.hips, 1.40f);
+            Scale(bias.glutes, 1.30f);
+        }
+        if ((a_traits & kLegendaryVoid) != 0) {
+            Scale(bias.waist, 0.85f);
+            Scale(bias.belly, 1.15f);
+        }
+        if ((a_traits & kLegendaryBrood) != 0) {
+            Scale(bias.belly, 1.50f);
+            Scale(bias.hips, 1.40f);
+            Scale(bias.breast, 1.30f);
+            Scale(bias.waist, 1.20f);
+        }
+        if (a_futa && (a_traits & kLegendarySeed) != 0) {
+            Scale(bias.penis, 2.00f);
+            Scale(bias.testicles, 2.00f);
+            Scale(bias.breast, 1.25f);
+            Scale(bias.hips, 1.25f);
+        }
 
         // 64-bit body traits.
         if ((a_traits & kPearShape) != 0) {
@@ -698,6 +908,15 @@ namespace OME::Traits
         if ((a_traits & kBrood) != 0) {
             multiplier += 0.10;
         }
+        if ((a_traits & kWerewolfAlpha) != 0) {
+            multiplier += 0.10;
+        }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            multiplier += 0.50;
+        }
+        if ((a_traits & kLegendaryBrood) != 0) {
+            multiplier += 0.50;
+        }
         return (std::clamp)(multiplier, 0.25, 2.0);
     }
 
@@ -709,6 +928,12 @@ namespace OME::Traits
         double multiplier = GeneralProduction(a_traits);
         if ((a_traits & kFutaBloom) != 0) {
             multiplier += 0.30;
+        }
+        if ((a_traits & kWerewolfAlpha) != 0) {
+            multiplier += 0.10;
+        }
+        if ((a_traits & kLegendarySeed) != 0) {
+            multiplier += 1.00;
         }
         return (std::clamp)(multiplier, 0.25, 2.0);
     }
@@ -761,6 +986,24 @@ namespace OME::Traits
         }
         if ((a_traits & kFutaBloom) != 0) {
             multiplier += 0.10;
+        }
+        if ((a_traits & kWerewolfAlpha) != 0) {
+            multiplier += 0.20;
+        }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            multiplier += 0.60;
+        }
+        if ((a_traits & kLegendaryVoid) != 0) {
+            multiplier += 0.40;
+        }
+        if ((a_traits & kLegendaryBrood) != 0) {
+            multiplier += 0.30;
+        }
+        if ((a_traits & kLegendaryUnbound) != 0) {
+            multiplier += 0.15;
+        }
+        if ((a_traits & kLegendarySeed) != 0) {
+            multiplier += 0.50;
         }
 
         if ((a_traits & kNordFrost) != 0) {
@@ -855,6 +1098,18 @@ namespace OME::Traits
         if ((a_traits & kTease) != 0) {
             bonus -= 0.05;
         }
+        if ((a_traits & kWerewolfAlpha) != 0) {
+            bonus += 0.10;
+        }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            bonus += 0.15;
+        }
+        if ((a_traits & kLegendaryUnbound) != 0) {
+            bonus += 0.15;
+        }
+        if ((a_traits & kLegendarySeed) != 0) {
+            bonus += 0.15;
+        }
         const auto result = (std::clamp)(bonus, -0.25, 0.50);
         cache.Put(a_traits, result);
         return result;
@@ -911,6 +1166,12 @@ namespace OME::Traits
         if ((a_traits & kVampireHemophagic) != 0) {
             multiplier += 0.10;
         }
+        if ((a_traits & kLegendaryVoid) != 0) {
+            multiplier += 0.50;
+        }
+        if ((a_traits & kLegendaryUnbound) != 0) {
+            multiplier -= 0.50;
+        }
         const auto result = (std::clamp)(multiplier, 0.50, 2.0);
         cache.Put(a_traits, result);
         return result;
@@ -941,6 +1202,12 @@ namespace OME::Traits
         if ((a_traits & kWerewolfMoonTouched) != 0) {
             multiplier += 0.10;
         }
+        if ((a_traits & kLegendaryUnbound) != 0) {
+            multiplier += 0.50;
+        }
+        if ((a_traits & kLegendaryVoid) != 0) {
+            multiplier -= 0.25;
+        }
         const auto result = (std::clamp)(multiplier, 0.50, 2.0);
         cache.Put(a_traits, result);
         return result;
@@ -957,6 +1224,12 @@ namespace OME::Traits
         }
         if ((a_traits & kResilient) != 0) {
             multiplier -= 0.30;
+        }
+        if ((a_traits & kLegendaryVoid) != 0) {
+            multiplier += 0.50;
+        }
+        if ((a_traits & kLegendaryUnbound) != 0) {
+            multiplier -= 0.50;
         }
         return (std::clamp)(multiplier, 0.50, 2.0);
     }
@@ -985,6 +1258,9 @@ namespace OME::Traits
         }
         if ((a_traits & kBroodmother) != 0) {
             multiplier += 0.15;
+        }
+        if ((a_traits & kLegendaryBrood) != 0) {
+            multiplier += 1.00;
         }
         const auto result = (std::clamp)(multiplier, 0.50, 2.0);
         cache.Put(a_traits, result);
@@ -1019,6 +1295,12 @@ namespace OME::Traits
         if ((a_traits & kAltmerAurelian) != 0) {
             multiplier += 0.05;
         }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            multiplier += 0.20;
+        }
+        if ((a_traits & kLegendaryUnbound) != 0) {
+            multiplier += 0.10;
+        }
         const auto result = (std::clamp)(multiplier, 0.50, 2.0);
         cache.Put(a_traits, result);
         return result;
@@ -1039,6 +1321,9 @@ namespace OME::Traits
         }
         if ((a_traits & kTease) != 0) {
             bonus += 10.0;
+        }
+        if ((a_traits & kLegendaryUnbound) != 0) {
+            bonus += 25.0;
         }
         const auto result = (std::clamp)(bonus, -25.0, 50.0);
         cache.Put(a_traits, result);
@@ -1085,6 +1370,15 @@ namespace OME::Traits
         if ((a_traits & kVampireNightborn) != 0) {
             bonus += 5.0;
         }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            bonus += 25.0;
+        }
+        if ((a_traits & kLegendaryBrood) != 0) {
+            bonus += 20.0;
+        }
+        if ((a_traits & kLegendaryUnbound) != 0) {
+            bonus += 25.0;
+        }
         const auto result = (std::clamp)(bonus, -25.0, 50.0);
         cache.Put(a_traits, result);
         return result;
@@ -1103,6 +1397,13 @@ namespace OME::Traits
         if ((a_traits & kFreeflow) != 0 && (a_traits & kEnduring) != 0) {
             multiplier += 0.05;
         }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            multiplier += 0.50;
+        }
+        if ((a_traits & kLegendarySeed) != 0) {
+            multiplier += 0.50;
+        }
+        multiplier = (std::clamp)(multiplier, 1.0, 2.0);
         cache.Put(a_traits, multiplier);
         return multiplier;
     }
@@ -1129,6 +1430,12 @@ namespace OME::Traits
         if ((a_traits & kWerewolfLupine) != 0) {
             bonus += 10;
         }
+        if ((a_traits & kWerewolfAlpha) != 0) {
+            bonus += 10;
+        }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            bonus += 20;
+        }
         const auto result = (std::clamp)(bonus, 0, 30);
         cache.Put(a_traits, result);
         return result;
@@ -1153,6 +1460,9 @@ namespace OME::Traits
         if ((a_traits & kNordFrost) != 0) {
             multiplier -= 0.10;
         }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            multiplier += 0.50;
+        }
         const auto result = (std::clamp)(multiplier, 0.50, 1.50);
         cache.Put(a_traits, result);
         return result;
@@ -1171,6 +1481,13 @@ namespace OME::Traits
         if ((a_traits & kTaskmaster) != 0) {
             bonus += 5;
         }
+        if ((a_traits & kLegendaryMilkGoddess) != 0) {
+            bonus += 10;
+        }
+        if ((a_traits & kLegendaryUnbound) != 0) {
+            bonus += 10;
+        }
+        bonus = (std::clamp)(bonus, 0, 20);
         cache.Put(a_traits, bonus);
         return bonus;
     }
@@ -1279,6 +1596,12 @@ namespace OME::Traits
         if ((a_traits & kWerewolfLupine) != 0) {
             multiplier += 0.10;
         }
+        if ((a_traits & kWerewolfAlpha) != 0) {
+            multiplier += 0.15;
+        }
+        if ((a_traits & kLegendaryVoid) != 0) {
+            multiplier += 1.00;
+        }
         return multiplier;
     }
 
@@ -1297,6 +1620,12 @@ namespace OME::Traits
         if ((a_traits & kBretonWyrd) != 0) {
             multiplier += 0.05;
         }
+        if ((a_traits & kWerewolfAlpha) != 0) {
+            multiplier += 0.15;
+        }
+        if ((a_traits & kLegendaryVoid) != 0) {
+            multiplier += 1.00;
+        }
         return multiplier;
     }
 
@@ -1309,6 +1638,9 @@ namespace OME::Traits
         if ((a_traits & kImperialCivic) != 0) {
             multiplier += 0.05;
         }
+        if ((a_traits & kLegendaryVoid) != 0) {
+            multiplier -= 0.25;
+        }
         return multiplier;
     }
 
@@ -1320,6 +1652,9 @@ namespace OME::Traits
         double multiplier = 1.0;
         if ((a_traits & kAltmerAurelian) != 0) {
             multiplier += 0.05;
+        }
+        if ((a_traits & kLegendaryVoid) != 0) {
+            multiplier -= 0.25;
         }
         return multiplier;
     }
@@ -1373,6 +1708,9 @@ namespace OME::Traits
         if ((a_traits & kVampireNightborn) != 0) {
             multiplier += 0.05;
         }
+        if ((a_traits & kWerewolfAlpha) != 0) {
+            multiplier += 0.10;
+        }
         return multiplier;
     }
 
@@ -1386,6 +1724,9 @@ namespace OME::Traits
             multiplier += 0.10;
         }
         if ((a_traits & kWerewolfMoonTouched) != 0) {
+            multiplier += 0.10;
+        }
+        if ((a_traits & kWerewolfAlpha) != 0) {
             multiplier += 0.10;
         }
         return multiplier;

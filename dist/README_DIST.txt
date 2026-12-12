@@ -116,7 +116,7 @@ Install via FOMOD zip or manually:
   discards uncollected share). A failed recruit check triggers a 6-game-hour
   refusal cooldown; assignment does not fail.
 - Milk Maid traits (#6): permanent Milk Maids roll **1-3 unique traits** on
-  their first conversion from 52 weighted traits. The player rolls once too, so
+  their first conversion from 58 weighted traits. The player rolls once too, so
   the PC is not left traitless when the Milk Maid state is gained through milk,
   a scene or a forced conversion. Traits persist per save and modify
   production, quality, the player's sale share and/or the OME morph layer;
@@ -125,6 +125,16 @@ Install via FOMOD zip or manually:
   its rarity, origin and description. The same hover works on the player's
   bloodline, race, sex and status chips: it lists the matching racial or
   bloodline traits and explains what the chip changes.
+- Legendary traits and Futa Bloom: the catalog now has 58 traits, including the
+  Epic werewolf **Alpha** and the Legendary tier (**Milk Goddess**,
+  **Void-Touched**, **World-Mother**, **Fate-Breaker**, **Seed Sovereign**).
+  Legendary traits are weight 1 and extremely rare; the player gets a small
+  luck bonus toward Epic/Legendary. **Futa Bloom** now turns a female actor
+  into a futa: it applies the default TNG addon (or the resolved TRX addon)
+  and counts as futa for semen production, the futa faction, animations and
+  morphs even if no addon is available. Rolls are shaped by race/bloodline,
+  sex, body weight and the vanilla personality values (Speech,
+  Aggression/Confidence, Morality/Assistance).
   - Production/social: Abundant +25% production/+10% milk weight; Sweet +20%
     quality/+5 consent; Fragile -15% production/+30% quality/+10 milking
     chance; Charismatic +10 share/+5 consent; Volatile +40% production/-15%
@@ -334,7 +344,7 @@ Settings menu (SKSE Menu Framework; F1 by default, configurable in `SKSEMenuFram
 
 HUD widgets (Magelight HUD view; UIHOLD-aware): three icon states (milk jug, conversion heart, semen droplet) with five fill levels each, and a number over the icon (Percent default / None / Units / Liters). Moves/scales with the X/Y/Scale sliders; relevance gate (Always / Milk Maid [default] / fullness >= X% / sellable). No bars. The conversion icon is opt-in; it shows 0-100% of the consumption window/threshold used for Milk Maid conversion. The HUD is drawn by Magelight's click-through HUD view, so it works alongside UIHOLD. Defaults: icons at 1250/45, 60% scale, only when Milk Maid, percent number. The HUD hides while menus are open (SunHelm-style) and is forced to refresh after Wait/Sleep.
 
-Magelight UI (runtime-optional, but **required for the bloodline tree**): the page is installed under `Magelight/OMilkEconomy/views/panel`. Open the Magelight launcher (PageUp by default) or press the OME panel hotkey (F11 by default; change it in General > Magelight panel), choose **OMilk Economy**. It uses a Nordic-style sidebar with five pages: **Overview** (player milk/seed/addiction/withdrawal, roster summary, market pulse and traits), **Maids** (managed and independent roster, search/filter, location, pending gold, traits, daily milk-sale quota Off/5/10/20 L, Collect/Release and Move here for followers), **Bloodline** (the milk/seed trees), **Market** (nine-city price/supply/demand board) and **Codex** (all 52 traits with rarity, origin and effects). Gamepad: LB/RB switch pages, D-pad moves focus, A activates, B closes the detail modal and Start refreshes. Meeting a quota pays a bonus into pending gold at the next day rollover. Without Magelight the page is not registered and tree unlocks are refused; the MCM keeps only general settings.
+Magelight UI (runtime-optional, but **required for the bloodline tree**): the page is installed under `Magelight/OMilkEconomy/views/panel`. Open the Magelight launcher (PageUp by default) or press the OME panel hotkey (F11 by default; change it in General > Magelight panel), choose **OMilk Economy**. It uses a Nordic-style sidebar with five pages: **Overview** (player milk/seed/addiction/withdrawal, roster summary, market pulse and traits), **Maids** (managed and independent roster, search/filter, location, pending gold, traits, daily milk-sale quota Off/5/10/20 L, Collect/Release and Move here for followers), **Bloodline** (the milk/seed trees), **Market** (nine-city price/supply/demand board) and **Codex** (all 58 traits with rarity, origin and effects). Gamepad: LB/RB switch pages, D-pad moves focus, A activates, B closes the detail modal and Start refreshes. Meeting a quota pays a bonus into pending gold at the next day rollover. Without Magelight the page is not registered and tree unlocks are refused; the MCM keeps only general settings.
 
 Magelight details: opening the page enters UI mode and pushes a fresh state immediately. The hero shows the player's generated portrait when portraits are available (MRF or a user PNG), with the initial as fallback; it uses the same MRF/Live Portraits head-and-shoulders pipeline as the maids and applies the actor's FaceGen/RaceMenu face morphs with `IMesh_SetFaceMorphSource`, so sculpted faces are captured. The current expression is temporarily reset to neutral for the capture and restored afterwards, and RaceMenu overlays (lipstick, makeup, tattoos) are captured even when the third-person body is culled in first-person view. The player's runtime FaceGen tint mask (skin tone, lipstick, makeup, warpaint, e.g. HD tint-mask replacers) is also read back from the live face material and applied, so tints that have no FaceTint DDS on disk are captured. If a custom RaceMenu overlay still does not match, drop `00000014.png` (the player's FormID) into `Data/SKSE/Plugins/OMilkEconomy/portraits/` for an exact override. Hovering the Lactation, Seed, Addiction, Withdrawal, Roster or Market pulse card head opens a card with the current values and what they affect. The Bloodline tree pans by dragging an empty area or with the arrow keys after clicking it, and zooms with the mouse wheel or the gamepad triggers; nodes live in a wider 135% world so branches do not overlap. The Codex filter is an arrow button that opens an in-page panel with rarity, effect/origin, bloodline and race filters that combine, plus Reset filters (the old 64-bit expansion button is gone); the search box still matches names, descriptions and effects. Management skill/morale and general settings display at most two decimals.
 
