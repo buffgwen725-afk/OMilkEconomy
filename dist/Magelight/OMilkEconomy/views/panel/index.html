@@ -1025,9 +1025,12 @@
     const card = $(cardId);
     if (!card || !info) return;
     const head = card.querySelector('.card-head');
-    if (!head) return;
-    head.dataset.info = JSON.stringify(info);
-    head.classList.add('trait-chip');
+    const value = card.querySelector('.value');
+    for (const anchor of [head, value]) {
+      if (!anchor) continue;
+      anchor.dataset.info = JSON.stringify(info);
+      anchor.classList.add('trait-chip');
+    }
   }
 
   function renderOverview() {
