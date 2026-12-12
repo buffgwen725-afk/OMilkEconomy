@@ -43,8 +43,7 @@ namespace OME::Management
         Negotiation = 1,
         Logistics = 2,
         Reputation = 3,
-        Welfare = 4,
-        Patronage = 5
+        Welfare = 4
     };
 
     enum class TreeEffect : std::uint8_t
@@ -75,7 +74,7 @@ namespace OME::Management
 
     // Slots 0-19 use the 3-bit rank pack (60 bits); slots 20+ are optional
     // single-rank leaves whose rank is derived from the node mask.
-    inline constexpr int kRankedTreeSlots = 20;
+    inline constexpr int kRankedTreeSlots = 17;
 
     [[nodiscard]] std::span<const TreeSkillInfo> TreeSkills();
     [[nodiscard]] int  ManagementPoints();

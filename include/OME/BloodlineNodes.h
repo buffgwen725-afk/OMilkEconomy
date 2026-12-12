@@ -11,8 +11,8 @@ namespace OME::Bloodline::Data
     // Pure data: no RE types. Kept in a header so it can be validated by a
     // standalone test without linking the game/runtime side of Bloodline.cpp.
     //
-    // One root + four branches x five slots + a three-node Forbidden
-    // dead-end branch + four row-6 leaves = 28 nodes per path/sex (168 total).
+    // One root + four branches x five slots + four optional branch offshoots
+    // = 25 nodes per path/sex (150 total).
     // Female nodes (milk) and male nodes (semen) are separate masks. The male
     // entries intentionally reuse the same slot positions as the female rows.
     //
@@ -97,9 +97,9 @@ namespace OME::Bloodline::Data
     constexpr std::array<float, 4> kQualityBase{ 0.020f, 0.025f, 0.030f, 0.035f };
     constexpr std::array<float, 4> kCommerceBase{ 0.010f, 0.015f, 0.020f, 0.025f };
 
-    constexpr std::array<NodeInfo, 168> BuildNodes()
+    constexpr std::array<NodeInfo, 150> BuildNodes()
     {
-        std::array<NodeInfo, 168> nodes{};
+        std::array<NodeInfo, 150> nodes{};
         int index = 0;
 
         const auto addSet = [&nodes, &index](Kind a_kind, NodeSex a_sex,
@@ -208,36 +208,17 @@ namespace OME::Bloodline::Data
                     Passive::Extraction, capstone ? 0.02f : 0.01f);
             }
 
-            // Forbidden dead-end branch: three optional single-rank nodes
-            // hanging from the root in the centre of the tree. They have no
-            // stat ranks; each one grants an innate trait instead.
-            constexpr std::array<const char*, 3> forbiddenNames{ {
-                "Tainted Nectar", "Moonlit Pact", "Scarlet Name"
-            } };
-            constexpr std::array<int, 3> forbiddenCosts{ { 2, 2, 3 } };
-            for (int i = 0; i < 3; ++i) {
-                const int slot = 21 + i;
-                const Node prereq = i == 0 ? (1u << 0) :
-                    (1u << static_cast<std::uint32_t>(slot - 1));
-                nodes[index++] = makeNode(1u << slot, a_kind,
-                    forbiddenNames[i], "", forbiddenCosts[i], prereq,
-                    nullptr, -1, 2 + i, 0, a_sex, 1, 0.0f, 0.0f, 0.0f,
-                    static_cast<std::uint8_t>(slot),
-                    static_cast<std::uint8_t>(Branch::Forbidden),
-                    Passive::None, 0.0f);
-            }
-
             // Row-6 branch leaves: optional single-rank trait nodes on top of
             // each capstone. They are dead ends, but give the tree more
             // variety without consuming rank bits.
             constexpr std::array<const char*, 4> leafNames{ {
                 "Eternal Spring", "Golden Drop", "Gilded Tongue", "Bottomless"
             } };
-            constexpr std::array<int, 4> capstoneSlots{ { 5, 10, 15, 20 } };
+            constexpr std::array<int, 4> forkBSlots{ { 4, 9, 14, 19 } };
             for (int i = 0; i < 4; ++i) {
-                const int slot = 24 + i;
+                const int slot = 21 + i;
                 nodes[index++] = makeNode(1u << slot, a_kind,
-                    leafNames[i], "", 3, 1u << capstoneSlots[i],
+                    leafNames[i], "", 3, 1u << forkBSlots[i],
                     nullptr, -1, 6, 0, a_sex, 1, 0.0f, 0.0f, 0.0f,
                     static_cast<std::uint8_t>(slot),
                     static_cast<std::uint8_t>(1 + i),
@@ -278,5 +259,5 @@ namespace OME::Bloodline::Data
         return nodes;
     }
 
-    inline constexpr std::array<NodeInfo, 168> Nodes = BuildNodes();
+    inline constexpr std::array<NodeInfo, 150> Nodes = BuildNodes();
 }

@@ -1,7 +1,7 @@
 ﻿// SPDX-License-Identifier: GPL-3.0-or-later
-// Standalone data test for the 168-node tree: one root, four branches
-// with two shared rows, a two-way fork and a capstone, a three-node
-// single-rank Forbidden dead-end branch and four row-6 trait leaves.
+// Standalone data test for the 150-node tree: one root, four branches
+// with two shared rows, a two-way fork, a capstone and four optional
+// single-rank branch offshoots that do not connect to the capstone.
 // Does not link the game.
 #include "OME/BloodlineNodes.h"
 
@@ -48,7 +48,7 @@ int main()
 {
     using namespace OME::Bloodline;
     const auto& nodes = Data::Nodes;
-    check(nodes.size() == 168, "node count is 168");
+    check(nodes.size() == 150, "node count is 150");
     std::cout << "Nodes: " << nodes.size() << '\n';
 
     const auto findNode = [&](Kind a_kind, NodeSex a_sex, int a_slot) {
@@ -63,7 +63,7 @@ int main()
 
     for (const auto kind : { Kind::Mortal, Kind::Vampire, Kind::Werewolf }) {
         for (const auto sex : { NodeSex::Female, NodeSex::Male }) {
-            std::array<int, 28> slotCount{};
+            std::array<int, 25> slotCount{};
             std::array<int, 7>  rowCount{};
             std::array<int, 10> branchCount{};
             std::set<std::uint32_t> bits;
@@ -74,7 +74,7 @@ int main()
                     continue;
                 }
                 ++count;
-                check(node.slot < 28, "slot is 0-27");
+                check(node.slot < 25, "slot is 0-24");
                 ++slotCount[node.slot];
                 ++rowCount[node.row];
                 ++branchCount[node.branch];
@@ -116,13 +116,10 @@ int main()
                 } else if (node.slot <= 20) {
                     check(node.branch == static_cast<std::uint8_t>(Branch::Extraction),
                         "slot 16-20 is extraction");
-                } else if (node.slot <= 23) {
-                    check(node.branch == static_cast<std::uint8_t>(Branch::Forbidden),
-                        "slot 21-23 is the Forbidden branch");
                 } else {
                     check(node.branch ==
-                              static_cast<std::uint8_t>(1 + (node.slot - 24)),
-                        "slot 24-27 is a row-6 branch leaf");
+                              static_cast<std::uint8_t>(1 + (node.slot - 21)),
+                        "slot 21-24 is an optional branch offshoot");
                 }
                 if (node.prerequisite != kNone) {
                     auto bits = node.prerequisite;
@@ -146,12 +143,12 @@ int main()
                         "branch node has a prerequisite");
                 }
             }
-            check(count == 28, "twenty-eight nodes per path/sex");
+            check(count == 25, "twenty-five nodes per path/sex");
             check(rowCount[1] == 1, "one root node");
-            check(rowCount[2] == 5 && rowCount[3] == 5 &&
-                      rowCount[4] == 9 && rowCount[5] == 4 &&
+            check(rowCount[2] == 4 && rowCount[3] == 4 &&
+                      rowCount[4] == 8 && rowCount[5] == 4 &&
                       rowCount[6] == 4,
-                "branch rows include dead ends and row-6 leaves");
+                "branch rows include four optional offshoots");
             for (const int base : { 1, 6, 11, 16 }) {
                 const auto* forkA = findNode(kind, sex, base + 2);
                 const auto* forkB = findNode(kind, sex, base + 3);
@@ -171,9 +168,7 @@ int main()
                 "six commerce nodes");
             check(branchCount[static_cast<int>(Branch::Extraction)] == 6,
                 "six extraction nodes");
-            check(branchCount[static_cast<int>(Branch::Forbidden)] == 3,
-                "three Forbidden dead-end nodes");
-            for (int slot = 0; slot < 28; ++slot) {
+            for (int slot = 0; slot < 25; ++slot) {
                 check(slotCount[slot] == 1,
                     "each slot appears exactly once");
             }

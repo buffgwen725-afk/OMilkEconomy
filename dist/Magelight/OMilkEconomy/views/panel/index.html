@@ -81,7 +81,6 @@
   .tree-node.root { width:184px; }
   .tree-node.fork { width:110px; }
   .tree-node.fork .node-name { font-size:11px; }
-  .tree-node.forbidden, .tree-node.patronage { width:110px; }
   .tree-node:hover { border-color:var(--accent); }
   .tree-node.selected { box-shadow:0 0 0 2px var(--accent), 0 0 18px rgba(224,146,90,.25); }
   .tree-node.unlocked { border-color:#4f6d45; }
@@ -111,8 +110,6 @@
   .badge.logistics { border-color:#3d5b6b; color:var(--quality); }
   .badge.reputation { border-color:#7a6134; color:var(--commerce); }
   .badge.welfare { border-color:#6b4a7a; color:var(--extraction); }
-  .badge.forbidden { border-color:#7a3434; color:var(--bad); }
-  .badge.patronage { border-color:#7a3434; color:var(--bad); }
   .detail-panel { width:296px; flex:0 0 296px; background:var(--panel);
     border:1px solid var(--border); border-radius:8px; padding:11px 12px;
     overflow:auto; }
@@ -196,7 +193,6 @@
     .tree-node { width:148px; }
     .tree-node.root { width:164px; }
     .tree-node.fork { width:96px; }
-    .tree-node.forbidden, .tree-node.patronage { width:96px; }
   }
 
   /* ---- Nordic UI layer ------------------------------------------------ */
@@ -1504,8 +1500,6 @@
     if (branch === 6) return 'logistics';
     if (branch === 7) return 'reputation';
     if (branch === 8) return 'welfare';
-    if (branch === 9) return 'forbidden';
-    if (branch === 10) return 'patronage';
     return 'root';
   }
   function branchColor(branch) {
@@ -1513,7 +1507,6 @@
     if (branch === 2 || branch === 6) return 'var(--quality)';
     if (branch === 3 || branch === 7) return 'var(--commerce)';
     if (branch === 4 || branch === 8) return 'var(--extraction)';
-    if (branch === 9 || branch === 10) return 'var(--bad)';
     return 'var(--accent)';
   }
   function nodePosition(node) {
@@ -1525,11 +1518,9 @@
     if (branch === 2 || branch === 6) x = 30;
     if (branch === 3 || branch === 7) x = 52;
     if (branch === 4 || branch === 8) x = 74;
-    if (branch === 9 || branch === 10) x = 95;
-    // Row 3 is a two-way fork: both children start from the same row-2 node
-    // and sit left/right of the branch spine.
-    if (fork < 0) x -= 6.5;
-    if (fork > 0) x += 6.5;
+    // Fork -1/+1 are the two capstone paths; fork 2 is an optional branch
+    // offshoot that does not connect to the capstone.
+    if (fork) x += fork * 6.5;
     const y = branch === 0 ? 91 : 76 - (row - 2) * 16;
     return { x, y };
   }

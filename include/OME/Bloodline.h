@@ -65,9 +65,7 @@ namespace OME::Bloodline
         Yield = 1,
         Quality = 2,
         Commerce = 3,
-        Extraction = 4,
-        // Optional single-rank dead-end branch in the centre of the tree.
-        Forbidden = 9
+        Extraction = 4
     };
 
     // Non-percentage capstone abilities. Each rank adds 20 percentage points
@@ -82,14 +80,14 @@ namespace OME::Bloodline
     };
 
     // Node bits are local to one path/sex tree: slot 0 is the root, slots 1-5
-    // yield, 6-10 quality, 11-15 commerce, 16-20 extraction, 21-23 the optional
-    // Forbidden dead-end branch. A mask therefore never mixes paths. Rank
+    // yield, 6-10 quality, 11-15 commerce, 16-20 extraction and 21-24 four
+    // optional branch offshoots. A mask therefore never mixes paths. Rank
     // storage is 3 bits per slot for slots 0-20 (63 bits); slots 21-23 are
     // single-rank and derive rank 1 from the node mask, so they need no rank
     // bits. This is how the tree grows without a second rank word.
     using Node = std::uint32_t;
     inline constexpr Node kNone = 0;
-    inline constexpr int  kSlotsPerTree = 28;
+    inline constexpr int  kSlotsPerTree = 25;
     inline constexpr int  kRankedSlots = 21;
     inline constexpr int  kRankBits = 3;
     inline constexpr std::uint64_t kRankMask = (std::uint64_t{ 1 } << 63) - 1;

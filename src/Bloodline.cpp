@@ -137,9 +137,9 @@ namespace
 
     // Node costs are identical across paths; this lets refunds use slot bits
     // without knowing which path the mask was earned on.
-    constexpr std::array<int, 28> kSlotCost{ {
+    constexpr std::array<int, 25> kSlotCost{ {
         1, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3,
-        1, 2, 2, 2, 3, 2, 2, 3, 3, 3, 3, 3
+        1, 2, 2, 2, 3, 3, 3, 3, 3
     } };
 
     [[nodiscard]] std::uint64_t ranksFromMask(std::uint32_t a_mask,
@@ -271,18 +271,12 @@ namespace OME::Bloodline
         case 19:
             return Traits::kFreeflow;
         case 21:
-            return Traits::kVolatile;
-        case 22:
-            return Traits::kLacadict;
-        case 23:
-            return Traits::kNotorious;
-        case 24:
             return Traits::kMilkbound;
-        case 25:
+        case 22:
             return Traits::kSweet;
-        case 26:
+        case 23:
             return Traits::kSilverTongue;
-        case 27:
+        case 24:
             return Traits::kEnduring;
         default:
             return Traits::kNone;
@@ -645,8 +639,6 @@ namespace OME::Bloodline
             return localized("bloodline.branch.commerce", "Commerce");
         case Branch::Extraction:
             return localized("bloodline.branch.extraction", "Extraction");
-        case Branch::Forbidden:
-            return localized("bloodline.branch.forbidden", "Forbidden");
         default:
             return localized("bloodline.branch.root", "Root");
         }

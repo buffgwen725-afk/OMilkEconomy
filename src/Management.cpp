@@ -51,7 +51,7 @@ namespace
     constexpr double kRoleShareBonus = 0.05;
     constexpr double kRoleQuotaBonus = 1.25;
 
-    constexpr std::array<OME::Management::TreeSkillInfo, 24> kTreeSkills{ {
+    constexpr std::array<OME::Management::TreeSkillInfo, 21> kTreeSkills{ {
     { 1u << 0, 0, "Manager's Seal", "Purchase chance", 1, 1,
         OME::Management::TreeEffect::PurchaseChance, 2.0f, 0,
         static_cast<std::uint8_t>(OME::Management::TreeBranch::Root), 1, 0 },
@@ -103,32 +103,23 @@ namespace
     { 1u << 16, (1u << 14) | (1u << 15), "Household", "Refusal chance", 3, 3,
         OME::Management::TreeEffect::RefusalReduction, 0.05f, 16,
         static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 4, 0 },
-    { 1u << 17, 1u << 0, "Patron's Eye", "Purchase chance", 2, 1,
-        OME::Management::TreeEffect::PurchaseChance, 1.0f, 17,
-        static_cast<std::uint8_t>(OME::Management::TreeBranch::Patronage), 2, 0 },
-    { 1u << 18, 1u << 17, "Guild Ties", "Player share", 2, 1,
-        OME::Management::TreeEffect::ShareBonus, 0.01f, 18,
-        static_cast<std::uint8_t>(OME::Management::TreeBranch::Patronage), 3, 0 },
-    { 1u << 19, 1u << 18, "Silent Partner", "Quota reward", 3, 1,
-        OME::Management::TreeEffect::QuotaBonus, 0.03f, 19,
-        static_cast<std::uint8_t>(OME::Management::TreeBranch::Patronage), 4, 0 },
-    { 1u << 20, 1u << 10, "Master Negotiator", "Player share", 3, 1,
-        OME::Management::TreeEffect::ShareBonus, 0.04f, 20,
-        static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation), 5, 0 },
-    { 1u << 21, 1u << 11, "Caravan Master", "Quota reward", 3, 1,
-        OME::Management::TreeEffect::QuotaBonus, 0.25f, 21,
-        static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics), 5, 0 },
-    { 1u << 22, 1u << 12, "Living Legend", "Purchase chance", 3, 1,
-        OME::Management::TreeEffect::PurchaseChance, 6.0f, 22,
-        static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation), 5, 0 },
-    { 1u << 23, 1u << 16, "Beloved Patron", "Refusal chance", 3, 1,
-        OME::Management::TreeEffect::RefusalReduction, 0.06f, 23,
-        static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 5, 0 }
+    { 1u << 17, 1u << 3, "Master Negotiator", "Player share", 3, 1,
+        OME::Management::TreeEffect::ShareBonus, 0.04f, 17,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Negotiation), 5, 2 },
+    { 1u << 18, 1u << 6, "Caravan Master", "Quota reward", 3, 1,
+        OME::Management::TreeEffect::QuotaBonus, 0.25f, 18,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Logistics), 5, 2 },
+    { 1u << 19, 1u << 9, "Living Legend", "Purchase chance", 3, 1,
+        OME::Management::TreeEffect::PurchaseChance, 6.0f, 19,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Reputation), 5, 2 },
+    { 1u << 20, 1u << 15, "Beloved Patron", "Refusal chance", 3, 1,
+        OME::Management::TreeEffect::RefusalReduction, 0.06f, 20,
+        static_cast<std::uint8_t>(OME::Management::TreeBranch::Welfare), 5, 2 }
 } };
 
     [[nodiscard]] constexpr int treeRankSlot(int a_slot)
     {
-        return (std::clamp)(a_slot, 0, 19) * 3;
+        return (std::clamp)(a_slot, 0, 16) * 3;
     }
 
     struct TreeTotals
