@@ -233,6 +233,9 @@ namespace
         g_tngLastQuery = now;
         auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
         if (!vm || !HasTngAddonFunction(vm)) {
+            // The script may not be attached yet during the load fade. Retry
+            // in about two seconds instead of waiting a full poll interval.
+            g_tngLastQuery = now - std::chrono::seconds(13);
             return;
         }
         g_tngQueryPending.store(true, std::memory_order_release);
