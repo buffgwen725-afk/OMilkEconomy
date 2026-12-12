@@ -539,7 +539,7 @@ namespace
         ImGuiMCP::SeparatorText("Quality (lifetime extracted)");
         auto& quality = OME::Config::Mutable().quality;
         sliderDouble("Quality base multiplier", &quality.baseMultiplier, 0.1f, 2.0f, "%.2f");
-        sliderDouble("Quality per extracted liter", &quality.perLiter, 0.0f, 0.05f, "%.3f");
+        sliderDouble("Quality per extracted liter", &quality.perLiter, 0.0f, 0.05f, "%.2f");
         sliderDouble("Quality max multiplier", &quality.maxMultiplier, 0.5f, 3.0f, "%.2f");
         markDirty(ImGuiMCPComponents::ToggleButton("Quality affects potency", &quality.affectsPotency));
         markDirty(ImGuiMCPComponents::ToggleButton("Quality affects price", &quality.affectsPrice));
@@ -559,7 +559,7 @@ namespace
         sliderDouble("NPC tree cost multiplier", &bloodline.npcCostMultiplier, 0.1f, 10.0f, "%.2f");
         sliderDouble("NPC progress per produced liter", &bloodline.npcProductionProgressPerLiter, 0.0f, 5.0f, "%.2f");
         sliderDouble("NPC progress per sold liter", &bloodline.npcSaleProgressPerLiter, 0.0f, 5.0f, "%.2f");
-        sliderDouble("NPC progress per sale gold", &bloodline.npcSaleProgressPerGold, 0.0f, 2.0f, "%.3f");
+        sliderDouble("NPC progress per sale gold", &bloodline.npcSaleProgressPerGold, 0.0f, 2.0f, "%.2f");
         ImGuiMCP::TextWrapped(
             "Each point costs base * (1 + growth/100)^earned. Quality and the "
             "Perfect tier increase the value of each extracted litre. NPC trees "
@@ -697,7 +697,7 @@ namespace
         ImGuiMCP::Unindent();
         }
         ImGuiMCP::SeparatorText("Fill Her Up retention");
-        sliderDouble("FHU boost per retained unit", &economy.fhuBoostPerUnit, 0.0f, 1.0f, "%.3f");
+        sliderDouble("FHU boost per retained unit", &economy.fhuBoostPerUnit, 0.0f, 1.0f, "%.2f");
         sliderDouble("FHU maximum boost percent", &economy.fhuMaxBoostPercent, 0.0f, 200.0f, "%.0f");
 
         ImGuiMCP::SeparatorText("OStim dose producer");

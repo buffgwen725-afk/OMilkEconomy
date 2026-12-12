@@ -58,7 +58,13 @@
   .workspace { display:flex; gap:10px; align-items:stretch; }
   .tree-panel { flex:1; min-width:0; background:linear-gradient(180deg,rgba(70,52,33,.18),rgba(20,17,13,.2));
     border:1px solid var(--border); border-radius:8px; padding:6px 4px 4px; }
-  .tree-canvas { position:relative; height:500px; min-height:430px; }
+  .tree-canvas { position:relative; height:500px; min-height:430px; overflow:hidden; }
+  .tree-viewport { position:absolute; inset:0; overflow:hidden; cursor:grab;
+    touch-action:none; }
+  .tree-viewport.dragging { cursor:grabbing; }
+  .tree-viewport:focus { outline:none; }
+  .tree-world { position:absolute; left:0; top:0; width:120%; height:120%;
+    transform-origin:0 0; will-change:transform; }
   .tree-canvas svg.connectors { position:absolute; inset:0; width:100%; height:100%;
     overflow:visible; pointer-events:none; }
   .tree-canvas svg.connectors line { stroke:var(--border); stroke-width:2;
@@ -177,6 +183,8 @@
     .workspace { flex-direction:column; }
     .detail-panel { width:auto; flex-basis:auto; }
     .maid-grid { grid-template-columns:1fr; }
+    .tree-node { width:148px; }
+    .tree-node.root { width:164px; }
   }
 
   /* ---- Nordic UI layer ------------------------------------------------ */
@@ -274,7 +282,12 @@
     border:1px solid var(--gold); color:var(--gold); font-size:28px;
     background:radial-gradient(circle at 35% 30%,rgba(216,181,106,.22),rgba(8,10,12,.35));
     box-shadow:inset 0 0 0 4px rgba(0,0,0,.25),0 0 26px rgba(216,181,106,.14);
+    position:relative; overflow:hidden;
   }
+  .hero-sigil img { position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; display:none; }
+  .hero-sigil.has-portrait img { display:block; }
+  .hero-sigil.has-portrait #heroSigilLetter { display:none; }
   .hero-body { min-width:0; flex:1; }
   .eyebrow { color:var(--muted); font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
   .hero h2 { margin:1px 0 5px; color:var(--gold); font-size:26px; font-weight:normal; letter-spacing:.03em; }
@@ -536,7 +549,7 @@
         <section id="tab-overview" class="page active">
           <div class="overview-grid">
             <article class="card hero">
-              <div class="hero-sigil" id="heroSigil">M</div>
+              <div class="hero-sigil" id="heroSigil"><span id="heroSigilLetter">M</span><img id="heroPortrait" alt=""></div>
               <div class="hero-body">
                 <div class="eyebrow">Milk ledger</div>
                 <h2 id="playerName">Dragonborn</h2>
@@ -546,45 +559,45 @@
               <div class="hero-mark">OME</div>
             </article>
 
-            <article class="card stat">
-              <div class="card-head"><span>Lactation</span><span class="card-tag" id="milkTag">—</span></div>
+            <article class="card stat" id="lactationCard">
+              <div class="card-head"><span>Lactation</span><span class="card-tag" id="milkTag">-</span></div>
               <div class="value" id="milkValue">0 / 0 u</div>
               <div class="unit">milk reserve</div>
               <div class="meter"><i id="milkBar"></i></div>
               <div class="stat-line"><span id="milkPct">0%</span><span id="milkHint">—</span></div>
             </article>
 
-            <article class="card stat">
-              <div class="card-head"><span>Seed</span><span class="card-tag" id="semenTag">—</span></div>
+            <article class="card stat" id="seedCard">
+              <div class="card-head"><span>Seed</span><span class="card-tag" id="semenTag">-</span></div>
               <div class="value" id="semenValue">0 / 0 u</div>
               <div class="unit">semen reserve</div>
               <div class="meter frost"><i id="semenBar"></i></div>
               <div class="stat-line"><span id="semenPct">0%</span><span id="semenHint">—</span></div>
             </article>
 
-            <article class="card stat">
-              <div class="card-head"><span>Addiction</span><span class="card-tag" id="addictionTag">—</span></div>
+            <article class="card stat" id="addictionCard">
+              <div class="card-head"><span>Addiction</span><span class="card-tag" id="addictionTag">-</span></div>
               <div class="value" id="addictionValue">0%</div>
               <div class="unit">milk binding</div>
               <div class="meter bad"><i id="addictionBar"></i></div>
               <div class="stat-line"><span id="addictionHint">—</span><span>0–100</span></div>
             </article>
 
-            <article class="card stat">
-              <div class="card-head"><span>Withdrawal</span><span class="card-tag" id="withdrawalTag">—</span></div>
+            <article class="card stat" id="withdrawalCard">
+              <div class="card-head"><span>Withdrawal</span><span class="card-tag" id="withdrawalTag">-</span></div>
               <div class="value" id="withdrawalValue">0%</div>
               <div class="unit">craving pressure</div>
               <div class="meter bad"><i id="withdrawalBar"></i></div>
               <div class="stat-line"><span id="withdrawalHint">—</span><span>Speech</span></div>
             </article>
 
-            <article class="card overview-roster">
+            <article class="card overview-roster" id="rosterCard">
               <div class="card-head"><span>Roster</span><button class="link-button" id="overviewRosterLink">Open maids →</button></div>
               <div class="summary-chips" id="overviewRosterSummary"></div>
               <div class="mini-list" id="overviewMaids"></div>
             </article>
 
-            <article class="card overview-market">
+            <article class="card overview-market" id="marketCard">
               <div class="card-head"><span>Market pulse</span><button class="link-button" id="overviewMarketLink">Market board →</button></div>
               <div class="hint" id="overviewMarketHint">No market data yet.</div>
               <div class="summary-chips" id="overviewMarketChips"></div>
@@ -659,9 +672,27 @@
 
         <section id="tab-codex" class="page" hidden>
           <div class="toolbar">
-            <button id="traitFilterAll" class="active">All traits</button>
-            <button id="traitFilterExpansion">64-bit expansion</button>
-            <button id="traitFilterPhysical">Body &amp; blood</button>
+            <select id="traitFilterSelect" aria-label="Trait filter">
+              <option value="all">All traits</option>
+              <optgroup label="Rarity">
+                <option value="rarity:Common">Common</option>
+                <option value="rarity:Rare">Rare</option>
+                <option value="rarity:Epic">Epic</option>
+              </optgroup>
+              <optgroup label="Effect">
+                <option value="origin:Production">Production</option>
+                <option value="origin:Social">Social</option>
+                <option value="origin:Genetic">Genetic</option>
+                <option value="origin:Mutation">Mutation</option>
+                <option value="origin:Racial">Racial</option>
+                <option value="origin:Bloodline">Bloodline</option>
+              </optgroup>
+              <optgroup label="Bloodline">
+                <option value="bloodline:Vampire">Vampire</option>
+                <option value="bloodline:Werewolf">Werewolf</option>
+              </optgroup>
+              <option value="physical">Body &amp; blood</option>
+            </select>
             <input id="traitSearch" type="search" placeholder="Search trait or effect…" autocomplete="off">
             <span class="muted" id="traitCountLabel"></span>
           </div>
@@ -708,6 +739,7 @@
     filter: 'all', maidQuery: '', traitFilter: 'all', traitQuery: '',
     selectedNodeId: null,
     maidIndex: null, maidTree: 'female', maidSelectedNodeId: null,
+    treePan: {},
     portraitTimer: null
   };
   const $ = (id) => document.getElementById(id);
@@ -984,12 +1016,36 @@
   function units(value) {
     return Number(value || 0).toFixed(1);
   }
+  const fmt2 = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '0';
+    return String(Number(n.toFixed(2)));
+  };
+  function setCardInfo(cardId, info) {
+    const card = $(cardId);
+    if (!card || !info) return;
+    const head = card.querySelector('.card-head');
+    if (!head) return;
+    head.dataset.info = JSON.stringify(info);
+    head.classList.add('trait-chip');
+  }
 
   function renderOverview() {
     const p = state.player || {};
     const name = p.name || 'Dragonborn';
     $('playerName').textContent = name;
-    $('heroSigil').textContent = (name.trim().charAt(0) || 'M').toUpperCase();
+    $('heroSigilLetter').textContent = (name.trim().charAt(0) || 'M').toUpperCase();
+    const heroPortrait = $('heroPortrait');
+    const heroSigil = $('heroSigil');
+    if (p.portrait) {
+      if (heroPortrait.getAttribute('src') !== p.portrait) {
+        heroPortrait.src = p.portrait;
+      }
+      heroSigil.classList.add('has-portrait');
+    } else {
+      heroPortrait.removeAttribute('src');
+      heroSigil.classList.remove('has-portrait');
+    }
 
     const chips = $('playerChips');
     chips.textContent = '';
@@ -1149,6 +1205,51 @@
       for (const trait of traits.slice(0, 9)) traitBox.appendChild(makeTraitChip(trait, 'gold'));
       if (traits.length > 9) traitBox.appendChild(makeChip('+' + (traits.length - 9) + ' more', ''));
     }
+
+    const marketSupply = m.city ?
+      Math.round((1 - Number(m.supply || 1)) * 100) : 0;
+    setCardInfo('lactationCard', {
+      title: 'Lactation',
+      tags: 'Milk reserve',
+      description: 'Stored ' + fmt2(p.milkUnits) + ' / ' + fmt2(p.milkCapacity) +
+        ' u (' + fmt2(milkPct) + '%).\nCapacity grows when milk is extracted; ' +
+        'fullness gates readiness, collection and sales.'
+    });
+    setCardInfo('seedCard', {
+      title: 'Seed',
+      tags: 'Semen reserve',
+      description: 'Stored ' + fmt2(p.semenUnits) + ' / ' + fmt2(p.semenCapacity) +
+        ' u (' + fmt2(semenPct) + '%).\nProduced by futa/male characters; ' +
+        'used for semen sales and offers.'
+    });
+    setCardInfo('addictionCard', {
+      title: 'Addiction',
+      tags: 'Milk binding',
+      description: 'Current binding ' + fmt2(addiction) + '%.\nMilk doses raise it; ' +
+        'it decays over time. High addiction drives withdrawal and compulsion.'
+    });
+    setCardInfo('withdrawalCard', {
+      title: 'Withdrawal',
+      tags: 'Craving pressure',
+      description: 'Current craving ' + fmt2(withdrawal) + '%.\nSpeech penalty ' +
+        fmt2(p.speechPenalty) + '. It appears after time without milk and eases when you drink.'
+    });
+    setCardInfo('rosterCard', {
+      title: 'Roster',
+      tags: 'Milk Maids',
+      description: 'Total ' + all.length + ' · managed ' + managed.length +
+        ' · pending ' + Math.floor(pending) + 'g.\nManaged maids pay a share, ' +
+        'can take contracts and quotas, and can be collected from the Maids page.'
+    });
+    setCardInfo('marketCard', {
+      title: 'Market pulse',
+      tags: 'Local prices',
+      description: (m.city ? m.city : 'No market') + ' · price x' +
+        fmt2(m.price || 1) + '\nMilk trend ' + signedPct(m.milkTrend) +
+        ' · seed trend ' + signedPct(m.semenTrend) +
+        (marketSupply > 0 ? ' · supply -' + marketSupply + '%' : '') +
+        '\nPrices respond to local demand and saturation.'
+    });
   }
 
   function signedPct(value) {
@@ -1211,18 +1312,20 @@
     const grid = $('traitGrid');
     grid.textContent = '';
     const query = state.traitQuery.trim().toLowerCase();
+    const filter = state.traitFilter || 'all';
     const list = (state.traits || []).filter((t) => {
-      if (state.traitFilter === 'expansion' && !t.expansion) return false;
-      if (state.traitFilter === 'physical' &&
+      if (filter === 'physical' &&
           !['Genetic', 'Mutation', 'Bloodline', 'Racial'].includes(t.origin)) return false;
+      if (filter.startsWith('rarity:') && t.rarity !== filter.slice(7)) return false;
+      if (filter.startsWith('origin:') && t.origin !== filter.slice(7)) return false;
+      if (filter.startsWith('bloodline:') && t.bloodline !== filter.slice(10)) return false;
       if (!query) return true;
-      return (t.name + ' ' + t.description + ' ' + t.origin + ' ' + t.rarity)
-        .toLowerCase().includes(query);
+      return (t.name + ' ' + t.description + ' ' + t.origin + ' ' + t.rarity +
+        ' ' + (t.bloodline || '')).toLowerCase().includes(query);
     });
     $('traitCountLabel').textContent = list.length + ' / ' + (state.traits || []).length;
-    $('traitFilterAll').classList.toggle('active', state.traitFilter === 'all');
-    $('traitFilterExpansion').classList.toggle('active', state.traitFilter === 'expansion');
-    $('traitFilterPhysical').classList.toggle('active', state.traitFilter === 'physical');
+    const select = $('traitFilterSelect');
+    if (select && select.value !== filter) select.value = filter;
     if (!list.length) {
       const empty = document.createElement('div');
       empty.className = 'empty';
@@ -1376,6 +1479,7 @@
     return card;
   }
   function renderTree(container, tree, options) {
+    options = options || {};
     container.textContent = '';
     if (!tree || !(tree.nodes || []).length) {
       const empty = document.createElement('div');
@@ -1384,11 +1488,20 @@
       container.appendChild(empty);
       return;
     }
+
+    const viewport = document.createElement('div');
+    viewport.className = 'tree-viewport';
+    viewport.tabIndex = 0;
+    const world = document.createElement('div');
+    world.className = 'tree-world';
+    viewport.appendChild(world);
+    container.appendChild(viewport);
+
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'connectors');
     svg.setAttribute('viewBox', '0 0 100 100');
     svg.setAttribute('preserveAspectRatio', 'none');
-    container.appendChild(svg);
+    world.appendChild(svg);
 
     const byId = new Map();
     for (const node of tree.nodes) {
@@ -1420,11 +1533,85 @@
       label.className = 'branch-label';
       label.style.left = x + '%';
       label.textContent = text;
-      container.appendChild(label);
+      world.appendChild(label);
     }
     for (const { card } of nodes) {
-      container.appendChild(card);
+      world.appendChild(card);
     }
+
+    // The tree is rendered inside a 120% world; the viewport pans over it.
+    // Skip the transform math while the page is hidden (zero layout), and let
+    // the next visible render center it.
+    if (!viewport.clientWidth || !viewport.clientHeight) {
+      return;
+    }
+
+    const key = options.panKey || 'default';
+    const clampPan = (x, y) => {
+      const minX = Math.min(0, viewport.clientWidth - world.offsetWidth);
+      const minY = Math.min(0, viewport.clientHeight - world.offsetHeight);
+      return {
+        x: Math.max(minX, Math.min(0, x)),
+        y: Math.max(minY, Math.min(0, y))
+      };
+    };
+    const centerTree = () => {
+      const xs = tree.nodes.map((n) => nodePosition(n).x);
+      const ys = tree.nodes.map((n) => nodePosition(n).y);
+      const padX = 90;
+      const padY = 55;
+      const left = Math.min(...xs) / 100 * world.offsetWidth - padX;
+      const right = Math.max(...xs) / 100 * world.offsetWidth + padX;
+      const top = Math.min(...ys) / 100 * world.offsetHeight - padY;
+      const bottom = Math.max(...ys) / 100 * world.offsetHeight + padY;
+      return clampPan(
+        (viewport.clientWidth - (right - left)) / 2 - left,
+        (viewport.clientHeight - (bottom - top)) / 2 - top);
+    };
+    let pan = state.treePan[key] ?
+      clampPan(state.treePan[key].x, state.treePan[key].y) : centerTree();
+    const applyPan = (x, y) => {
+      pan = clampPan(x, y);
+      state.treePan[key] = pan;
+      world.style.transform = 'translate(' + pan.x + 'px,' + pan.y + 'px)';
+    };
+    applyPan(pan.x, pan.y);
+
+    let drag = null;
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('.tree-node')) return;
+      viewport.focus();
+      drag = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+      viewport.classList.add('dragging');
+      try { viewport.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    viewport.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      applyPan(drag.px + (e.clientX - drag.x),
+        drag.py + (e.clientY - drag.y));
+    });
+    const endDrag = (e) => {
+      if (!drag) return;
+      drag = null;
+      viewport.classList.remove('dragging');
+      try { viewport.releasePointerCapture(e.pointerId); } catch (err) {}
+    };
+    viewport.addEventListener('pointerup', endDrag);
+    viewport.addEventListener('pointercancel', endDrag);
+    viewport.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 90 : 42;
+      let dx = 0;
+      let dy = 0;
+      if (e.key === 'ArrowLeft') dx = step;
+      else if (e.key === 'ArrowRight') dx = -step;
+      else if (e.key === 'ArrowUp') dy = step;
+      else if (e.key === 'ArrowDown') dy = -step;
+      else return;
+      e.preventDefault();
+      applyPan(pan.x + dx, pan.y + dy);
+    });
   }
 
   function renderNodeDetail(panel, tree, node, options) {
@@ -1530,7 +1717,7 @@
       state.selectedNodeId = node.id;
       render();
     };
-    renderTree($('treeCanvas'), tree, { onSelect });
+    renderTree($('treeCanvas'), tree, { onSelect, panKey: 'bloodline-' + state.tree });
     let selected = tree.nodes.find((n) => n.id === state.selectedNodeId);
     if (!selected) {
       selected = tree.nodes.find((n) => n.unlocked) || tree.nodes[0];
@@ -1734,7 +1921,7 @@
           Number(maid.contractReward) || 0);
       }
       meta.textContent += ' · ' + format(U('salesLine',
-        'sales {0} · morale {1}%'), Number(maid.vendorSkill) || 0,
+        'sales {0} · morale {1}%'), fmt2(maid.vendorSkill),
         Math.round(Number(maid.morale) || 0));
       if (maid.city) {
         meta.textContent += ' · ' + maid.city + ' x' +
@@ -1901,7 +2088,10 @@
       state.maidSelectedNodeId = node.id;
       renderMaidDetail();
     };
-    renderTree($('maidTreeCanvas'), tree, { onSelect });
+    renderTree($('maidTreeCanvas'), tree, {
+      onSelect,
+      panKey: 'maid-' + maid.formId + '-' + state.maidTree
+    });
     let selected = (tree.nodes || []).find((n) => n.id === state.maidSelectedNodeId);
     if (!selected) selected = (tree.nodes || []).find((n) => n.unlocked) || (tree.nodes || [])[0];
     renderNodeDetail($('maidNodeDetail'), tree, selected, {
@@ -1932,9 +2122,10 @@
     state.maidQuery = e.target.value || '';
     renderManagement();
   });
-  $('traitFilterAll').addEventListener('click', () => { state.traitFilter = 'all'; renderCodex(); });
-  $('traitFilterExpansion').addEventListener('click', () => { state.traitFilter = 'expansion'; renderCodex(); });
-  $('traitFilterPhysical').addEventListener('click', () => { state.traitFilter = 'physical'; renderCodex(); });
+  $('traitFilterSelect').addEventListener('change', (e) => {
+    state.traitFilter = e.target.value || 'all';
+    renderCodex();
+  });
   $('traitSearch').addEventListener('input', (e) => {
     state.traitQuery = e.target.value || '';
     renderCodex();

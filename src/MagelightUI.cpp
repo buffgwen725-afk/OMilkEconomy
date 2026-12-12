@@ -717,6 +717,8 @@ namespace
         const auto playerInfo = OME::Info::Build(player);
         json["player"] = {
             { "name", player->GetDisplayFullName() },
+            { "portrait", OME::Portraits::DataUri(player) },
+            { "portraitPending", OME::Portraits::IsPending(player->GetFormID()) },
             { "isMilkMaid", playerInfo.isMilkMaid },
             { "isPregnant", playerInfo.isPregnant },
             { "isFuta", playerInfo.isFuta },
