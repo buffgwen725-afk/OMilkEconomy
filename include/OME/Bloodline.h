@@ -57,8 +57,8 @@ namespace OME::Bloodline
     };
 
     // Branch index used by the UI layout. The tree is one root plus four
-    // branches of five rows: root, yield (production), quality, commerce and
-    // extraction.
+    // branches of five slots: two shared rows, a two-way fork and a capstone
+    // that requires both fork paths.
     enum class Branch : std::uint8_t
     {
         Root = 0,
@@ -100,8 +100,9 @@ namespace OME::Bloodline
         // RE::ActorValue (e.g. 22 = Restoration, 16 = Alchemy, 17 = Speech).
         const char* skillName{ nullptr };
         int         skillActorValue{ -1 };
-        // 1-based visual row. Row 1 is the root; rows 2-6 are the five branch
-        // rows. Gates normally use 20/40/60/80/100; requiredLevel 0 = ungated.
+        // 1-based visual row. Row 1 is the root; rows 2-3 are the shared
+        // branch nodes, row 4 is the two-way fork and row 5 is the capstone.
+        // Gates use 20/40/60/60/100; requiredLevel 0 = ungated.
         int         row{ 1 };
         int         requiredLevel{ 0 };
         NodeSex     sex{ NodeSex::Female };
@@ -119,6 +120,10 @@ namespace OME::Bloodline
     };
 
     [[nodiscard]] std::span<const NodeInfo> Nodes();
+
+    // Some tree skills also grant an innate trait when first unlocked. Returns
+    // OME::Traits::kNone for nodes without a trait reward.
+    [[nodiscard]] std::uint64_t TraitForNode(const NodeInfo& a_node);
 
     // Actor detection. Vampire uses the vanilla Vampire keyword and vampire
     // race variants; werewolf uses the beast race, the Werewolf faction and the

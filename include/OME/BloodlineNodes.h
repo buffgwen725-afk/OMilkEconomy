@@ -11,19 +11,19 @@ namespace OME::Bloodline::Data
     // Pure data: no RE types. Kept in a header so it can be validated by a
     // standalone test without linking the game/runtime side of Bloodline.cpp.
     //
-    // One root + four branches x five rows = 21 nodes per path/sex (126 total).
+    // One root + four branches x five slots = 21 nodes per path/sex (126 total).
     // Female nodes (milk) and male nodes (semen) are separate masks. The male
     // entries intentionally reuse the same slot positions as the female rows.
     //
     // Slots:
     //   0      root
-    //   1..5   yield (production) rows 2..6
-    //   6..10  quality rows 2..6
-    //   11..15 commerce rows 2..6
-    //   16..20 extraction rows 2..6
+    //   1..5   yield (production): two shared, two forks, capstone
+    //   6..10  quality: two shared, two forks, capstone
+    //   11..15 commerce: two shared, two forks, capstone
+    //   16..20 extraction: two shared, two forks, capstone
     //
-    // Rows 2..6 normally gate at 20/40/60/80/100 in the node's skill. Some
-    // nodes are intentionally ungated (requiredLevel 0).
+    // Rows 2, 3 and 5 gate at 20/40/100; both row-4 forks gate at 60.
+    // The capstone requires both fork nodes.
     constexpr NodeInfo makeNode(Node a_bit, Kind a_kind, const char* a_name,
         const char* a_description, int a_cost, Node a_prerequisite,
         const char* a_skillName, int a_skillActorValue, int a_row,
@@ -87,10 +87,10 @@ namespace OME::Bloodline::Data
         "Master Milker", "Perfect Extraction"
     } };
 
-    constexpr std::array<int, 5> kYieldGates{ 20, 40, 0, 80, 100 };
-    constexpr std::array<int, 5> kQualityGates{ 20, 0, 60, 80, 100 };
-    constexpr std::array<int, 5> kCommerceGates{ 20, 40, 0, 80, 100 };
-    constexpr std::array<int, 5> kExtractionGates{ 20, 0, 60, 80, 100 };
+    constexpr std::array<int, 5> kYieldGates{ 20, 40, 60, 60, 100 };
+    constexpr std::array<int, 5> kQualityGates{ 20, 40, 60, 60, 100 };
+    constexpr std::array<int, 5> kCommerceGates{ 20, 40, 60, 60, 100 };
+    constexpr std::array<int, 5> kExtractionGates{ 20, 40, 60, 60, 100 };
 
     constexpr std::array<float, 4> kYieldBase{ 0.020f, 0.025f, 0.030f, 0.035f };
     constexpr std::array<float, 4> kQualityBase{ 0.020f, 0.025f, 0.030f, 0.035f };
@@ -126,10 +126,14 @@ namespace OME::Bloodline::Data
             // Yield branch (production).
             for (int i = 0; i < 5; ++i) {
                 const int slot = 1 + i;
-                const int row = 2 + i;
+                const int row = i < 2 ? 2 + i : (i < 4 ? 4 : 5);
                 const bool capstone = i == 4;
+                const int base = slot - i;
                 const Node prereq = i == 0 ? (1u << 0) :
-                    (1u << static_cast<std::uint32_t>(slot - 1));
+                    i == 1 ? (1u << static_cast<std::uint32_t>(base)) :
+                    i < 4 ? (1u << static_cast<std::uint32_t>(base + 1)) :
+                    ((1u << static_cast<std::uint32_t>(base + 2)) |
+                        (1u << static_cast<std::uint32_t>(base + 3)));
                 nodes[index++] = makeNode(1u << slot, a_kind, yieldNames[i], "",
                     RowCost(row), prereq, a_yieldSkill, a_yieldActorValue, row,
                     kYieldGates[i], a_sex, capstone ? 5 : 3,
@@ -143,10 +147,14 @@ namespace OME::Bloodline::Data
             // Quality branch.
             for (int i = 0; i < 5; ++i) {
                 const int slot = 6 + i;
-                const int row = 2 + i;
+                const int row = i < 2 ? 2 + i : (i < 4 ? 4 : 5);
                 const bool capstone = i == 4;
+                const int base = slot - i;
                 const Node prereq = i == 0 ? (1u << 0) :
-                    (1u << static_cast<std::uint32_t>(slot - 1));
+                    i == 1 ? (1u << static_cast<std::uint32_t>(base)) :
+                    i < 4 ? (1u << static_cast<std::uint32_t>(base + 1)) :
+                    ((1u << static_cast<std::uint32_t>(base + 2)) |
+                        (1u << static_cast<std::uint32_t>(base + 3)));
                 nodes[index++] = makeNode(1u << slot, a_kind, qualityNames[i], "",
                     RowCost(row), prereq, a_qualitySkill, a_qualityActorValue, row,
                     kQualityGates[i], a_sex, capstone ? 5 : 3, 0.0f,
@@ -160,10 +168,14 @@ namespace OME::Bloodline::Data
             // Commerce branch.
             for (int i = 0; i < 5; ++i) {
                 const int slot = 11 + i;
-                const int row = 2 + i;
+                const int row = i < 2 ? 2 + i : (i < 4 ? 4 : 5);
                 const bool capstone = i == 4;
+                const int base = slot - i;
                 const Node prereq = i == 0 ? (1u << 0) :
-                    (1u << static_cast<std::uint32_t>(slot - 1));
+                    i == 1 ? (1u << static_cast<std::uint32_t>(base)) :
+                    i < 4 ? (1u << static_cast<std::uint32_t>(base + 1)) :
+                    ((1u << static_cast<std::uint32_t>(base + 2)) |
+                        (1u << static_cast<std::uint32_t>(base + 3)));
                 const char* name = capstone ? a_baronName : commerceNames[i];
                 nodes[index++] = makeNode(1u << slot, a_kind, name, "",
                     RowCost(row), prereq, a_commerceSkill, a_commerceActorValue, row,
@@ -178,10 +190,14 @@ namespace OME::Bloodline::Data
             // Extraction branch.
             for (int i = 0; i < 5; ++i) {
                 const int slot = 16 + i;
-                const int row = 2 + i;
+                const int row = i < 2 ? 2 + i : (i < 4 ? 4 : 5);
                 const bool capstone = i == 4;
+                const int base = slot - i;
                 const Node prereq = i == 0 ? (1u << 0) :
-                    (1u << static_cast<std::uint32_t>(slot - 1));
+                    i == 1 ? (1u << static_cast<std::uint32_t>(base)) :
+                    i < 4 ? (1u << static_cast<std::uint32_t>(base + 1)) :
+                    ((1u << static_cast<std::uint32_t>(base + 2)) |
+                        (1u << static_cast<std::uint32_t>(base + 3)));
                 nodes[index++] = makeNode(1u << slot, a_kind,
                     extractionNames[i], "", RowCost(row), prereq,
                     a_rootSkill, a_rootActorValue, row, kExtractionGates[i],

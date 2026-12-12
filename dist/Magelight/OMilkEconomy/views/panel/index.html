@@ -63,7 +63,7 @@
     touch-action:none; }
   .tree-viewport.dragging { cursor:grabbing; }
   .tree-viewport:focus { outline:none; }
-  .tree-world { position:absolute; left:0; top:0; width:135%; height:135%;
+  .tree-world { position:absolute; left:0; top:0; width:220%; height:135%;
     transform-origin:0 0; will-change:transform; }
   .tree-canvas svg.connectors { position:absolute; inset:0; width:100%; height:100%;
     overflow:visible; pointer-events:none; }
@@ -79,6 +79,8 @@
     display:flex; flex-direction:column; gap:2px; user-select:none;
     transition:border-color .12s, box-shadow .12s, opacity .12s; }
   .tree-node.root { width:184px; }
+  .tree-node.fork { width:128px; }
+  .tree-node.fork .node-name { font-size:11px; }
   .tree-node:hover { border-color:var(--accent); }
   .tree-node.selected { box-shadow:0 0 0 2px var(--accent), 0 0 18px rgba(224,146,90,.25); }
   .tree-node.unlocked { border-color:#4f6d45; }
@@ -100,6 +102,7 @@
   .badge { border:1px solid var(--border); border-radius:999px; padding:0 6px;
     font-size:10px; color:var(--muted); }
   .badge.passive { border-color:#7b5b8a; color:#c9a7db; }
+  .badge.trait { border-color:rgba(255,126,62,.55); color:#ffb173; }
   .badge.yield { border-color:#3f6b3f; color:var(--yield); }
   .badge.quality { border-color:#3d5b6b; color:var(--quality); }
   .badge.commerce { border-color:#7a6134; color:var(--commerce); } .badge.extraction { border-color:#6b4a7a; color:var(--extraction); }
@@ -185,6 +188,7 @@
     .maid-grid { grid-template-columns:1fr; }
     .tree-node { width:148px; }
     .tree-node.root { width:164px; }
+    .tree-node.fork { width:104px; }
   }
 
   /* ---- Nordic UI layer ------------------------------------------------ */
@@ -1487,14 +1491,29 @@
     return branch === 1 ? 'var(--yield)' : branch === 2 ? 'var(--quality)' :
       branch === 3 ? 'var(--commerce)' : branch === 4 ? 'var(--extraction)' : 'var(--accent)';
   }
+  function branchBase(branch) {
+    return branch === 1 ? 1 : branch === 2 ? 6 : branch === 3 ? 11 :
+      branch === 4 ? 16 : 0;
+  }
+  function branchIndex(node) {
+    const branch = Number(node.branch) || 0;
+    if (branch === 0) return 0;
+    const slot = Number(node.slot) || 0;
+    return Math.max(0, Math.min(4, slot - branchBase(branch)));
+  }
   function nodePosition(node) {
     const branch = Number(node.branch) || 0;
     const row = Number(node.row) || 1;
+    const index = branchIndex(node);
     let x = 50;
     if (branch === 1) x = 12;
     if (branch === 2) x = 37;
     if (branch === 3) x = 63;
     if (branch === 4) x = 88;
+    // Row 4 is a two-way fork: both children start from the same row-3 node
+    // and sit left/right of the branch spine.
+    if (index === 2) x -= 6.5;
+    if (index === 3) x += 6.5;
     const y = branch === 0 ? 91 : 76 - (row - 2) * 16;
     return { x, y };
   }
@@ -1510,7 +1529,9 @@
   }
   function nodeCard(node, onSelect) {
     const card = document.createElement('div');
+    const index = branchIndex(node);
     card.className = 'tree-node ' + branchClass(Number(node.branch)) +
+      (index === 2 || index === 3 ? ' fork' : '') +
       (node.rank > 0 ? ' unlocked' : '') +
       (node.canAllocate || node.canUnlock || node.canUpgrade ? ' available' : '') +
       (node.rank > 0 ? '' : ' locked');
@@ -1534,6 +1555,12 @@
       passive.className = 'badge passive';
       passive.textContent = node.passiveName;
       meta.appendChild(passive);
+    }
+    if (node.traitName) {
+      const trait = document.createElement('span');
+      trait.className = 'badge trait';
+      trait.textContent = node.traitName;
+      meta.appendChild(trait);
     }
     const rank = document.createElement('span');
     rank.textContent = format(U('rankShort', 'Rank {0}'), node.rank || 0);
@@ -1589,18 +1616,23 @@
     }
     const nodes = tree.nodes.map((node) => ({ node, card: nodeCard(node, options.onSelect) }));
     for (const { node } of nodes) {
-      if (node.parentId == null || node.parentId === 4294967295 ||
-          !byId.has(node.parentId)) continue;
-      const parent = byId.get(node.parentId);
-      const a = nodePosition(parent);
-      const b = nodePosition(node);
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', a.x);
-      line.setAttribute('y1', a.y);
-      line.setAttribute('x2', b.x);
-      line.setAttribute('y2', b.y);
-      if (parent.rank > 0 && node.rank > 0) line.classList.add('on');
-      svg.appendChild(line);
+      const parentIds = Array.isArray(node.parents) && node.parents.length ?
+        node.parents :
+        (node.parentId != null && node.parentId !== 4294967295 ?
+          [node.parentId] : []);
+      for (const parentId of parentIds) {
+        if (!byId.has(parentId)) continue;
+        const parent = byId.get(parentId);
+        const a = nodePosition(parent);
+        const b = nodePosition(node);
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', a.x);
+        line.setAttribute('y1', a.y);
+        line.setAttribute('x2', b.x);
+        line.setAttribute('y2', b.y);
+        if (parent.rank > 0 && node.rank > 0) line.classList.add('on');
+        svg.appendChild(line);
+      }
     }
     const labels = [
       [12, U('branchYield', 'Yield')],
@@ -1628,7 +1660,7 @@
 
     const key = options.panKey || 'default';
     let zoom = state.treeZoom[key] || 1;
-    const clampZoom = (z) => Math.max(0.5, Math.min(2.2, z));
+    const clampZoom = (z) => Math.max(0.4, Math.min(2.2, z));
     const clampPan = (x, y) => {
       const scaledW = world.offsetWidth * zoom;
       const scaledH = world.offsetHeight * zoom;
@@ -1749,6 +1781,14 @@
     const desc = document.createElement('div');
     desc.className = 'desc';
     desc.textContent = node.description || '';
+    const traitLine = document.createElement('div');
+    traitLine.className = 'effect';
+    if (node.traitName) {
+      traitLine.textContent = format(
+        U('grantsTrait', 'Grants trait: {0}'), node.traitName);
+    } else {
+      traitLine.style.display = 'none';
+    }
     const now = document.createElement('div');
     now.className = 'effect';
     now.textContent = format(U('now', 'Now: {0}'), node.effect || U('notLearned', 'Not learned'));
@@ -1793,7 +1833,8 @@
         U('pointsLabel', 'Points')) + ': ' + (Number(tree.points) || 0);
       actions.appendChild(info);
     }
-    panel.append(title, meta, pipsRow, desc, now, next, gate, cost, actions);
+    panel.append(title, meta, pipsRow, desc, traitLine, now, next, gate, cost,
+      actions);
   }
 
   function render() {

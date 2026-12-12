@@ -134,7 +134,7 @@ namespace
             return rank < a_node.maxRank && a_points >= 1;
         }
         if (a_node.prerequisite != OME::Bloodline::kNone &&
-            (a_mask & a_node.prerequisite) == 0) {
+            (a_mask & a_node.prerequisite) != a_node.prerequisite) {
             return false;
         }
         return a_points >= a_node.cost;
@@ -187,6 +187,9 @@ namespace
         if (rank == 0) {
             *tree.points -= node.cost;
             *tree.nodes |= node.bit;
+            if (const auto trait = OME::Bloodline::TraitForNode(node)) {
+                a_state.traits |= trait;
+            }
         } else {
             *tree.points -= 1;
         }

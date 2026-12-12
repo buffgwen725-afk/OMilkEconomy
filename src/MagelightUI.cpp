@@ -617,7 +617,8 @@ namespace
                     node, effectiveRanks);
                 const bool unlocked = nodeRank > 0;
                 const bool prereq = node.prerequisite == OME::Bloodline::kNone ||
-                                    (a_mask & node.prerequisite) != 0;
+                                    (a_mask & node.prerequisite) ==
+                                        node.prerequisite;
                 const int gateLevel = node.requiredLevel > 0 ?
                                           (std::max)(1, node.requiredLevel / 4) :
                                           0;
@@ -637,13 +638,17 @@ namespace
                 maxTotalRanks += node.maxRank;
 
                 std::uint32_t parentID = UINT32_MAX;
+                auto parents = nlohmann::json::array();
                 if (node.prerequisite != OME::Bloodline::kNone) {
                     for (std::size_t p = 0; p < allNodes.size(); ++p) {
                         if (allNodes[p].kind == a_kind &&
                             allNodes[p].sex == a_nodeSex &&
-                            allNodes[p].bit == node.prerequisite) {
-                            parentID = static_cast<std::uint32_t>(p);
-                            break;
+                            (node.prerequisite & allNodes[p].bit) != 0) {
+                            if (parentID == UINT32_MAX) {
+                                parentID = static_cast<std::uint32_t>(p);
+                            }
+                            parents.push_back(
+                                static_cast<std::uint32_t>(p));
                         }
                     }
                 }
@@ -652,6 +657,17 @@ namespace
                 nlohmann::json entry;
                 entry["id"] = static_cast<std::uint32_t>(i);
                 entry["parentId"] = parentID;
+                entry["parents"] = std::move(parents);
+                if (const auto trait = OME::Bloodline::TraitForNode(node)) {
+                    for (const auto& traitInfo : OME::Traits::All()) {
+                        if (traitInfo.bit == trait) {
+                            entry["traitName"] = traitInfo.name;
+                            entry["traitDescription"] =
+                                traitInfo.description;
+                            break;
+                        }
+                    }
+                }
                 entry["name"] = text.name;
                 entry["description"] = text.description;
                 entry["cost"] = node.cost;
@@ -851,15 +867,19 @@ namespace
             { "seedTree", label("bloodline.ui.seedTree", "Seed tree") },
             { "hint", label("bloodline.ui.hint",
                 "Each Milk Maid level gives one point. Each tree has one root "
-                "and four branches of five rows. Rank 5 capstones ignore "
-                "slowdown, guarantee dense fluid, guarantee sales or maximize "
-                "extraction. Changing path refunds the spent points.") },
+                "and four branches: two shared skills, a two-way fork and a "
+                "capstone that needs both forks. Some fork skills also grant "
+                "a trait. Rank 5 capstones ignore slowdown, guarantee dense "
+                "fluid, guarantee sales or maximize extraction. Changing "
+                "path refunds the spent points.") },
             { "branchRoot", label("bloodline.branch.root", "Root") },
             { "branchYield", label("bloodline.branch.yield", "Yield") },
             { "branchQuality", label("bloodline.branch.quality", "Quality") },
             { "branchCommerce", label("bloodline.branch.commerce", "Commerce") },
             { "branchExtraction", label("bloodline.branch.extraction", "Extraction") },
-            { "row", label("bloodline.ui.row", "Row {0} — {1}") },
+            { "row", label("bloodline.ui.row", "Row {0} - {1}") },
+            { "grantsTrait", label("bloodline.ui.grantsTrait",
+                "Grants trait: {0}") },
             { "noGate", label("bloodline.ui.noGate", "no skill gate") },
             { "requires", label("bloodline.ui.requires",
                 "Requires {0} {1} — current {2}") },

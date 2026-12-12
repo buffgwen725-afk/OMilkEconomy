@@ -135,8 +135,8 @@ namespace
     // Node costs are identical across paths; this lets refunds use slot bits
     // without knowing which path the mask was earned on.
     constexpr std::array<int, 21> kSlotCost{ {
-        1, 1, 2, 2, 3, 3, 1, 2, 2, 3, 3, 1, 2, 2, 3, 3,
-        1, 2, 2, 3, 3
+        1, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3, 1, 2, 2, 2, 3,
+        1, 2, 2, 2, 3
     } };
 
     [[nodiscard]] std::uint64_t ranksFromMask(std::uint32_t a_mask,
@@ -251,6 +251,25 @@ namespace OME::Bloodline
     std::span<const NodeInfo> Nodes()
     {
         return kNodes;
+    }
+
+    std::uint64_t TraitForNode(const NodeInfo& a_node)
+    {
+        // One fork per branch also grants an innate trait at rank 1. The
+        // other fork keeps the pure stat path; the capstone still grants its
+        // passive trait at max rank.
+        switch (a_node.slot) {
+        case 4:
+            return Traits::kAbundant;
+        case 9:
+            return Traits::kPrized;
+        case 14:
+            return Traits::kRenowned;
+        case 19:
+            return Traits::kFreeflow;
+        default:
+            return Traits::kNone;
+        }
     }
 
     bool IsVampire(RE::Actor* a_actor)
@@ -989,7 +1008,7 @@ namespace OME::Bloodline
             int rank = rankOfRaw(ranks, info.slot);
             if (rank == 0) {
                 if (info.prerequisite != kNone &&
-                    (mask & info.prerequisite) == 0) {
+                    (mask & info.prerequisite) != info.prerequisite) {
                     SKSE::log::debug(
                         "OME bloodline unlock rejected: prerequisite missing");
                     return;
@@ -1003,6 +1022,9 @@ namespace OME::Bloodline
                 points -= info.cost;
                 mask |= info.bit;
                 rank = 1;
+                if (const auto trait = TraitForNode(info)) {
+                    a_state.traits |= trait;
+                }
             } else {
                 if (rank >= info.maxRank) {
                     return;

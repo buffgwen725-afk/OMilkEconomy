@@ -1,10 +1,12 @@
 ﻿// SPDX-License-Identifier: GPL-3.0-or-later
-// Standalone data test for the 126-node (1 root + 4 branches x 5 rows) tree.
+// Standalone data test for the 126-node tree: one root, four branches
+// with two shared rows, a two-way fork and a capstone.
 // Does not link the game.
 #include "OME/BloodlineNodes.h"
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <iostream>
 #include <set>
@@ -47,6 +49,16 @@ int main()
     const auto& nodes = Data::Nodes;
     check(nodes.size() == 126, "node count is 126");
     std::cout << "Nodes: " << nodes.size() << '\n';
+
+    const auto findNode = [&](Kind a_kind, NodeSex a_sex, int a_slot) {
+        for (const auto& node : nodes) {
+            if (node.kind == a_kind && node.sex == a_sex &&
+                node.slot == a_slot) {
+                return &node;
+            }
+        }
+        return static_cast<const NodeInfo*>(nullptr);
+    };
 
     for (const auto kind : { Kind::Mortal, Kind::Vampire, Kind::Werewolf }) {
         for (const auto sex : { NodeSex::Female, NodeSex::Male }) {
@@ -104,16 +116,21 @@ int main()
                         "slot 16-20 is extraction");
                 }
                 if (node.prerequisite != kNone) {
-                    bool found = false;
-                    for (const auto& other : nodes) {
-                        if (other.kind == kind && other.sex == sex &&
-                            other.bit == node.prerequisite &&
-                            other.row < node.row) {
-                            found = true;
-                            break;
+                    auto bits = node.prerequisite;
+                    while (bits != 0) {
+                        const auto bit = bits & (~bits + 1);
+                        bits &= bits - 1;
+                        bool found = false;
+                        for (const auto& other : nodes) {
+                            if (other.kind == kind && other.sex == sex &&
+                                other.bit == bit && other.row < node.row) {
+                                found = true;
+                                break;
+                            }
                         }
+                        check(found,
+                            "prerequisite exists in the same path/sex");
                     }
-                    check(found, "prerequisite exists in the same path/sex");
                 }
                 if (node.slot != 0) {
                     check(node.prerequisite != kNone,
@@ -122,8 +139,17 @@ int main()
             }
             check(count == 21, "twenty-one nodes per path/sex");
             check(rowCount[1] == 1, "one root node");
-            for (int row = 2; row <= 6; ++row) {
-                check(rowCount[row] == 4, "four nodes per branch row");
+            check(rowCount[2] == 4 && rowCount[3] == 4 &&
+                      rowCount[4] == 8 && rowCount[5] == 4,
+                "branch rows: 4 shared, 8 forks, 4 capstones");
+            for (const int base : { 1, 6, 11, 16 }) {
+                const auto* forkA = findNode(kind, sex, base + 2);
+                const auto* forkB = findNode(kind, sex, base + 3);
+                const auto* shared = findNode(kind, sex, base + 1);
+                check(forkA && forkB && shared &&
+                          forkA->prerequisite == shared->bit &&
+                          forkB->prerequisite == shared->bit,
+                    "both forks start from the same shared node");
             }
             check(branchCount[static_cast<int>(Branch::Root)] == 1,
                 "one root branch node");
@@ -149,21 +175,15 @@ int main()
                     "capstone slots have a passive");
                 check(it != nodes.end() && it->maxRank == 5,
                     "capstone passive has five ranks");
+                check(it != nodes.end() &&
+                          std::popcount(it->prerequisite) == 2,
+                    "capstone requires both fork nodes");
             }
             std::cout << KindText(kind) << '/' << SexText(sex) << ": "
                       << count << " nodes, " << maxRanks << " max ranks\n";
         }
     }
 
-    const auto findNode = [&](Kind a_kind, NodeSex a_sex, int a_slot) {
-        for (const auto& node : nodes) {
-            if (node.kind == a_kind && node.sex == a_sex &&
-                node.slot == a_slot) {
-                return &node;
-            }
-        }
-        return static_cast<const NodeInfo*>(nullptr);
-    };
     const auto* mortalYield = findNode(Kind::Mortal, NodeSex::Female, 1);
     const auto* vampireYield = findNode(Kind::Vampire, NodeSex::Female, 1);
     const auto* werewolfYield = findNode(Kind::Werewolf, NodeSex::Female, 1);

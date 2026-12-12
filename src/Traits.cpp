@@ -1124,6 +1124,8 @@ namespace OME::Traits
             return kMilky;
         case Bloodline::Passive::MerchantFavor:
             return kSilverTongue;
+        case Bloodline::Passive::Extraction:
+            return kEnduring;
         default:
             return kNone;
         }
