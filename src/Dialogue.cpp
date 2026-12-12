@@ -33,6 +33,10 @@
 #include <RE/S/SendHUDMessage.h>
 #include <RE/T/TESDataHandler.h>
 #include <RE/T/TESForm.h>
+#include <RE/T/TESFurniture.h>
+#include <RE/T/TESGlobal.h>
+#include <RE/T/TESObjectCELL.h>
+#include <RE/T/TESObjectMISC.h>
 #include <RE/T/TESQuest.h>
 #include <RE/U/UI.h>
 #include <RE/U/UIDepthPriority.h>
@@ -287,6 +291,80 @@ namespace OME::Dialogue
         SKSE::log::info("OME: dialogue best-sale check passed ({}%) buyer={:08X} sold={}",
             chance, buyerId, sold);
         return sold;
+    }
+
+    bool RentRoom(RE::Actor* a_innkeeper)
+    {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (!player || !a_innkeeper || a_innkeeper == player) {
+            return false;
+        }
+
+        auto* costForm = RE::TESForm::LookupByID(0x0009CC98);
+        auto* costGlobal = costForm ? costForm->As<RE::TESGlobal>() : nullptr;
+        const int cost = costGlobal ?
+            (std::max)(0, static_cast<int>(costGlobal->value)) : 10;
+
+        auto* goldForm = RE::TESForm::LookupByID(0x0000000F);
+        auto* gold = goldForm ? goldForm->As<RE::TESObjectMISC>() : nullptr;
+        if (!gold) {
+            return false;
+        }
+        if (player->GetItemCount(gold) < cost) {
+            const auto text = OME::Locale::Get("dialogue.rentNoGold");
+            RE::SendHUDMessage::ShowHUDMessage(
+                text.empty() || text == "dialogue.rentNoGold" ?
+                    "You don't have enough gold for a room." : text.c_str(),
+                nullptr, false);
+            return false;
+        }
+
+        RE::TESObjectREFR* bed = nullptr;
+        if (auto* cell = player->GetParentCell()) {
+            float best = 2500.0f;
+            cell->ForEachReferenceInRange(player->GetPosition(), 2500.0f,
+                [&](RE::TESObjectREFR* a_ref) {
+                    if (!a_ref) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    auto* base = a_ref->GetBaseObject();
+                    auto* furniture =
+                        base ? base->As<RE::TESFurniture>() : nullptr;
+                    if (!furniture || !furniture->furnFlags.any(
+                            RE::TESFurniture::ActiveMarker::kCanSleep)) {
+                        return RE::BSContainer::ForEachResult::kContinue;
+                    }
+                    const auto distance = a_ref->GetDistance(player);
+                    if (distance < best) {
+                        best = distance;
+                        bed = a_ref;
+                    }
+                    return RE::BSContainer::ForEachResult::kContinue;
+                });
+        }
+
+        if (!bed) {
+            const auto text = OME::Locale::Get("dialogue.rentNoBed");
+            RE::SendHUDMessage::ShowHUDMessage(
+                text.empty() || text == "dialogue.rentNoBed" ?
+                    "There is no bed available here." : text.c_str(),
+                nullptr, false);
+            return false;
+        }
+
+        bed->SetOwner(player->GetActorBase());
+        (void)player->RemoveItem(gold, cost, RE::ITEM_REMOVE_REASON::kRemove,
+            nullptr, nullptr);
+
+        const auto text = OME::Locale::Get("dialogue.rentRoom");
+        RE::SendHUDMessage::ShowHUDMessage(
+            text.empty() || text == "dialogue.rentRoom" ?
+                "You rent a room for the night." : text.c_str(),
+            nullptr, false);
+        SKSE::log::info(
+            "OME: rented room from {:08X} for {} gold (bed {:08X})",
+            a_innkeeper->GetFormID(), cost, bed->GetFormID());
+        return true;
     }
 
     int DenseChance(RE::Actor* a_target)

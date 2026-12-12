@@ -1,8 +1,0 @@
-FormKey: 0035D1:OMilkEconomy.esp
-EditorID: OME_NpcMaidBranch
-FormVersion: 34
-Quest: 0035AE:OMilkEconomy.esp
-Category: Player
-Flags:
-- TopLevel
-StartingTopic: 0035D2:OMilkEconomy.esp

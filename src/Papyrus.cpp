@@ -634,6 +634,12 @@ namespace
         return OME::Dialogue::ProposeBestSale(a_buyer);
     }
 
+    // Native: Bool DialogueRentRoom(Actor akInnkeeper)
+    bool Native_DialogueRentRoom(RE::StaticFunctionTag*, RE::Actor* a_innkeeper)
+    {
+        return OME::Dialogue::RentRoom(a_innkeeper);
+    }
+
     // Native: Bool DialogueStartMilking(Actor akTarget, Bool abPlayerIsSource)
     bool Native_DialogueStartMilking(
         RE::StaticFunctionTag*, RE::Actor* a_target, bool a_playerIsSource)
@@ -1521,6 +1527,7 @@ namespace OME::Papyrus
         a_vm->RegisterFunction("DialogueMilkingCheck", "OMilkEconomyNative", Native_DialogueMilkingCheck);
         a_vm->RegisterFunction("DialogueSellMilk", "OMilkEconomyNative", Native_DialogueSellMilk);
         a_vm->RegisterFunction("DialogueSellBestMilk", "OMilkEconomyNative", Native_DialogueSellBestMilk);
+        a_vm->RegisterFunction("DialogueRentRoom", "OMilkEconomyNative", Native_DialogueRentRoom);
         a_vm->RegisterFunction("DialogueStartMilking", "OMilkEconomyNative", Native_DialogueStartMilking);
         a_vm->RegisterFunction("GetConsentModifier", "OMilkEconomyNative", Native_GetConsentModifier);
         a_vm->RegisterFunction("SetMilkedRecentlyDebug", "OMilkEconomyNative", Native_SetMilkedRecentlyDebug);

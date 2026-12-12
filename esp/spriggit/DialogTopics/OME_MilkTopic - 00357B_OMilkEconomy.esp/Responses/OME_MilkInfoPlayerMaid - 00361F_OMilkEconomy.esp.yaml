@@ -1,0 +1,40 @@
+FormKey: 00361F:OMilkEconomy.esp
+EditorID: OME_MilkInfoPlayerMaid
+Flags: {}
+Responses:
+- ResponseNumber: 1
+  Unknown2: 0x000000
+  Unknown3: 0x000000
+  Text:
+    TargetLanguage: English
+    Value: Milk? Aye. What do you need?
+  ScriptNotes: ''
+  Edits: ''
+Conditions:
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 00356F:OMilkEconomy.esp
+    RunOnType: Reference
+    Reference: 000014:Skyrim.esm
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: IsChildConditionData
+    RunOnType: Subject
+  ComparisonValue: 0
+LinkTo:
+- 003580:OMilkEconomy.esp
+- 003596:OMilkEconomy.esp
+- 003590:OMilkEconomy.esp
+- 003591:OMilkEconomy.esp
+- 003592:OMilkEconomy.esp
+- 0035CF:OMilkEconomy.esp
+- 0035D2:OMilkEconomy.esp
+- 0035E9:OMilkEconomy.esp
+- 0035EF:OMilkEconomy.esp
+- 0035EC:OMilkEconomy.esp
+- 0035DD:OMilkEconomy.esp
+- 0035E6:OMilkEconomy.esp

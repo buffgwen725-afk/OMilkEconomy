@@ -1,8 +1,0 @@
-FormKey: 0035CE:OMilkEconomy.esp
-EditorID: OME_MaidReactionBranch
-FormVersion: 34
-Quest: 0035AE:OMilkEconomy.esp
-Category: Player
-Flags:
-- TopLevel
-StartingTopic: 0035CF:OMilkEconomy.esp

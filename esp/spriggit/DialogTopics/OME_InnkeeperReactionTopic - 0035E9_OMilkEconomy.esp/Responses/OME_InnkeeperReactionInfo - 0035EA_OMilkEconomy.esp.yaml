@@ -1,5 +1,15 @@
 FormKey: 0035EA:OMilkEconomy.esp
 EditorID: OME_InnkeeperReactionInfo
+VirtualMachineAdapter:
+  Scripts:
+  - Name: OME_TIF_InnkeeperReaction
+  ScriptFragments:
+    MutagenObjectType: ScriptFragments
+    FileName: OME_TIF_InnkeeperReaction
+    OnEnd:
+      ExtraBindDataVersion: 1
+      ScriptName: OME_TIF_InnkeeperReaction
+      FragmentName: Fragment_0
 Flags: {}
 Responses:
 - ResponseNumber: 1

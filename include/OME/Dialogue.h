@@ -31,6 +31,9 @@ namespace OME::Dialogue
     bool ProposeSale(RE::Actor* a_buyer, RE::AlchemyItem* a_jar, std::int32_t a_count);
     bool ProposeBestSale(RE::Actor* a_buyer);
 
+    // Rents a room from the innkeeper: charges RoomCost and assigns a bed.
+    bool RentRoom(RE::Actor* a_innkeeper);
+
     // Administer a Dense jar to an NPC by conversation. Dense is the
     // triple-potency fluid; it never converts instantly. On success the NPC
     // drinks the jar and receives the OME Dense dose + OSL arousal.
