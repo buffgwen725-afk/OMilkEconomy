@@ -24,7 +24,7 @@
                        "semenRateEqualsCapacity":  true,
                        "semenLimitGainUnitsPerLiterProduced":  1.58,
                         "futaProductionMultiplier":  0.5,
-                       "initialMilkMaidPercent":  5,
+                       "initialMilkMaidPercent":  8,
                        "initialMilkMaidSkipProtected":  true,
                        "npcUpdateIntervalHours":  1.0,
                        "npcCatchupMaxPerTick":  2,

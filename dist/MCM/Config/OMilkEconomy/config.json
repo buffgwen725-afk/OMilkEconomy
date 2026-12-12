@@ -168,14 +168,14 @@
           "id": "iInitialMilkMaidPercent:Production",
           "text": "Initial Milk Maid chance",
           "type": "slider",
-          "help": "Percentage chance per eligible NPC. Rolled on a new game and when a new cell loads; 5% can select nobody in a small area.",
+          "help": "Percentage chance per eligible NPC. Rolled on a new game and when a new cell loads; 8% can select nobody in a small area.",
           "valueOptions": {
             "min": 0,
             "max": 100,
             "step": 1,
             "formatString": "{0:0.##}%",
             "sourceType": "ModSettingInt",
-            "defaultValue": 5
+            "defaultValue": 8
           }
         },
         {

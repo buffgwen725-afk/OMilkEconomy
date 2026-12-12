@@ -49,7 +49,7 @@ namespace OME
             // keeps their combined output in line with a single-fluid producer
             // (0.5 = half milk + half semen, same total litres).
             double               futaProductionMultiplier{ 0.5 };
-            int                  initialMilkMaidPercent{ 5 };
+            int                  initialMilkMaidPercent{ 8 };
             // Random NPC Milk Maid roll: skip essential/protected/unique/
             // teammate NPCs by default. Disable to include them; rules always
             // bypass this check.

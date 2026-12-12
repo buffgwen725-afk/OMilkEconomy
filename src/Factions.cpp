@@ -1280,24 +1280,13 @@ namespace OME::Factions
         }
         OME::State::ClearMilkMaidRolls();
 
-        if (auto* lists = RE::ProcessLists::GetSingleton()) {
-            lists->ForAllActors([](RE::Actor* a_actor) {
-                if (a_actor) {
-                    SyncActor(a_actor);
-                }
-                return RE::BSContainer::ForEachResult::kContinue;
-            });
-        }
-
-        int selected = 0;
-        for (const auto& roll : OME::State::MilkMaidRolls()) {
-            if (roll.selected) {
-                ++selected;
-            }
-        }
-        SKSE::log::info("OME: initial Milk Maid reroll selected {}", selected);
+        // Re-roll the current cell immediately so the starting-cell guarantee
+        // still applies, then fill the rest of the world in chunks.
+        g_startingCellEnsured.store(false, std::memory_order_release);
+        OnCellLoaded();
+        SKSE::log::info("OME: initial Milk Maid reroll queued");
         StartGlobalInitialRoll();
-        return selected;
+        return 0;
     }
 
     void MarkDeceived(RE::Actor* a_actor)
