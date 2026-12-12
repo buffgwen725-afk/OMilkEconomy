@@ -911,6 +911,7 @@ namespace OME::Management
                 a_state.managedCutTalkUntil = 0.0;
             });
         SKSE::log::info("OME: management recruited {:08X}", a_actor->GetFormID());
+        OME::Factions::SetManaged(a_actor, true);
         OME::Factions::SetPaymentRefused(a_actor, false);
         OME::Factions::SyncCut(a_actor);
         return true;
@@ -1666,6 +1667,7 @@ namespace OME::Management
                 a_state.managedWorkTalkUntil = 0.0;
             });
         if (auto* actor = RE::TESForm::LookupByID<RE::Actor>(a_formID)) {
+            OME::Factions::SetManaged(actor, false);
             OME::Factions::SetPaymentRefused(actor, false);
             OME::Factions::SyncCut(actor);
             OME::NpcTree::AutoAllocate(actor);
@@ -1752,6 +1754,153 @@ namespace OME::Management
         }
     }
 
+    std::atomic<bool>  g_managePending{ false };
+    RE::FormID         g_manageActorID{ 0 };
+    std::uint8_t       g_manageAction{ 0 };  // 0 assign, 1 collect
+
+    void ManageMessageCallback(std::uint8_t a_button)
+    {
+        const auto actorID = g_manageActorID;
+        const auto action = g_manageAction;
+        g_managePending.store(false, std::memory_order_release);
+        g_manageActorID = 0;
+
+        auto* form = actorID != 0 ? RE::TESForm::LookupByID(actorID) : nullptr;
+        auto* actor = form ? form->As<RE::Actor>() : nullptr;
+        if (!actor || a_button != 0) {
+            return;
+        }
+        const auto state = OME::State::Find(actor->GetFormID());
+        if (!state || !state->managedByPlayer) {
+            return;
+        }
+        const auto name = DisplayName(actor);
+        if (action == 0) {
+            auto* player = RE::PlayerCharacter::GetSingleton();
+            const auto location = IsFollower(actor) && player ?
+                                      LocationName(player) :
+                                      LocationName(actor);
+            if (Assign(actor, location)) {
+                Notify(std::format("{} is now working in {}.", name, location));
+            } else {
+                Notify("She cannot be assigned right now.");
+            }
+            return;
+        }
+        const auto outcome = TryCollect(actor);
+        if (outcome.result == CollectResult::Paid) {
+            Notify(std::format(
+                "Collected {} gold from {} ({}, milk {:.0f}%).", outcome.gold,
+                name, state->managedLocation, MilkPercent(actor)));
+        } else if (outcome.result == CollectResult::Refused) {
+            return;
+        } else {
+            Notify(std::format(
+                "{} has no earnings yet ({}, milk {:.0f}%).", name,
+                state->managedLocation, MilkPercent(actor)));
+        }
+    }
+
+    [[nodiscard]] bool CreateManageBox(const std::string& a_text,
+        const std::array<std::string, 2>& a_buttons, int a_buttonCount)
+    {
+        constexpr auto warning = RE::WARNING_TYPES::kInGameMessage;
+        constexpr auto depth = RE::UI_DEPTH_PRIORITY::kMessage;
+        auto* callback = &ManageMessageCallback;
+        switch (a_buttonCount) {
+        case 1:
+            return RE::MessageBoxMenu::Create(a_text.c_str(), callback, 0,
+                warning, depth, a_buttons[0].c_str());
+        case 2:
+            return RE::MessageBoxMenu::Create(a_text.c_str(), callback, 0,
+                warning, depth, a_buttons[0].c_str(), a_buttons[1].c_str());
+        default:
+            return false;
+        }
+    }
+
+    [[nodiscard]] bool OpenManageMenu(RE::Actor* a_actor)
+    {
+        if (!a_actor) {
+            return false;
+        }
+        if (g_managePending.exchange(true, std::memory_order_acq_rel)) {
+            return true;
+        }
+        const auto state = OME::State::Find(a_actor->GetFormID());
+        if (!state || !state->managedByPlayer) {
+            g_managePending.store(false, std::memory_order_release);
+            return false;
+        }
+
+        std::array<std::string, 2> buttons;
+        int optionCount = 0;
+        if (state->managedLocation.empty()) {
+            buttons[optionCount++] = "Assign her to work here.";
+            g_manageAction = 0;
+        } else {
+            buttons[optionCount++] = "Collect earnings.";
+            g_manageAction = 1;
+        }
+        buttons[optionCount++] = "Not now.";
+
+        const auto name = DisplayName(a_actor);
+        const auto text = std::format("What do you need from {}?", name);
+        g_manageActorID = a_actor->GetFormID();
+        if (!CreateManageBox(text, buttons, optionCount)) {
+            g_managePending.store(false, std::memory_order_release);
+            g_manageActorID = 0;
+            return false;
+        }
+        return true;
+    }
+
+    bool RecruitMilkMaid(RE::Actor* a_actor)
+    {
+        if (!OME::Features::SecondaryEnabled() ||
+            !IsValidManagedTarget(a_actor)) {
+            return false;
+        }
+        const auto state = OME::State::Find(a_actor->GetFormID());
+        if (!state || !state->isMilkMaid) {
+            Notify("She must be a Milk Maid first.");
+            return false;
+        }
+        if (state->managedByPlayer) {
+            Notify("She already works for you.");
+            return false;
+        }
+
+        const auto now = OME::State::CurrentGameTime();
+        const auto name = DisplayName(a_actor);
+        if (now < state->managedRefusedUntil) {
+            Notify(std::format(
+                "{} is still upset about the last refusal.", name));
+            return false;
+        }
+
+        const int recruitDc = state->deceivedConversion ? 50 : 75;
+        const int recruitFallback = state->deceivedConversion ? 80 : 60;
+        if (!SkillCheck(
+                static_cast<int>(OME::VanillaSkills::Skill::Speech),
+                recruitDc, recruitFallback)) {
+            MarkRefused(a_actor->GetFormID(), now);
+            Notify(std::format(
+                "{} (milk {:.0f}%) refuses to work for you.", name,
+                MilkPercent(a_actor)));
+            return false;
+        }
+        if (!Recruit(a_actor)) {
+            Notify("She cannot be recruited right now.");
+            return false;
+        }
+        Notify(std::format(
+            "{} (milk {:.0f}%) agrees to work for you{}. Talk again to assign her.",
+            name, MilkPercent(a_actor),
+            state->deceivedConversion ? ", still off balance from the trick" : ""));
+        return true;
+    }
+
     void Interact(RE::Actor* a_actor)
     {
         if (!OME::Features::SecondaryEnabled()) {
@@ -1773,69 +1922,11 @@ namespace OME::Management
             Notify("She must be a Milk Maid first.");
             return;
         }
-
-        const auto now = OME::State::CurrentGameTime();
-        const auto name = DisplayName(a_actor);
-        if (now < state->managedRefusedUntil) {
-            Notify(std::format(
-                "{} is still upset about the last refusal.", name));
-            return;
-        }
-
-        const auto milk = MilkPercent(a_actor);
         if (!state->managedByPlayer) {
-            // If the player tricked her into the Dense drink that eventually
-            // converted her, she is easier to recruit (DC 50 instead of 75).
-            const int recruitDc = state->deceivedConversion ? 50 : 75;
-            const int recruitFallback = state->deceivedConversion ? 80 : 60;
-            const bool ok = SkillCheck(
-                static_cast<int>(OME::VanillaSkills::Skill::Speech),
-                recruitDc, recruitFallback);
-            if (!ok) {
-                MarkRefused(a_actor->GetFormID(), now);
-                Notify(std::format(
-                    "{} (milk {:.0f}%) refuses to work for you.", name, milk));
-                return;
-            }
-            if (!Recruit(a_actor)) {
-                Notify("She cannot be recruited right now.");
-                return;
-            }
-            Notify(std::format(
-                "{} (milk {:.0f}%) agrees to work for you{}. Talk again to assign her.",
-                name, milk,
-                state->deceivedConversion ? ", still off balance from the trick" : ""));
+            Notify("She isn't working for you yet.");
             return;
         }
-
-        if (state->managedLocation.empty()) {
-            auto* player = RE::PlayerCharacter::GetSingleton();
-            const auto location = IsFollower(a_actor) && player ?
-                                      LocationName(player) :
-                                      LocationName(a_actor);
-            if (OpenAssignMenu(a_actor, location)) {
-                return;
-            }
-            if (Assign(a_actor, location)) {
-                Notify(std::format("{} is now working in {}.", name, location));
-            } else {
-                Notify("She cannot be assigned right now.");
-            }
-            return;
-        }
-
-        const auto outcome = TryCollect(a_actor);
-        if (outcome.result == CollectResult::Paid) {
-            Notify(std::format(
-                "Collected {} gold from {} ({}, milk {:.0f}%).", outcome.gold,
-                name, state->managedLocation, milk));
-        } else if (outcome.result == CollectResult::Refused) {
-            return;
-        } else {
-            Notify(std::format(
-                "{} has no earnings yet ({}, milk {:.0f}%).", name,
-                state->managedLocation, milk));
-        }
+        (void)OpenManageMenu(a_actor);
     }
 }
 

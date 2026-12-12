@@ -599,7 +599,15 @@ namespace
         return OME::Dialogue::SaleChance(a_buyer);
     }
 
-    // Native: Bool ManageMilkMaid(Actor akSpeaker) - staged management.
+    // Native: Bool RecruitMilkMaid(Actor akActor) - Speech check + recruit.
+    bool Native_RecruitMilkMaid(RE::StaticFunctionTag*, RE::Actor* a_actor)
+    {
+        return OME::Management::RecruitMilkMaid(a_actor);
+    }
+
+
+
+    // Native: Bool ManageMilkMaid(Actor akSpeaker) - assigned-maid submenu.
     bool Native_ManageMilkMaid(RE::StaticFunctionTag*, RE::Actor* a_actor)
     {
         OME::Management::Interact(a_actor);
@@ -1516,6 +1524,7 @@ namespace OME::Papyrus
         a_vm->RegisterFunction("IsMilkSource", "OMilkEconomyNative", Native_IsMilkSource);
         a_vm->RegisterFunction("GetMilkingChance", "OMilkEconomyNative", Native_GetMilkingChance);
         a_vm->RegisterFunction("GetSaleChance", "OMilkEconomyNative", Native_GetSaleChance);
+        a_vm->RegisterFunction("RecruitMilkMaid", "OMilkEconomyNative", Native_RecruitMilkMaid);
         a_vm->RegisterFunction("ManageMilkMaid", "OMilkEconomyNative", Native_ManageMilkMaid);
         a_vm->RegisterFunction("CureMilkMaid", "OMilkEconomyNative", Native_CureMilkMaid);
         a_vm->RegisterFunction("DialogueMilkingCheck", "OMilkEconomyNative", Native_DialogueMilkingCheck);

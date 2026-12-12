@@ -1,9 +1,0 @@
-FormKey: 0035EC:OMilkEconomy.esp
-EditorID: OME_DenseReactionTopic
-Name:
-  TargetLanguage: English
-  Value: "You've got the strong stuff."
-Priority: 20
-Branch: 00357F:OMilkEconomy.esp
-Quest: 003560:OMilkEconomy.esp
-SubtypeName: CUST

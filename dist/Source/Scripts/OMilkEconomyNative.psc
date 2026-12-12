@@ -122,7 +122,9 @@ Bool Function IsMilkSource(Actor akActor) Global Native
 Int Function GetMilkingChance(Actor akTarget, Bool abPlayerIsSource) Global Native
 Int Function GetSaleChance(Actor akBuyer) Global Native
 ; --- Management (#7) ------------------------------------------------------
-; Staged interaction with the current Milk Maid: recruit -> assign -> collect.
+; Recruits an existing Milk Maid into the player's management roster.
+Bool Function RecruitMilkMaid(Actor akActor) Global Native
+; Staged interaction with a recruited Milk Maid: assign -> collect.
 Bool Function ManageMilkMaid(Actor akActor) Global Native
 ; Removes Milk Maid status, factions and management contract; totals and
 ; permanent morphs remain.

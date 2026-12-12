@@ -1,14 +1,14 @@
-FormKey: 0035D0:OMilkEconomy.esp
-EditorID: OME_MaidReactionInfo
+FormKey: 003622:OMilkEconomy.esp
+EditorID: OME_RecruitInfo
 VirtualMachineAdapter:
   Scripts:
-  - Name: OME_TIF_Reaction
+  - Name: OME_TIF_Recruit
   ScriptFragments:
     MutagenObjectType: ScriptFragments
-    FileName: OME_TIF_Reaction
+    FileName: OME_TIF_Recruit
     OnEnd:
       ExtraBindDataVersion: 1
-      ScriptName: OME_TIF_Reaction
+      ScriptName: OME_TIF_Recruit
       FragmentName: Fragment_0
 Flags: {}
 Responses:
@@ -17,35 +17,24 @@ Responses:
   Unknown3: 0x000000
   Text:
     TargetLanguage: English
-    Value: "Aye. It clings to you. The city pays well for what you carry."
+    Value: Work? I suppose I could use the coin.
   ScriptNotes: ''
   Edits: ''
 Conditions:
 - MutagenObjectType: ConditionFloat
-  CompareOperator: EqualTo
   Data:
     MutagenObjectType: GetInFactionConditionData
     Faction: 00356F:OMilkEconomy.esp
-    RunOnType: Reference
-    Reference: 000014:Skyrim.esm
   ComparisonValue: 1
 - MutagenObjectType: ConditionFloat
   CompareOperator: EqualTo
   Data:
-    MutagenObjectType: HasKeywordConditionData
-    Keyword: 013794:Skyrim.esm
-    RunOnType: Subject
-  ComparisonValue: 1
+    MutagenObjectType: GetInFactionConditionData
+    Faction: 003620:OMilkEconomy.esp
+  ComparisonValue: 0
 - MutagenObjectType: ConditionFloat
   CompareOperator: EqualTo
   Data:
     MutagenObjectType: IsChildConditionData
     RunOnType: Subject
   ComparisonValue: 0
-LinkTo:
-- 003580:OMilkEconomy.esp
-- 003596:OMilkEconomy.esp
-- 003590:OMilkEconomy.esp
-- 003591:OMilkEconomy.esp
-- 003592:OMilkEconomy.esp
-

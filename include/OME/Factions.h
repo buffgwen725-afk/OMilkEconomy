@@ -67,6 +67,9 @@ namespace OME::Factions
     // Contract refusal marker: added when a managed maid refuses to hand over
     // the player's cut; the refusal dialogue topics require it.
     void SetPaymentRefused(RE::Actor* a_actor, bool a_present);
+    // Mirrors the state managedByPlayer flag into OME_Managed for dialogue
+    // conditions (recruit vs. manage).
+    void SetManaged(RE::Actor* a_actor, bool a_managed);
     [[nodiscard]] bool IsPaymentRefused(RE::Actor* a_actor);
     // "About my cut..." availability: managed, pending gold > 0 and the
     // collection-talk cooldown expired. New sales clear the cooldown.

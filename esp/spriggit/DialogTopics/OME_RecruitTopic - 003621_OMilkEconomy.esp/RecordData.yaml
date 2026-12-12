@@ -1,9 +1,9 @@
-FormKey: 0035E6:OMilkEconomy.esp
-EditorID: OME_GuardReactionTopic
+FormKey: 003621:OMilkEconomy.esp
+EditorID: OME_RecruitTopic
 Name:
   TargetLanguage: English
-  Value: "Is there a problem?"
-Priority: 21
+  Value: I have work for you.
+Priority: 25
 Branch: 00357F:OMilkEconomy.esp
 Quest: 003560:OMilkEconomy.esp
 SubtypeName: CUST

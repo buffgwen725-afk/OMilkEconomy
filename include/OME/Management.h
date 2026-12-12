@@ -250,8 +250,8 @@ namespace OME::Management
     [[nodiscard]] double PlayerShareFraction(std::uint32_t a_qualityTier,
         std::uint64_t a_traits = 0, double a_treeShare = 0.0);
 
-    // Dialogue entry point: staged recruit -> assign -> collect. Assignment
-    // opens a stat-gated approach menu; every approach assigns the maid to
-    // her current location (followers may use the player's location).
+    // Dialogue entry point for an unrecruited Milk Maid: Speech check + Recruit.
+    bool RecruitMilkMaid(RE::Actor* a_actor);
+    // Dialogue entry point for a recruited Milk Maid: assign/collect submenu.
     void Interact(RE::Actor* a_actor);
 }

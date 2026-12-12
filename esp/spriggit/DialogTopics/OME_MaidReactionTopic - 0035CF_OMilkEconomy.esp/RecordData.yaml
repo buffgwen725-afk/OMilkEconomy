@@ -1,9 +1,0 @@
-FormKey: 0035CF:OMilkEconomy.esp
-EditorID: OME_MaidReactionTopic
-Name:
-  TargetLanguage: English
-  Value: "You can smell it on me, can't you?"
-Priority: 30
-Branch: 00357F:OMilkEconomy.esp
-Quest: 003560:OMilkEconomy.esp
-SubtypeName: CUST

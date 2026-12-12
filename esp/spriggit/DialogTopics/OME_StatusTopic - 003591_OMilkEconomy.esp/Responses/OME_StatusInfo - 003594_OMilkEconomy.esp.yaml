@@ -33,6 +33,12 @@ Conditions:
   CompareOperator: EqualTo
   Data:
     MutagenObjectType: GetInFactionConditionData
+    Faction: 003620:OMilkEconomy.esp
+  ComparisonValue: 1
+- MutagenObjectType: ConditionFloat
+  CompareOperator: EqualTo
+  Data:
+    MutagenObjectType: GetInFactionConditionData
     Faction: 003598:OMilkEconomy.esp
   ComparisonValue: 0
 - MutagenObjectType: ConditionFloat

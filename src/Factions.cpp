@@ -73,6 +73,7 @@ namespace
     constexpr std::uint32_t    kHasCut{ 0x35B3 };
     constexpr std::uint32_t    kCollectPaid{ 0x35B4 };
     constexpr std::uint32_t    kWorkReady{ 0x35B9 };
+    constexpr std::uint32_t    kManaged{ 0x3620 };
 
     struct FutaCacheEntry
     {
@@ -105,6 +106,7 @@ namespace
     RE::TESFaction*   g_hasCut{ nullptr };
     RE::TESFaction*   g_collectPaid{ nullptr };
     RE::TESFaction*   g_workReady{ nullptr };
+    RE::TESFaction*   g_managed{ nullptr };
     RE::TESObjectARMO* g_trxFutaArmor{ nullptr };
     RE::BGSKeyword*    g_tngPenisKeyword{ nullptr };
     RE::BGSKeyword*    g_tngFemaleAddonKeyword{ nullptr };
@@ -368,7 +370,7 @@ namespace
     {
         const bool hadFactions =
             g_base && g_female && g_futa && g_pregnant && g_male && g_deceived &&
-            g_hasCut && g_collectPaid && g_workReady;
+            g_hasCut && g_collectPaid && g_workReady && g_managed;
         if (hadFactions && g_anatomyLookupDone) {
             return true;
         }
@@ -389,6 +391,7 @@ namespace
             kCollectPaid, kPluginName);
         g_workReady = data->LookupForm<RE::TESFaction>(
             kWorkReady, kPluginName);
+        g_managed = data->LookupForm<RE::TESFaction>(kManaged, kPluginName);
 
         // Futa anatomy detection is addon-independent: TNG exposes generic
         // keywords on every female addon (including TRX and custom ones), so
@@ -424,8 +427,8 @@ namespace
         }
 
         if (!g_base || !g_female || !g_futa || !g_pregnant || !g_male ||
-            !g_deceived) {
-            SKSE::log::warn("OME factions: Milk Maid/Pregnant/Deceived factions not resolved in {}",
+            !g_deceived || !g_managed) {
+            SKSE::log::warn("OME factions: Milk Maid/Pregnant/Deceived/Managed factions not resolved in {}",
                 kPluginName);
             return false;
         }
@@ -940,6 +943,13 @@ namespace OME::Factions
     OME::Traits::RollContext TraitRollContext(RE::Actor* a_actor)
     {
         OME::Traits::RollContext context;
+        // The player/NPC can be half-constructed during a load or a
+        // conversion: the primary vtable or the ActorValueOwner vtable may
+        // still be null. Field reads are safe; virtual calls are not.
+        if (!a_actor ||
+            *reinterpret_cast<const void* const*>(a_actor) == nullptr) {
+            return context;
+        }
         context.bloodline = OME::Bloodline::DetectKind(a_actor);
         context.race = OME::Bloodline::DetectRace(a_actor);
         const bool player = a_actor->IsPlayerRef();
@@ -950,25 +960,40 @@ namespace OME::Factions
             context.weight = (std::clamp)(
                 static_cast<float>(npc->weight) / 100.0f, 0.0f, 1.0f);
         }
-        const auto value = [a_actor](RE::ActorValue a_actorValue) {
-            return a_actor->GetActorValue(a_actorValue);
-        };
-        context.speech = (std::clamp)(
-            value(RE::ActorValue::kSpeech) / 100.0f, 0.0f, 1.0f);
-        const float aggression = (std::clamp)(
-            value(RE::ActorValue::kAggression) / 3.0f, 0.0f, 1.0f);
-        const float confidence = (std::clamp)(
-            value(RE::ActorValue::kConfidence) / 4.0f, 0.0f, 1.0f);
-        const float morality = (std::clamp)(
-            value(RE::ActorValue::kMorality) / 3.0f, 0.0f, 1.0f);
-        const float assistance = (std::clamp)(
-            value(RE::ActorValue::kAssistance) / 2.0f, 0.0f, 1.0f);
-        // The player has no AI aggression/confidence/morality personality;
-        // use a neutral profile so only Speech and body build shape the roll.
-        context.boldness =
-            player ? 0.5f : (aggression + confidence) * 0.5f;
-        context.morality =
-            player ? 0.5f : (morality + assistance) * 0.5f;
+        // Some converted actors are synced before the engine has finished
+        // building their ActorValueOwner subobject (off-screen or just-loaded
+        // references). Reading through a null vtable would crash the game;
+        // fall back to the neutral 0.5 defaults instead.
+        const auto* actorValues =
+            a_actor ? a_actor->AsActorValueOwner() : nullptr;
+        const bool hasActorValues = actorValues &&
+            *reinterpret_cast<const void* const*>(actorValues) != nullptr;
+        if (hasActorValues) {
+            const auto value = [actorValues](RE::ActorValue a_actorValue) {
+                return actorValues->GetActorValue(a_actorValue);
+            };
+            context.speech = (std::clamp)(
+                value(RE::ActorValue::kSpeech) / 100.0f, 0.0f, 1.0f);
+            const float aggression = (std::clamp)(
+                value(RE::ActorValue::kAggression) / 3.0f, 0.0f, 1.0f);
+            const float confidence = (std::clamp)(
+                value(RE::ActorValue::kConfidence) / 4.0f, 0.0f, 1.0f);
+            const float morality = (std::clamp)(
+                value(RE::ActorValue::kMorality) / 3.0f, 0.0f, 1.0f);
+            const float assistance = (std::clamp)(
+                value(RE::ActorValue::kAssistance) / 2.0f, 0.0f, 1.0f);
+            // The player has no AI aggression/confidence/morality personality;
+            // use a neutral profile so only Speech and body build shape the roll.
+            context.boldness =
+                player ? 0.5f : (aggression + confidence) * 0.5f;
+            context.morality =
+                player ? 0.5f : (morality + assistance) * 0.5f;
+        } else {
+            SKSE::log::warn(
+                "OME: trait roll for {:08X}: actor values unavailable; "
+                "using neutral personality",
+                a_actor ? a_actor->GetFormID() : 0);
+        }
         return context;
     }
 
@@ -993,9 +1018,16 @@ namespace OME::Factions
 
         const auto actorID = a_actor->GetFormID();
         const auto state = OME::State::Find(actorID);
+        if (g_managed) {
+            SetFaction(a_actor, g_managed,
+                state && state->managedByPlayer);
+        }
         const bool permanent = state && state->isMilkMaid;
         std::uint64_t traits = state ? state->traits : 0;
         if (permanent && traits == 0) {
+            SKSE::log::info(
+                "OME: rolling traits for {:08X} (player={}, 3d={})",
+                actorID, a_actor->IsPlayerRef(), a_actor->Is3DLoaded());
             const auto context = TraitRollContext(a_actor);
             const auto rolled = OME::Traits::Roll(actorID, context);
             OME::State::Mutate(actorID,
@@ -1242,6 +1274,14 @@ namespace OME::Factions
             return;
         }
         SetFaction(a_actor, g_paymentRefused, a_present);
+    }
+
+    void SetManaged(RE::Actor* a_actor, bool a_managed)
+    {
+        if (!a_actor || !Resolve() || !g_managed) {
+            return;
+        }
+        SetFaction(a_actor, g_managed, a_managed);
     }
 
     bool IsPaymentRefused(RE::Actor* a_actor)
