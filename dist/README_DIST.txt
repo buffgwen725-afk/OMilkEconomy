@@ -120,7 +120,9 @@ Install via FOMOD zip or manually:
   the PC is not left traitless when the Milk Maid state is gained through milk,
   a scene or a forced conversion. Traits persist per save and modify
   production, quality, the player's sale share and/or the OME morph layer;
-  Magelight > Maids/Codex, `ShowMilkStatus` and the API expose them.
+  Magelight > Maids/Codex, `ShowMilkStatus` and the API expose them. Hovering a
+  player or maid trait chip/name in Magelight opens the full trait card with
+  its rarity, origin and description.
   - Production/social: Abundant +25% production/+10% milk weight; Sweet +20%
     quality/+5 consent; Fragile -15% production/+30% quality/+10 milking
     chance; Charismatic +10 share/+5 consent; Volatile +40% production/-15%

@@ -137,6 +137,8 @@
   .maid-name { color:var(--gold); font-size:15px; white-space:nowrap;
     overflow:hidden; text-overflow:ellipsis; }
   .maid-meta { color:var(--muted); font-size:11px; }
+  .maid-traits { line-height:1.6; }
+  .maid-traits .trait-link { white-space:nowrap; }
   .maid-summary { color:var(--text); font-size:11.5px; }
   .maid-actions { display:flex; gap:5px; flex-wrap:wrap; margin-top:3px; }
   .maid-actions button { padding:3px 7px; font-size:11px; }
@@ -157,6 +159,19 @@
   .toast { position:fixed; right:18px; bottom:16px; background:var(--panel2);
     border:1px solid var(--border); border-radius:6px; padding:7px 12px;
     color:var(--text); display:none; z-index:30; }
+  .trait-tooltip { position:fixed; z-index:18; display:none; width:min(340px,88vw);
+    pointer-events:none; visibility:hidden;
+    filter:drop-shadow(0 12px 28px rgba(0,0,0,.55)); }
+  .trait-tooltip.open { display:block; }
+  .trait-tooltip .trait-card { padding:11px 13px; background:rgba(9,11,16,.97);
+    border-color:rgba(215,180,106,.45); }
+  .trait-tooltip .trait-name { font-size:14px; }
+  .trait-tooltip .trait-tags { margin:3px 0 6px; }
+  .trait-tooltip .trait-desc { font-size:12px; line-height:1.45; }
+  .trait-chip { cursor:help; }
+  .trait-chip:hover { border-color:var(--gold); color:#fff; }
+  .trait-link { cursor:help; border-bottom:1px dotted rgba(216,181,106,.4); }
+  .trait-link:hover { color:var(--gold); border-bottom-color:var(--gold); }
   .empty { color:var(--muted); padding:18px; text-align:center; }
   @media (max-width:860px) {
     .workspace { flex-direction:column; }
@@ -663,7 +678,8 @@
         <div>
           <h2 id="maidModalName">Maid</h2>
           <div class="maid-meta" id="maidModalMeta"></div>
-        <div class="maid-meta" id="maidModalLevel"></div>
+          <div class="maid-meta" id="maidModalLevel"></div>
+          <div class="maid-meta maid-traits" id="maidModalTraits"></div>
         </div>
         <span class="spacer"></span>
         <button id="maidModalClose">Close detail</button>
@@ -681,6 +697,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
+  <div class="trait-tooltip" id="traitTooltip" role="tooltip" aria-hidden="true"></div>
 
 <script>
   const state = {
@@ -720,6 +737,7 @@
     toast._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
   }
   window.setState = function (json) {
+    hideTraitTooltip();
     try {
       const data = JSON.parse(json || '{}');
       state.bloodline = data.bloodline || 'Mortal';
@@ -737,6 +755,7 @@
       state.player = data.player && typeof data.player === 'object' ? data.player : {};
       state.cities = Array.isArray(data.cities) ? data.cities : [];
       state.traits = Array.isArray(data.traits) ? data.traits : [];
+      rebuildTraitIndex();
       if (!state.trees[state.tree]) {
         state.tree = state.trees.female ? 'female' : (state.trees.male ? 'male' : 'female');
       }
@@ -821,6 +840,108 @@
     chip.textContent = text;
     return chip;
   }
+
+  let traitIndex = new Map();
+  function rebuildTraitIndex() {
+    traitIndex = new Map();
+    for (const trait of state.traits || []) {
+      const key = String(trait && trait.name || '').trim().toLowerCase();
+      if (key) traitIndex.set(key, trait);
+    }
+  }
+  function traitFor(name) {
+    return traitIndex.get(String(name || '').trim().toLowerCase()) || null;
+  }
+  function makeTraitChip(name, cls) {
+    const chip = makeChip(name, cls);
+    const trait = traitFor(name);
+    if (trait) {
+      chip.classList.add('trait-chip');
+      chip.dataset.trait = name;
+      chip.setAttribute('aria-label', name + ': ' + (trait.description || ''));
+    }
+    return chip;
+  }
+  function makeTraitName(name) {
+    const span = document.createElement('span');
+    span.textContent = name;
+    if (traitFor(name)) {
+      span.className = 'trait-link';
+      span.dataset.trait = name;
+    }
+    return span;
+  }
+  function renderTraitNames(container, summary) {
+    container.textContent = '';
+    const names = String(summary || '')
+      .split(',').map((s) => s.trim()).filter(Boolean);
+    if (!names.length) {
+      container.textContent = U('traitsNone', 'Traits: none');
+      return;
+    }
+    const label = format(U('traits', 'Traits: {0}'), '').trim();
+    container.appendChild(document.createTextNode(label + ' '));
+    names.forEach((name, index) => {
+      if (index) container.appendChild(document.createTextNode(', '));
+      container.appendChild(makeTraitName(name));
+    });
+  }
+  function showTraitTooltip(anchor, name) {
+    const trait = traitFor(name);
+    if (!trait) return;
+    const tip = $('traitTooltip');
+    tip.style.visibility = 'hidden';
+    tip.textContent = '';
+    const card = document.createElement('div');
+    card.className = 'trait-card' + (trait.expansion ? ' expansion' : '');
+    const title = document.createElement('div');
+    title.className = 'trait-name';
+    title.textContent = trait.name || name;
+    const tags = document.createElement('div');
+    tags.className = 'trait-tags';
+    tags.textContent = [trait.rarity, trait.origin].filter(Boolean).join(' · ');
+    const desc = document.createElement('div');
+    desc.className = 'trait-desc';
+    desc.textContent = trait.description || '';
+    card.append(title, tags, desc);
+    tip.appendChild(card);
+    tip.classList.add('open');
+    tip.setAttribute('aria-hidden', 'false');
+    const rect = anchor.getBoundingClientRect();
+    const tw = tip.offsetWidth;
+    const th = tip.offsetHeight;
+    let left = rect.left + rect.width / 2 - tw / 2;
+    let top = rect.bottom + 8;
+    if (top + th > window.innerHeight - 8) top = rect.top - th - 8;
+    left = Math.max(8, Math.min(left, window.innerWidth - tw - 8));
+    top = Math.max(8, Math.min(top, window.innerHeight - th - 8));
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.visibility = 'visible';
+  }
+  function hideTraitTooltip() {
+    const tip = $('traitTooltip');
+    if (!tip) return;
+    tip.classList.remove('open');
+    tip.setAttribute('aria-hidden', 'true');
+    tip.style.visibility = 'hidden';
+  }
+  document.addEventListener('mouseover', (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    const target = el ? el.closest('[data-trait]') : null;
+    const related = e.relatedTarget instanceof Node ? e.relatedTarget : null;
+    if (!target || target.contains(related)) return;
+    showTraitTooltip(target, target.dataset.trait);
+  });
+  document.addEventListener('mouseout', (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    const target = el ? el.closest('[data-trait]') : null;
+    const related = e.relatedTarget instanceof Node ? e.relatedTarget : null;
+    if (!target || target.contains(related)) return;
+    hideTraitTooltip();
+  });
+  window.addEventListener('scroll', hideTraitTooltip, true);
+  window.addEventListener('resize', hideTraitTooltip);
 
   function units(value) {
     return Number(value || 0).toFixed(1);
@@ -937,7 +1058,7 @@
     if (!traits.length) {
       traitBox.appendChild(makeChip('No traits yet', ''));
     } else {
-      for (const trait of traits.slice(0, 9)) traitBox.appendChild(makeChip(trait, 'gold'));
+      for (const trait of traits.slice(0, 9)) traitBox.appendChild(makeTraitChip(trait, 'gold'));
       if (traits.length > 9) traitBox.appendChild(makeChip('+' + (traits.length - 9) + ' more', ''));
     }
   }
@@ -1039,6 +1160,7 @@
   }
 
   function showTab(which) {
+    hideTraitTooltip();
     state.page = which;
     const content = document.querySelector('.content');
     if (content) content.classList.toggle('no-scroll', which === 'overview');
@@ -1545,10 +1667,8 @@
       const key = maidTreeKeys(maid)[0];
       summary.textContent = treeSummary(maidTreeData(maid, key));
       const traits = document.createElement('div');
-      traits.className = 'maid-meta';
-      traits.textContent = maid.traitNames ?
-        format(U('traits', 'Traits: {0}'), maid.traitNames) :
-        U('traitsNone', 'Traits: none');
+      traits.className = 'maid-meta maid-traits';
+      renderTraitNames(traits, maid.traitNames);
       const actions = document.createElement('div');
       actions.className = 'maid-actions';
       const view = document.createElement('button');
@@ -1674,6 +1794,7 @@
         ' · ' + U('pointsLabel', 'Points') + ': ' + (Number(data.points) || 0));
     }
     $('maidModalLevel').textContent = levelParts.join('   ·   ');
+    renderTraitNames($('maidModalTraits'), maid.traitNames);
     const tabs = $('maidTreeTabs');
     tabs.textContent = '';
     if (keys.length > 1) {
