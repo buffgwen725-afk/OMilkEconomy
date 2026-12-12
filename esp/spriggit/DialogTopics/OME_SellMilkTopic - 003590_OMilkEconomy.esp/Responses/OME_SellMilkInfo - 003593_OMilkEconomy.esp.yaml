@@ -35,11 +35,6 @@ Conditions:
     Faction: 003585:OMilkEconomy.esp
   ComparisonValue: 1
 - MutagenObjectType: ConditionFloat
-  Data:
-    MutagenObjectType: GetItemCountConditionData
-    ItemOrList: 00000F:Skyrim.esm
-  ComparisonValue: 1
-- MutagenObjectType: ConditionFloat
   CompareOperator: EqualTo
   Data:
     MutagenObjectType: IsChildConditionData
