@@ -41,6 +41,7 @@
 #include <RE/T/TESForm.h>
 #include <RE/T/TESNPC.h>
 #include <RE/T/TESObjectARMO.h>
+#include <RE/T/TESRace.h>
 #include <RE/V/VirtualMachine.h>
 #include <SKSE/API.h>
 #include <SKSE/Logger.h>
@@ -643,7 +644,10 @@ namespace
         }
 
         bool selected = false;
-        if (OME::State::GetMilkMaidRoll(actorID, selected)) {
+        auto* base = a_actor->GetActorBase();
+        const auto baseID = base ? base->GetFormID() : 0;
+        if ((baseID != 0 && OME::State::GetMilkMaidRoll(baseID, selected)) ||
+            OME::State::GetMilkMaidRoll(actorID, selected)) {
             if (selected) {
                 if (!state || !state->isMilkMaid || state->milkMaidSource == 0) {
                     OME::State::Mutate(actorID, [](OME::State::ActorState& a_state) {
@@ -691,6 +695,7 @@ namespace
     std::size_t g_globalRollIndex = 0;
     std::atomic<bool> g_globalRollActive{ false };
     std::atomic<std::uint32_t> g_globalRollGeneration{ 0 };
+    std::atomic<bool> g_startingCellEnsured{ false };
     int g_globalRollScanned = 0;
     int g_globalRollSelected = 0;
 
@@ -701,19 +706,25 @@ namespace
             !g_globalRollActive.load(std::memory_order_acquire)) {
             return;
         }
+        const auto percent = (std::clamp)(
+            OME::Config::Get().production.initialMilkMaidPercent, 0, 100);
+        static std::mt19937 rng{ std::random_device{}() };
+        std::uniform_int_distribution<int> dist{ 0, 99 };
+
         std::size_t processed = 0;
         while (g_globalRollIndex < g_globalRollQueue.size() &&
                processed < kGlobalRollChunk) {
-            const auto actorID = g_globalRollQueue[g_globalRollIndex++];
+            const auto baseID = g_globalRollQueue[g_globalRollIndex++];
             ++processed;
-            auto* actor = RE::TESForm::LookupByID<RE::Actor>(actorID);
-            if (!actor) {
+            auto* base = RE::TESForm::LookupByID<RE::TESNPC>(baseID);
+            if (!base) {
                 continue;
             }
             ++g_globalRollScanned;
-            MaybeAssignInitialMilkMaid(actor);
-            bool selected = false;
-            if (OME::State::GetMilkMaidRoll(actorID, selected) && selected) {
+            const bool selected =
+                percent > 0 && (percent >= 100 || dist(rng) < percent);
+            OME::State::SetMilkMaidRoll(baseID, selected);
+            if (selected) {
                 ++g_globalRollSelected;
             }
         }
@@ -728,7 +739,7 @@ namespace
             return;
         }
         SKSE::log::info(
-            "OME: global Milk Maid roll scanned {} actors, selected {}",
+            "OME: global Milk Maid roll scanned {} unique NPC bases, selected {}",
             g_globalRollScanned, g_globalRollSelected);
         g_globalRollActive.store(false, std::memory_order_release);
         g_globalRollQueue.clear();
@@ -739,6 +750,7 @@ namespace
     {
         g_globalRollGeneration.fetch_add(1, std::memory_order_acq_rel);
         g_globalRollActive.store(false, std::memory_order_release);
+        g_startingCellEnsured.store(false, std::memory_order_release);
         g_globalRollQueue.clear();
         g_globalRollIndex = 0;
         g_globalRollScanned = 0;
@@ -760,19 +772,33 @@ namespace
         g_globalRollIndex = 0;
         g_globalRollScanned = 0;
         g_globalRollSelected = 0;
-        g_globalRollQueue.reserve(4096);
-        for (auto* ref : data->GetFormArray<RE::TESObjectREFR>()) {
-            if (!ref || ref->IsDeleted() || ref->IsInitiallyDisabled() ||
-                ref->formType != RE::FormType::ActorCharacter) {
+        // ACHR records are cell children, not top-level forms, so they are not
+        // in the data handler's Actor or cell-reference arrays while unloaded.
+        // Roll unique NPC bases instead: the rule is stored by base FormID and
+        // applied when any placed reference of that base loads. This gives the
+        // whole game an initial roll without loading every cell.
+        auto& npcs = data->GetFormArray<RE::TESNPC>();
+        g_globalRollQueue.reserve(1024);
+        auto* npcKeyword = actorTypeNPC();
+        const auto& production = OME::Config::Get().production;
+        for (auto* base : npcs) {
+            if (!base || base->IsPlayer() || !base->IsUnique() ||
+                base->GetSex() != RE::SEX::kFemale) {
                 continue;
             }
-            if (!ref->As<RE::Actor>()) {
+            auto* race = base->GetRace();
+            if (!race || race->IsChildRace() ||
+                (npcKeyword && !race->HasKeyword(npcKeyword))) {
                 continue;
             }
-            g_globalRollQueue.push_back(ref->GetFormID());
+            if (production.initialMilkMaidSkipProtected &&
+                (base->IsEssential() || base->IsProtected())) {
+                continue;
+            }
+            g_globalRollQueue.push_back(base->GetFormID());
         }
         SKSE::log::info(
-            "OME: global Milk Maid roll queued {} actor references",
+            "OME: global Milk Maid roll queued {} unique NPC bases",
             g_globalRollQueue.size());
         if (g_globalRollQueue.empty()) {
             return;
@@ -912,14 +938,16 @@ namespace OME::Factions
         // syncing. This keeps the save and the state map bounded while the
         // player visits many cells in the same session.
         std::vector<RE::Actor*> actors;
-        if (auto* lists = RE::ProcessLists::GetSingleton()) {
-            lists->ForAllActors([&](RE::Actor* a_actor) {
-                if (a_actor && a_actor != player && a_actor->GetParentCell() == cell) {
-                    actors.push_back(a_actor);
-                }
-                return RE::BSContainer::ForEachResult::kContinue;
-            });
-        }
+        // ProcessLists only exposes high-process actors; a small inn can have
+        // one high-process innkeeper and several low-process patrons. Walk the
+        // loaded cell references so every actor gets an initial roll.
+        cell->ForEachReference([&](RE::TESObjectREFR* a_ref) {
+            auto* actor = a_ref ? a_ref->As<RE::Actor>() : nullptr;
+            if (actor && actor != player) {
+                actors.push_back(actor);
+            }
+            return RE::BSContainer::ForEachResult::kContinue;
+        });
 
         std::vector<std::uint32_t> keep;
         keep.reserve(actors.size() + 1);
@@ -934,6 +962,42 @@ namespace OME::Factions
         SyncActor(player);
         for (auto* actor : actors) {
             SyncActor(actor);
+        }
+
+        // The 5% global roll can legitimately leave a small starting cell with
+        // no maid at all. Guarantee one eligible maid in the first cell after
+        // load so the system is visible immediately; later cells keep the
+        // configured percentage.
+        if (!g_startingCellEnsured.exchange(true, std::memory_order_acq_rel) &&
+            OME::Config::Get().production.initialMilkMaidPercent > 0) {
+            bool anyMaid = false;
+            for (auto* actor : actors) {
+                if (const auto state = OME::State::Find(actor->GetFormID());
+                    state && state->isMilkMaid) {
+                    anyMaid = true;
+                    break;
+                }
+            }
+            if (!anyMaid) {
+                for (auto* actor : actors) {
+                    if (!EligibleForInitialMilkMaid(actor)) {
+                        continue;
+                    }
+                    OME::State::SetMilkMaidRoll(actor->GetFormID(), true);
+                    OME::State::Mutate(actor->GetFormID(),
+                        [](OME::State::ActorState& a_state) {
+                            a_state.isMilkMaid = true;
+                            a_state.milkMaidSource = 1;
+                            a_state.initialMilkMaidRolled = true;
+                        });
+                    emitAssigned(actor, "cell-fallback", 1);
+                    SyncActor(actor);
+                    SKSE::log::info(
+                        "OME: starting cell fallback Milk Maid assigned to {:08X}",
+                        actor->GetFormID());
+                    break;
+                }
+            }
         }
     }
 
