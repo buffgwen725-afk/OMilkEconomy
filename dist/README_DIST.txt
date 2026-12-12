@@ -1,8 +1,8 @@
 ﻿OMilkEconomy dist (draft, test build)
 =====================================
-Installed to MO2 for testing. AE load validated; the DIAL/INFO condition and
-native offer/compulsion path were validated in-game. The visual topic check is
-still pending. VR Milk Self has a no-animation path; the rest of VR is not
+Installed to MO2 for testing. AE load validated; the DIAL/INFO condition,
+native offer/compulsion path and the adult maid reaction line were validated
+in-game. VR Milk Self has a no-animation path; the rest of VR is not
 validated.
 
 FOMOD feature sets:
